@@ -593,6 +593,13 @@ class Wirer:
                 for b in BIBLIOTHEQUES
                 if b.arr is None or self.cfg.enabled(b.arr)
             }
+            # Categories manuelles qui telechargent directement dans la mediatheque
+            # (`/data/media/<id>`) pour une detection immediate par Jellyfin/Plex,
+            # sans modifier les categories *arr (qui restent sous `/data/torrents/`
+            # afin de preserver les hardlinks et ne pas melanger les fichiers bruts).
+            for b in BIBLIOTHEQUES:
+                if b.media and (b.arr is None or self.cfg.enabled(b.arr)):
+                    wanted[f"{b.id}-manuel"] = b.mediatheque
             if self.cfg.enabled("prowlarr"):
                 # Prowlarr cree sinon lui-meme une categorie "prowlarr" SANS chemin
                 # de sauvegarde. On la pose d'abord, avec le bon chemin : nos etapes

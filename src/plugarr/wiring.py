@@ -24,7 +24,7 @@ from .clients.jellyfin import JellyfinClient
 from .clients.qbittorrent import QBittorrentClient
 from .clients.qui import QuiClient
 from .downloadclients import priorites, profile_for
-from .i18n import t
+from .i18n import langue, t
 from .layout import BIBLIOTHEQUES, CONTAINER_PATHS
 from .models import StackConfig
 
@@ -599,7 +599,11 @@ class Wirer:
             # afin de preserver les hardlinks et ne pas melanger les fichiers bruts).
             for b in BIBLIOTHEQUES:
                 if b.media and (b.arr is None or self.cfg.enabled(b.arr)):
-                    wanted[f"{b.id}-manuel"] = b.mediatheque
+                    if langue() == "fr":
+                        nom_manuel = f"{b.nom.lower().replace(' ', '-')}-manuel"
+                    else:
+                        nom_manuel = f"{b.id}-manual"
+                    wanted[nom_manuel] = b.mediatheque
             if self.cfg.enabled("prowlarr"):
                 # Prowlarr cree sinon lui-meme une categorie "prowlarr" SANS chemin
                 # de sauvegarde. On la pose d'abord, avec le bon chemin : nos etapes

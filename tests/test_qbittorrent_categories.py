@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Self
 from unittest.mock import patch
 
+from plugarr import i18n
 from plugarr.models import ServiceInstance, StackConfig
 from plugarr.wiring import Wirer
 
@@ -43,7 +44,8 @@ def _config_avec(*services: str) -> StackConfig:
     )
 
 
-def test_categories_manuelles_pointent_vers_la_mediatheque():
+def test_categories_manuelles_en_francais():
+    i18n.utiliser("fr")
     cfg = _config_avec("qbittorrent", "radarr", "sonarr", "prowlarr")
     fake = _FakeQbt()
     with patch("plugarr.wiring.QBittorrentClient", return_value=fake):
@@ -56,19 +58,40 @@ def test_categories_manuelles_pointent_vers_la_mediatheque():
     assert fake.cats["tv"]["savePath"] == "/data/torrents/tv"
     assert fake.cats["anime"]["savePath"] == "/data/torrents/anime"
     assert fake.cats["prowlarr"]["savePath"] == "/data/torrents"
-    # Categories manuelles directement dans /data/media (visibles par Plex/Jellyfin)
-    assert fake.cats["movies-manuel"]["savePath"] == "/data/media/movies"
-    assert fake.cats["tv-manuel"]["savePath"] == "/data/media/tv"
+    # Categories manuelles en francais directement dans /data/media
+    assert fake.cats["films-manuel"]["savePath"] == "/data/media/movies"
+    assert fake.cats["series-manuel"]["savePath"] == "/data/media/tv"
     assert fake.cats["anime-manuel"]["savePath"] == "/data/media/anime"
-    assert fake.cats["shows-manuel"]["savePath"] == "/data/media/shows"
-    assert fake.cats["books-manuel"]["savePath"] == "/data/media/books"
-    assert fake.cats["audiobooks-manuel"]["savePath"] == "/data/media/audiobooks"
-    # Pas de categorie mediatheque pour les logiciels (`media=False`)
+    assert fake.cats["spectacles-manuel"]["savePath"] == "/data/media/shows"
+    assert fake.cats["livres-manuel"]["savePath"] == "/data/media/books"
+    assert fake.cats["livres-audio-manuel"]["savePath"] == "/data/media/audiobooks"
+    # Pas de categorie mediatheque pour les logiciels ni les jeux (`media=False`)
     assert fake.cats["apps"]["savePath"] == "/data/torrents/apps"
-    assert "apps-manuel" not in fake.cats
-    # Lidarr absent : ni `music` ni `music-manuel`
+    assert fake.cats["games"]["savePath"] == "/data/torrents/games"
+    assert "logiciels-manuel" not in fake.cats
+    assert "jeux-manuel" not in fake.cats
+    # Lidarr absent : ni `music` ni `musique-manuel`
     assert "music" not in fake.cats
-    assert "music-manuel" not in fake.cats
+    assert "musique-manuel" not in fake.cats
+
+
+def test_categories_manuelles_en_anglais():
+    i18n.utiliser("en")
+    try:
+        cfg = _config_avec("qbittorrent", "radarr", "sonarr")
+        fake = _FakeQbt()
+        with patch("plugarr.wiring.QBittorrentClient", return_value=fake):
+            res = Wirer(cfg).step_qbittorrent_categories()
+
+        assert res.ok
+        assert fake.cats["movies-manual"]["savePath"] == "/data/media/movies"
+        assert fake.cats["tv-manual"]["savePath"] == "/data/media/tv"
+        assert fake.cats["shows-manual"]["savePath"] == "/data/media/shows"
+        assert fake.cats["books-manual"]["savePath"] == "/data/media/books"
+        assert fake.cats["audiobooks-manual"]["savePath"] == "/data/media/audiobooks"
+        assert "games-manual" not in fake.cats
+    finally:
+        i18n.utiliser("fr")
 
 
 def test_categories_manuelles_respectent_un_client_adopte():

@@ -1211,7 +1211,7 @@ def test_demo_exposes_and_accepts_complete_official_quality_catalog(server, monk
     catalog = response.json()
     assert catalog['bundled'] and not catalog['problem']
     assert len(catalog['names']['sonarr']) == 22
-    assert len(catalog['names']['radarr']) == 35
+    assert len(catalog['names']['radarr']) == 38
     form = fields(srv.state)
     form['services'] = ['recyclarr', 'sonarr', 'radarr']
     form['recyclarr_templates'] = {

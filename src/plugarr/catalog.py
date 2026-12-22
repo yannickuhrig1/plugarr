@@ -101,8 +101,8 @@ _SEERR = (
 
 #: Audiobookshelf. 128 versions publiees : il s'epingle sans exception.
 _AUDIOBOOKSHELF = (
-    "ghcr.io/advplyr/audiobookshelf:2.36.1"
-    "@sha256:3528a93b6442ffe54bd46771bbbab7c97084e1101071586d9dc2254f30bb4358"
+    "ghcr.io/advplyr/audiobookshelf:3.0.0"
+    "@sha256:fa87af8f53744247b52ccefbfa7a99e825eb561acad2012e41fe562387db97ef"
 )
 
 #: Shelfarr et son compagnon Libation doivent toujours avancer ensemble. Les

@@ -13,7 +13,7 @@ from .models import Category, ServiceSpec
 _TAGS = {
     "sonarr": "4.0.20",
     "radarr": "6.4.4",
-    "prowlarr": "2.6.5",
+    "prowlarr": "3.2.1",
     "transmission": "4.1.5",
     "qbittorrent": "5.3.1",
     "lidarr": "3.1.6",

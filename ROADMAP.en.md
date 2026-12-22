@@ -5,9 +5,9 @@
 Where PlugArr stands, what comes next, and why. Kept up to date after every
 working session.
 
-**Last updated: 22 December 2026** — published version: **0.12.3**
+**Last updated: 22 December 2026** — published version: **0.13.0**
 
-> **Current state (`main`)**: PR #23 (Caddy image with `caddy-dns/cloudflare`) and PR #24 (private HTTPS via DNS-01 / Tailscale) are merged but not yet included in a published release (`CONSOLE_IMAGE_DNS01 = False` in `catalog.py`). PR #25 (*hardening: credentials off the command line, login, and artifacts*) is open with green CI, waiting on live `TODO(verify)` verification against Gluetun + Transmission.
+> **Current state (`main`)**: PR #23/#24 (Caddy `caddy-dns/cloudflare` and private HTTPS via DNS-01 / Tailscale), #25 (hardening: credentials off the command line, login, and artifacts, live-verified on Gluetun `v3.41.3` + Transmission `4.1.3`), #26 (`SECURITY.md`), and #27 (8 verified minor/patch image bumps) are included in **0.13.0**. `CONSOLE_IMAGE_DNS01` remains `False` in `catalog.py` until `CONSOLE_IMAGE` is updated to the published `0.13.0-admin` digest.
 
 ---
 

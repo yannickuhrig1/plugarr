@@ -14,7 +14,7 @@ from plugarr.tui.app import PlugArrApp
 from plugarr.tui.screens import PathsScreen, RemoteAccessScreen, SummaryScreen, TemplatesScreen
 
 AVAILABLE = {
-    "sonarr": ["sonarr-german-hd-bluray-web", "web-1080p", "web-2160p"],
+    "sonarr": ["sonarr-german-hd-bluray-web", "sonarr-web-1080p", "sonarr-web-2160p"],
     "radarr": ["french-multi-vf-hd-bluray-web", "hd-bluray-web"],
 }
 
@@ -49,7 +49,7 @@ async def test_les_defauts_sont_preremplis(app):
     async with app.run_test() as pilot:
         screen = await _goto_templates(pilot, ["sonarr", "radarr", "recyclarr"])
 
-        assert screen.query_one("#tpl-sonarr", Select).value == "web-1080p"
+        assert screen.query_one("#tpl-sonarr", Select).value == "sonarr-web-1080p"
         assert screen.query_one("#tpl-radarr", Select).value == "hd-bluray-web"
         assert screen.choices() == recyclarr.DEFAULT_TEMPLATES
 
@@ -110,7 +110,7 @@ async def test_passer_laisse_les_defauts_au_cablage(app):
         # Le cablage retombe alors sur les defauts du module, pas sur rien.
         cfg = pilot.app.build_config()
         assert cfg.recyclarr_templates == {}
-        assert recyclarr.DEFAULT_TEMPLATES["sonarr"] == "web-1080p"
+        assert recyclarr.DEFAULT_TEMPLATES["sonarr"] == "sonarr-web-1080p"
 
 
 @pytest.mark.asyncio
@@ -208,8 +208,8 @@ async def test_un_choix_se_fait_sans_clavier(app):
         # Derouler puis choisir, comme un clic le ferait.
         liste.expanded = True
         await pilot.pause()
-        liste.value = "web-2160p"
+        liste.value = "sonarr-web-2160p"
         await pilot.pause()
 
-        assert screen.choices() == {"sonarr": "web-2160p"}
+        assert screen.choices() == {"sonarr": "sonarr-web-2160p"}
         assert screen.query_one("#next", Button).disabled is False

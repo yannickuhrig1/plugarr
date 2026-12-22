@@ -21,7 +21,7 @@ _TAGS = {
     "flood": "4.16.2",
     "autobrr": "v1.94.0",
     "qui": "v1.40.0",
-    "recyclarr": "8.7.2",
+    "recyclarr": "9.2.0",
 }
 
 #: VueTorrent, interface de remplacement de qBittorrent, pose par le chargeur de

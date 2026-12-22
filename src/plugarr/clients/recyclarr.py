@@ -44,7 +44,8 @@ _KEY_MARKER = re.compile(
 #: Templates par defaut. Choisis parce qu'ils sont les points de depart les plus
 #: courants des TRaSH Guides, pas parce qu'ils conviendraient a tout le monde :
 #: le materiel et la bande passante decident, et l'utilisateur peut en changer.
-DEFAULT_TEMPLATES = {"sonarr": "web-1080p", "radarr": "hd-bluray-web"}
+#: Verifie contre recyclarr:9.2.0 (`recyclarr config list templates`).
+DEFAULT_TEMPLATES = {"sonarr": "sonarr-web-1080p", "radarr": "hd-bluray-web"}
 
 
 @dataclass
@@ -67,7 +68,7 @@ class Filled:
 #: a un fichier du meme nom. 11 templates sur 22 sont dans ce cas de chaque cote,
 #: et Radarr en range 10 de plus dans un sous-dossier `sqp/` qu'un simple glob ne
 #: voit pas. Lister les fichiers proposerait donc des noms que Recyclarr refuse.
-MANIFEST_PATH = Path("resources/config-templates/git/official/templates.json")
+MANIFEST_PATH = Path("resources/trash-guides/git/official/templates.json")
 
 #: Le meme manifeste, servi par GitHub. Verifie : le contenu est IDENTIQUE octet
 #: pour octet a celui que Recyclarr clone. Cela permet de proposer la liste dans

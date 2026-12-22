@@ -5,7 +5,9 @@
 Où en est PlugArr, ce qui vient ensuite, et pourquoi. Tenue à jour à chaque
 séance de travail.
 
-**Dernière mise à jour : 13 septembre 2026** — version publiée : **0.9.0**
+**Dernière mise à jour : 22 décembre 2026** — version publiée : **0.12.3**
+
+> **État courant (`main`)** : les PR #23 (image Caddy `caddy-dns/cloudflare`) et #24 (HTTPS privé par DNS-01 / Tailscale) sont fusionnées mais pas encore publiées dans une release (`CONSOLE_IMAGE_DNS01 = False` dans `catalog.py`). La PR #25 (*durcissement : identifiants hors de la ligne de commande, connexion et artefacts*) est ouverte, CI au vert, en attente de vérification réelle `TODO(verify)` sur Gluetun + Transmission.
 
 ---
 

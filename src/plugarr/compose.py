@@ -440,8 +440,6 @@ def render_port_sync(cfg: StackConfig) -> str:
 
     if "transmission" in clients:
         port = catalog.get("transmission").internal_port
-        # TODO(verify): `base64` et `--config` DANS l'image de Gluetun v3.41.3. Relus dans
-        # son Dockerfile et la configuration busybox d'Alpine, essayes avec wget 1.21.4.
         lignes += [
             f'RPC="http://127.0.0.1:{port}/transmission/rpc"',
             "poser_transmission() {",

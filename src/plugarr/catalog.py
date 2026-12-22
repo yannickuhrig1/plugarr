@@ -46,8 +46,8 @@ VEILLE_IMAGE = (
 #: greffon compose, que la console appelle. Tag DISTINCT, pour qu'elle ne soit
 #: jamais prise pour celle de la veille, qui n'a aucun client Docker.
 CONSOLE_IMAGE = (
-    "ghcr.io/yannickuhrig1/plugarr:0.12.2-admin"
-    "@sha256:00b13a392acac0bfdd3f9f155eeace85473c95588dafbdb52c576e63d3fce787"
+    "ghcr.io/yannickuhrig1/plugarr:0.13.0-admin"
+    "@sha256:9de0e16a7065c53475a22baae06f93d6350b2928e3346c251c237a2f308d7b5b"
 )
 
 #: L'image ci-dessus connait-elle le tunnel Cloudflare et les sous-domaines
@@ -59,9 +59,8 @@ CONSOLE_IMAGE_TUNNEL_CLOUDFLARE = True
 
 #: L'image ci-dessus connait-elle les adresses HTTPS par Tailscale (DNS-01) ?
 #: Meme raison : `dns_token` et `https_port` sont des champs inconnus pour
-#: elle, et elle refuserait la pile. Faux tant que l'image epinglee n'est pas
-#: une version qui les connait (docs/PLAN_HTTPS_DNS01.md, etape 5).
-CONSOLE_IMAGE_DNS01 = False
+#: Vrai depuis que l'image epinglee est `plugarr:0.13.0-admin` (publiee par v0.13.0).
+CONSOLE_IMAGE_DNS01 = True
 
 #: Proxy du socket Docker, pour la veille en conteneur : il filtre l'API et
 #: REFUSE tout POST, donc creer, demarrer ou arreter quoi que ce soit. Epingle

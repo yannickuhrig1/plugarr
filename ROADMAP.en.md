@@ -5,7 +5,9 @@
 Where PlugArr stands, what comes next, and why. Kept up to date after every
 working session.
 
-**Last updated: 13 September 2026** — published version: **0.9.0**
+**Last updated: 22 December 2026** — published version: **0.12.3**
+
+> **Current state (`main`)**: PR #23 (Caddy image with `caddy-dns/cloudflare`) and PR #24 (private HTTPS via DNS-01 / Tailscale) are merged but not yet included in a published release (`CONSOLE_IMAGE_DNS01 = False` in `catalog.py`). PR #25 (*hardening: credentials off the command line, login, and artifacts*) is open with green CI, waiting on live `TODO(verify)` verification against Gluetun + Transmission.
 
 ---
 

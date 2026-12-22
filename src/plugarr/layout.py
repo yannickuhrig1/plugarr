@@ -75,6 +75,7 @@ BIBLIOTHEQUES: tuple[Bibliotheque, ...] = (
     Bibliotheque("books", "Livres", arr=None),
     Bibliotheque("audiobooks", "Livres audio", arr=None),
     Bibliotheque("apps", "Logiciels", arr=None, media=False),
+    Bibliotheque("games", "Jeux", arr=None, media=False),
 )
 
 #: Sous-dossiers a creer sous DATA_ROOT. Deduit de la table ci-dessus.

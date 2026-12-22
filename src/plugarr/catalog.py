@@ -14,13 +14,13 @@ _TAGS = {
     "sonarr": "4.0.20",
     "radarr": "6.4.4",
     "prowlarr": "2.6.5",
-    "transmission": "4.1.3",
-    "qbittorrent": "5.2.3",
-    "lidarr": "3.1.0",
+    "transmission": "4.1.5",
+    "qbittorrent": "5.3.1",
+    "lidarr": "3.1.6",
     "jellyfin": "12.1ubu2604-ls50",
     "flood": "4.16.2",
-    "autobrr": "v1.87.0",
-    "qui": "v1.30.0",
+    "autobrr": "v1.94.0",
+    "qui": "v1.40.0",
     "recyclarr": "8.7.2",
 }
 
@@ -29,8 +29,8 @@ _TAGS = {
 #: ET digest. Mesure le 2026-09-19 sur qBittorrent 5.2.3 : le chargeur accepte
 #: `depot:tag@sha256:...` et telecharge exactement cette version.
 VUETORRENT_MOD = (
-    "ghcr.io/vuetorrent/vuetorrent-lsio-mod:2.35.0"
-    "@sha256:f6445ce1eefc597650d4f469ad7b18e35451ce79fc9588f4276a2a0221ca793e"
+    "ghcr.io/vuetorrent/vuetorrent-lsio-mod:2.40.0"
+    "@sha256:0779bd733a3a239b0db941f3c4ce025b3da2730e00b6c600526bb2d76b955e05"
 )
 
 #: PlugArr lui-meme, pour la veille en conteneur. Epingle tag ET digest, comme
@@ -90,14 +90,14 @@ _DROPPEDNEEDLE = (
 
 #: SABnzbd. Image LinuxServer : nos conventions exactes.
 _SABNZBD = (
-    "lscr.io/linuxserver/sabnzbd:5.1.3"
-    "@sha256:4f7ee6c53834bc336365bd0a7c35f4fc870156a72d33a334753010258aa077a4"
+    "lscr.io/linuxserver/sabnzbd:5.2.0"
+    "@sha256:21977cca8cc4a4ff31b0c0ae1469bc31d2c3b4265f9a9ad74186e40c8efde850"
 )
 
 #: Seerr, successeur commun de Jellyseerr et d'Overseerr.
 _SEERR = (
-    "ghcr.io/seerr-team/seerr:v3.4.1"
-    "@sha256:f4768de5f616248d723e05891f3345a1402123775d03bf0890dbfedc0831bda1"
+    "ghcr.io/seerr-team/seerr:v3.5.2"
+    "@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2"
 )
 
 #: Audiobookshelf. 128 versions publiees : il s'epingle sans exception.

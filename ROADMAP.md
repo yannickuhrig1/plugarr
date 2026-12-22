@@ -5,9 +5,9 @@
 Où en est PlugArr, ce qui vient ensuite, et pourquoi. Tenue à jour à chaque
 séance de travail.
 
-**Dernière mise à jour : 22 décembre 2026** — version publiée : **0.13.0**
+**Dernière mise à jour : 22 décembre 2026** — version publiée : **0.14.0**
 
-> **État courant (`main`)** : les PR #23/#24 (Caddy `caddy-dns/cloudflare` et HTTPS privé par DNS-01 / Tailscale), #25 (durcissement : identifiants hors de la ligne de commande, connexion et artefacts, vérifié en réel sur Gluetun `v3.41.3` + Transmission `4.1.3`), #26 (`SECURITY.md`) et #27 (8 mises à jour d'images mineures/patchs vérifiées) sont incluses dans **0.13.0**. `CONSOLE_IMAGE_DNS01` reste à `False` dans `catalog.py` tant que `CONSOLE_IMAGE` n'est pas pointée sur le nouveau digest `0.13.0-admin`.
+> **État courant (`main`)** : **0.14.0** ajoute les catégories manuelles FR/EN dans qBittorrent vers `/data/media/` + la bibliothèque `games` (`Jeux`, PR #28), active `CONSOLE_IMAGE_DNS01 = True` sur `plugarr:0.13.0-admin` (PR #29), et monte **Prowlarr `3.2.1`** (PR #30), **Recyclarr `9.2.0`** (PR #31) et **Audiobookshelf `3.0.0`** (PR #32). Restent en attente de migration dédiée : DroppedNeedle `v3.5.0` (routes `/api/v1` changées), Silo `build-3653` (image *omnibus*) et Radarr `7.1.2` (tag `lscr.io` absent).
 
 ---
 

@@ -5,9 +5,9 @@
 Where PlugArr stands, what comes next, and why. Kept up to date after every
 working session.
 
-**Last updated: 22 December 2026** — published version: **0.13.0**
+**Last updated: 22 December 2026** — published version: **0.14.0**
 
-> **Current state (`main`)**: PR #23/#24 (Caddy `caddy-dns/cloudflare` and private HTTPS via DNS-01 / Tailscale), #25 (hardening: credentials off the command line, login, and artifacts, live-verified on Gluetun `v3.41.3` + Transmission `4.1.3`), #26 (`SECURITY.md`), and #27 (8 verified minor/patch image bumps) are included in **0.13.0**. `CONSOLE_IMAGE_DNS01` remains `False` in `catalog.py` until `CONSOLE_IMAGE` is updated to the published `0.13.0-admin` digest.
+> **Current state (`main`)**: **0.14.0** adds French/English manual qBittorrent categories pointing directly to `/data/media/` plus the `games` library (PR #28), enables `CONSOLE_IMAGE_DNS01 = True` on `plugarr:0.13.0-admin` (PR #29), and upgrades **Prowlarr `3.2.1`** (PR #30), **Recyclarr `9.2.0`** (PR #31), and **Audiobookshelf `3.0.0`** (PR #32). Held for dedicated migrations: DroppedNeedle `v3.5.0` (`/api/v1` routes changed), Silo `build-3653` (omnibus image), and Radarr `7.1.2` (`lscr.io` tag not yet published).
 
 ---
 

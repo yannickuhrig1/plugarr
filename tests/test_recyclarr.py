@@ -250,14 +250,14 @@ class FakeCompose:
 
     def creations(self) -> list[list[str]]:
         """Appels a `config create` seulement, hors synchronisations."""
-        return [c for c in self.calls if c[:2] == ["config", "create"]]
+        return [c for c in self.calls if c[:3] == ["recyclarr", "config", "create"]]
 
     def __call__(self, project_dir, project_name):
         return self
 
     def run_once(self, service, args, timeout=600):
         self.calls.append(args)
-        if args and args[0] == "sync":
+        if args and (args[0] == "sync" or args[:2] == ["recyclarr", "sync"]):
             if not self.sync_ok:
                 return False, "[ERR] Sonarr injoignable"
             return True, SYNC_OUTPUT
@@ -286,10 +286,10 @@ def test_step_recyclarr_remplit_chaque_fichier(tmp_path, monkeypatch):
     result = Wirer(cfg).step_recyclarr()
 
     assert result.ok, result.warnings
-    assert "web-1080p -> sonarr" in result.detail
+    assert "sonarr-web-1080p -> sonarr" in result.detail
     assert "hd-bluray-web -> radarr" in result.detail
 
-    sonarr = (config_dir / "configs" / "web-1080p.yml").read_text(encoding="utf-8")
+    sonarr = (config_dir / "configs" / "sonarr-web-1080p.yml").read_text(encoding="utf-8")
     assert f"api_key: {cfg.services['sonarr'].api_key}" in sonarr
     assert "base_url: http://sonarr:8989" in sonarr
 
@@ -474,9 +474,9 @@ def test_step_recyclarr_ne_regenere_que_ce_qui_manque(tmp_path, monkeypatch):
     (config_dir / "configs" / "hd-bluray-web.yml").unlink()
     Wirer(cfg).step_recyclarr()
 
-    assert fake.creations()[1] == ["config", "create", "--template", "hd-bluray-web"]
+    assert fake.creations()[1] == ["recyclarr", "config", "create", "--template", "hd-bluray-web"]
     # Le fichier Sonarr n'a pas ete regenere : son contenu rempli est intact.
-    sonarr = (config_dir / "configs" / "web-1080p.yml").read_text(encoding="utf-8")
+    sonarr = (config_dir / "configs" / "sonarr-web-1080p.yml").read_text(encoding="utf-8")
     assert "Put your" not in sonarr
 
 
@@ -517,8 +517,8 @@ def test_le_cablage_declenche_la_premiere_synchronisation(tmp_path, monkeypatch)
 
     result = Wirer(cfg).step_recyclarr()
 
-    assert ["sync"] in fake.calls
-    assert fake.calls[-1] == ["sync"], "la synchro doit venir APRES la generation"
+    assert ["recyclarr", "sync"] in fake.calls
+    assert fake.calls[-1] == ["recyclarr", "sync"], "la synchro doit venir APRES la generation"
     # Les profils reellement crees sont annonces, lus dans la sortie de Recyclarr.
     assert "synchronise" in result.detail
     assert "WEB-1080p" in result.detail and "HD Bluray + WEB" in result.detail

@@ -97,6 +97,18 @@
       "id": "radarr-remux-web-2160p"
     },
     {
+      "template": "radarr/templates/web-1080p.yml",
+      "id": "radarr-web-1080p"
+    },
+    {
+      "template": "radarr/templates/web-2160p.yml",
+      "id": "radarr-web-2160p"
+    },
+    {
+      "template": "radarr/templates/web-2160p-combined.yml",
+      "id": "radarr-web-2160p-combined"
+    },
+    {
       "template": "radarr/templates/sqp/sqp-1-1080p.yml",
       "id": "sqp-1-1080p"
     },
@@ -212,7 +224,7 @@
     },
     {
       "template": "sonarr/templates/web-1080p.yml",
-      "id": "web-1080p"
+      "id": "sonarr-web-1080p"
     },
     {
       "template": "sonarr/templates/web-1080p-alternative.yml",
@@ -220,7 +232,7 @@
     },
     {
       "template": "sonarr/templates/web-2160p.yml",
-      "id": "web-2160p"
+      "id": "sonarr-web-2160p"
     },
     {
       "template": "sonarr/templates/web-2160p-alternative.yml",
@@ -228,7 +240,7 @@
     },
     {
       "template": "sonarr/templates/web-2160p-combined.yml",
-      "id": "web-2160p-combined"
+      "id": "sonarr-web-2160p-combined"
     }
   ]
 }

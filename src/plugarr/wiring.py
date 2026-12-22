@@ -1391,7 +1391,7 @@ class Wirer:
                 args += ["--template", name]
 
         if args:
-            ok, message = runner.run_once("recyclarr", ["config", "create", *args])
+            ok, message = runner.run_once("recyclarr", ["recyclarr", "config", "create", *args])
             if not ok:
                 return StepResult(
                     "recyclarr: profils de qualite",
@@ -1474,7 +1474,7 @@ class Wirer:
         # echouer l'etape, sinon reparer reviendrait a echouer.
         wired = not bloquants and bool(filled or kept)
         if wired:
-            synced, message = runner.run_once("recyclarr", ["sync"])
+            synced, message = runner.run_once("recyclarr", ["recyclarr", "sync"])
             if synced:
                 groups = re.findall(r"Created \d+ Profiles: \[([^\]]*)\]", message)
                 names = sorted({n.strip('" ') for group in groups for n in group.split(",")})

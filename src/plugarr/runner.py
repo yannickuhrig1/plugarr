@@ -64,7 +64,12 @@ def docker_binary() -> str | None:
     elle), `C:\\Program Files\\Docker\\Docker\\resources\\bin` peut ne pas encore
     figurer dans le PATH de l'utilisateur alors que `docker.exe` est bien la.
     """
-    found = shutil.which("docker")
+    try:
+        found = shutil.which("docker")
+    except AttributeError:
+        # Sous Linux, un test qui simule `sys.platform = "win32"` fait tomber
+        # `shutil.which` sur `_winapi` (absent). On retombe alors proprement.
+        found = None
     if found:
         return found
     if sys.platform == "win32":

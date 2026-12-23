@@ -57,6 +57,41 @@ def sans_fenetre() -> dict:
     return {}
 
 
+def docker_binary() -> str | None:
+    """Chemin du binaire `docker`, avec repli sur Docker Desktop sous Windows.
+
+    Juste apres l'installation de Docker Desktop (ou dans un shell lance avant
+    elle), `C:\\Program Files\\Docker\\Docker\\resources\\bin` peut ne pas encore
+    figurer dans le PATH de l'utilisateur alors que `docker.exe` est bien la.
+    """
+    try:
+        found = shutil.which("docker")
+    except AttributeError:
+        # Sous Linux, un test qui simule `sys.platform = "win32"` fait tomber
+        # `shutil.which` sur `_winapi` (absent). On retombe alors proprement.
+        found = None
+    if found:
+        return found
+    if sys.platform == "win32":
+        candidates = [
+            Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
+            / "Docker"
+            / "Docker"
+            / "resources"
+            / "bin"
+            / "docker.exe",
+        ]
+        local = os.environ.get("LOCALAPPDATA", "")
+        if local:
+            candidates.append(
+                Path(local) / "Programs" / "Docker" / "Docker" / "resources" / "bin" / "docker.exe"
+            )
+        for candidate in candidates:
+            if candidate.is_file():
+                return str(candidate)
+    return None
+
+
 def _run(args: list[str], cwd: Path | None = None, timeout: int = 600) -> subprocess.CompletedProcess:
     # `text=True` seul decode avec l'encodage local, soit cp1252 sous Windows.
     # Docker, lui, ecrit de l'UTF-8 : le journal de Gluetun contient un emoji, et
@@ -65,6 +100,10 @@ def _run(args: list[str], cwd: Path | None = None, timeout: int = 600) -> subpro
     # recevait une sortie vide sans le moindre indice. `replace` plutot que
     # `strict` : un diagnostic doit survivre a un caractere qu'il ne sait pas
     # rendre.
+    if args and args[0] == "docker":
+        resolved = docker_binary()
+        if resolved:
+            args = [resolved, *args[1:]]
     try:
         return subprocess.run(
             args,
@@ -91,7 +130,7 @@ def _run(args: list[str], cwd: Path | None = None, timeout: int = 600) -> subpro
 
 def check_docker() -> list[Check]:
     checks: list[Check] = []
-    binary = shutil.which("docker")
+    binary = docker_binary()
     if not binary:
         return [
             Check(

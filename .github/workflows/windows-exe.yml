@@ -119,6 +119,7 @@ jobs:
           $version = python -c "import plugarr; print(plugarr.__version__)"
           & $iscc /Q "/DVersion=$version" "/DSource=$PWD\dist-onedir\PlugArr" "/DSortie=$PWD\dist" packaging\installer\plugarr.iss
           if ($LASTEXITCODE) { throw "ISCC a echoue" }
+          Copy-Item dist\plugarr.exe "dist\PlugArr-Portable-$version.exe" -Force
           "VERSION=$version" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
         shell: pwsh
 
@@ -147,14 +148,16 @@ jobs:
           name: plugarr-windows
           path: |
             dist/plugarr.exe
+            dist/PlugArr-Portable-*.exe
             dist/PlugArr-Setup-*.exe
           if-no-files-found: error
 
       - name: Publier sur la release
         # `plugarr.exe` reste publie : les executables portables deja
         # distribues cherchent ce nom exact pour se mettre a jour.
+        # `PlugArr-Portable-<version>.exe` rend le choix explicite sur la page release.
         if: startsWith(github.ref, 'refs/tags/v')
-        run: gh release upload "${{ github.ref_name }}" dist/plugarr.exe "dist/PlugArr-Setup-$env:VERSION.exe" --clobber
+        run: gh release upload "${{ github.ref_name }}" dist/plugarr.exe "dist/PlugArr-Portable-$env:VERSION.exe" "dist/PlugArr-Setup-$env:VERSION.exe" --clobber
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh

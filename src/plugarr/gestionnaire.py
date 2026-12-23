@@ -883,8 +883,10 @@ class Gestionnaire:
         options: dict = {"env": chemins.environnement_moteur(), "close_fds": True}
         if sys.platform == "win32":
             options["creationflags"] = subprocess.CREATE_NEW_CONSOLE
+        instance_dir = chemins.instance_par_defaut()
+        instance_dir.mkdir(parents=True, exist_ok=True)
         self._popen(
-            [*chemins.moteur(), "web", "--project-dir", str(chemins.instance_par_defaut())],
+            [*chemins.moteur(), "web", "--project-dir", str(instance_dir)],
             **options,
         )
 

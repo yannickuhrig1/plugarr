@@ -610,6 +610,7 @@ class Wirer:
                 # Prowlarr passent apres celle-ci dans le plan.
                 wanted["prowlarr"] = CONTAINER_PATHS["torrents_root"]
             made = [c for c, path in wanted.items() if qb.ensure_category(c, path)]
+            qb.ensure_auto_tmm()
             present = set(qb.categories())
         expected = set(wanted)
         return StepResult(

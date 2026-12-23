@@ -412,6 +412,17 @@ def controles_hote(cfg: StackConfig) -> list[Check]:
                 ),
             )
         )
+    if cfg.veille_enabled:
+        controles.append(
+            Check(
+                t("page de veille en conteneur"),
+                False,
+                t(
+                    "impossible sous Windows : Docker Desktop ne monte pas un dossier "
+                    "C:\\... au meme chemin dans un conteneur Linux. Decochez-la."
+                ),
+            )
+        )
     return controles
 
 

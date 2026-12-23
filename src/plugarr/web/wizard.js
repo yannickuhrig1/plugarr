@@ -13,7 +13,7 @@ const EN = {
   qbUiTitle:'qBittorrent web interface', qbUiHelp:'VueTorrent replaces the qBittorrent interface with a more modern one, also handy on a phone. Sonarr, Radarr and mobile apps are not affected.', qbUiOrigin:'Original interface', qbUiVue:'VueTorrent', qbUiTradeoff:'The first qBittorrent start needs Internet to download VueTorrent (version pinned by PlugArr). It is then kept in the qBittorrent folder and survives restarts without Internet. To go back, choose the original interface and run the installation again.', qbUiShort:'qBittorrent interface',
   veilleTitle:'Watch page', veilleHelp:'A read-only page: free space, throughput, VPN exit, container CPU and memory. It runs inside the stack, survives a reboot even when nobody logs in, and can be read from a phone. It can neither stop nor change anything.', veilleEnable:'Install the watch page', veilleNote:'It asks for the console password. Without a password set, it only listens on this machine.', veillePort:'Watch port', veilleShort:'Watch', veilleOn:'Installed',
   veilleDocker:'Also show CPU and memory per container', veilleDockerNote:'The watch gets a read-only view of Docker, through a proxy that refuses every POST, on an internal network it alone can reach. Restarts and out-of-memory kills stay absent: they can only be read through a route that also carries your keys.',
-  consoleEnable:'Administer this machine remotely, through a container', consoleWarn:'For machines without systemd only (Unraid, Synology). This container gets the Docker socket: it can do anything on the machine, including creating a privileged container. On an ordinary Linux, prefer the system service, which does the same thing without a socket.', consolePort:'Console port', consoleShort:'Console in a container',
+  consoleEnable:'Administer this machine remotely, through a container', consoleWarn:'For machines without systemd only (Unraid, Synology). This container gets the Docker socket: it can do anything on the machine, including creating a privileged container. On an ordinary Linux, prefer the system service, which does the same thing without a socket.', consoleWindowsUnavailable:'Unavailable for a local Windows install: Docker Desktop cannot bind-mount a C:\\... folder at the same path inside a Linux container. Use administration.cmd on this PC.', consolePort:'Console port', consoleShort:'Console in a container',
   setup:'INSTALLATION', local:'On your computer', localDescription:'Your settings stay in PlugArr.', tui:'Open terminal TUI', quit:'Close wizard', assistant:'Configuration assistant', demoNotice:'Demo mode — no real installation, no Docker calls.', existingNotice:'Existing installation detected: you can resume its settings or start fresh before confirming.', loading:'Loading your assistant…',
   step1:'STEP 01 / 06', step2:'STEP 02 / 06', step3:'STEP 03 / 06', step4:'STEP 04 / 06', step5:'STEP 05 / 06', step6:'STEP 06 / 06',
   servicesTitle:'Your stack, your way.', servicesIntro:'Check Docker, use the backup tools if needed, then choose your applications. PlugArr will add their dependencies.', selectionHelp:'Editable before installation', journeyTitle:'Installation journey', dependencyDetails:'Added automatically (prerequisites): {names}',
@@ -43,6 +43,7 @@ const EN = {
 };
 
 const FR = {
+  consoleWindowsUnavailable:'Indisponible pour une installation locale Windows : Docker Desktop ne monte pas un dossier C:\\... au même chemin dans un conteneur Linux. Utilisez administration.cmd sur ce PC.',
   remoteReplaceResetHelp:'La pile sera remplacée. Les anciennes configurations sélectionnées seront supprimées ; les médias seront conservés.',
   updatesTitle:'Mises à jour disponibles', updatesLoading:'Recherche des versions plus récentes…', updatesNone:'Toutes les applications sont dans leur dernière version.', updatesUnchecked:'Non vérifiées', updatesKept:'PlugArr installe les versions qu’il a testées ; ces mises à jour se font ensuite depuis la console.',
   sshMajor:'version majeure : migration sans retour', sshExistingTitle:'PlugArr est déjà installé sur ce serveur', sshExistingResume:'Reprendre sa configuration : applications, VPN et mots de passe', sshExistingFresh:'Repartir de zéro : réglages par défaut, rien n’est réutilisé', sshUpgrade:'Passer aux versions testées par cette version de PlugArr', sshUpgradeHelp:'Sans cette case, chaque application garde sa version actuelle.',
@@ -463,6 +464,7 @@ function fillFields() {
   $('veille-docker').checked = !!form.veille_socket;
   $('console-enabled').checked = !!form.console_enabled;
   $('console-port').value = form.console_port || 7373;
+  updateInstallTarget();
   $('vpn-provider').value = form.vpn.provider;
   $('vpn-type').value = form.vpn.vpn_type;
   $('vpn-key').value = form.vpn.wireguard_private_key;
@@ -590,6 +592,38 @@ function updateInstallTarget() {
   $('path-check').hidden = remote;
   $('path-status').hidden = remote;
   $('existing-banner').hidden = remote || !bootstrap.existing;
+  const consoleInput = $('console-enabled');
+  const consolePort = $('console-port');
+  const consoleCard = consoleInput?.closest('.toggle-card');
+  const consoleNote = consoleCard?.querySelector('small');
+  const consoleDisabledOnWindows = Boolean(bootstrap.is_windows && !remote);
+  if (consoleInput) {
+    if (consoleDisabledOnWindows) {
+      consoleInput.checked = false;
+      form.console_enabled = false;
+    }
+    consoleInput.disabled = consoleDisabledOnWindows;
+  }
+  if (consolePort) consolePort.disabled = consoleDisabledOnWindows;
+  if (consoleCard) consoleCard.classList.toggle('is-disabled', consoleDisabledOnWindows);
+  for (const id of ['veille-enabled', 'veille-port', 'veille-docker']) {
+    const el = $(id);
+    if (!el) continue;
+    if (consoleDisabledOnWindows && el.type === 'checkbox') {
+      el.checked = false;
+      if (id === 'veille-enabled') form.veille_enabled = false;
+      if (id === 'veille-docker') form.veille_socket = false;
+    }
+    el.disabled = consoleDisabledOnWindows;
+    el.closest('.toggle-card')?.classList.toggle('is-disabled', consoleDisabledOnWindows);
+  }
+  if (consoleNote) {
+    if (consoleDisabledOnWindows) {
+      consoleNote.textContent = tr('consoleWindowsUnavailable');
+    } else if (consoleNote.dataset.i18n) {
+      consoleNote.textContent = tr(consoleNote.dataset.i18n);
+    }
+  }
   if (!remote) {
     $('project-dir').textContent = bootstrap.project_dir;
     form.remote_replace = false;

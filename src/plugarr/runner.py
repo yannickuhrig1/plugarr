@@ -100,14 +100,22 @@ def _run(args: list[str], cwd: Path | None = None, timeout: int = 600) -> subpro
     # recevait une sortie vide sans le moindre indice. `replace` plutot que
     # `strict` : un diagnostic doit survivre a un caractere qu'il ne sait pas
     # rendre.
+    env = None
     if args and args[0] == "docker":
         resolved = docker_binary()
         if resolved:
             args = [resolved, *args[1:]]
+            docker_dir = str(Path(resolved).parent)
+            env = os.environ.copy()
+            current_path = env.get("PATH", "")
+            parts = current_path.split(os.pathsep) if current_path else []
+            if not any(os.path.normcase(p) == os.path.normcase(docker_dir) for p in parts):
+                env["PATH"] = f"{docker_dir}{os.pathsep}{current_path}" if current_path else docker_dir
     try:
         return subprocess.run(
             args,
             cwd=cwd,
+            env=env,
             capture_output=True,
             text=True,
             encoding="utf-8",

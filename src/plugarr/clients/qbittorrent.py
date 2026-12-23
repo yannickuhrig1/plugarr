@@ -190,6 +190,31 @@ class QBittorrentClient:
         relu = self.preferences()
         return [k for k, v in change.items() if relu.get(k) == v]
 
+    def ensure_auto_tmm(self) -> list[str]:
+        """Active la gestion automatique des torrents (AutoTMM).
+
+        Sans elle, qBittorrent ignore le `save_path` des categories (dont les
+        categories manuelles vers `/data/media/...`) et depose tout dans le
+        repertoire par defaut (`/data/torrents/`).
+        """
+        voulu = {
+            "auto_tmm_enabled": True,
+            "torrent_changed_tmm_enabled": True,
+            "save_path_changed_tmm_enabled": True,
+        }
+        actuel = self.preferences()
+        change = {k: v for k, v in voulu.items() if actuel.get(k) != v}
+        if not change:
+            return []
+        resp = self._call("POST", "/api/v2/app/setPreferences", data={"json": json.dumps(change)})
+        if resp.status_code >= 400:
+            raise WiringError(
+                f"{self.name}: activation d'AutoTMM refusee",
+                detail=f"HTTP {resp.status_code}",
+            )
+        relu = self.preferences()
+        return [k for k, v in change.items() if relu.get(k) == v]
+
     def set_password(self, password: str) -> None:
         """Change le mot de passe de la WebUI par l'API de qBittorrent.
 

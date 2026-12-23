@@ -175,6 +175,8 @@ def changements_de_version(previous) -> list[dict]:
 class WizardState:
     def __init__(self, project_dir: Path, *, demo: bool = False):
         self.launch_project_dir = project_dir.resolve()
+        if not demo:
+            self.launch_project_dir.mkdir(parents=True, exist_ok=True)
         self.project_dir = self.launch_project_dir
         self.demo = demo
         self.remote_result = None
@@ -288,6 +290,7 @@ class WizardState:
         return {
             "version": __version__,
             "demo": self.demo,
+            "is_windows": sys.platform == "win32",
             "existing": cfg is not None,
             "existing_project_dir": str(self.previous_project_dir) if self.previous_project_dir else "",
             "download_clients": list(catalog.DOWNLOAD_CLIENTS),

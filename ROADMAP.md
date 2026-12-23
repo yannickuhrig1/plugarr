@@ -5,9 +5,32 @@
 Où en est PlugArr, ce qui vient ensuite, et pourquoi. Tenue à jour à chaque
 séance de travail.
 
-**Dernière mise à jour : 23 décembre 2026** — version publiée : **0.14.1**
+**Dernière mise à jour : 23 décembre 2026** — version publiée : **0.14.2**
 
 > **État courant (`main`)** : **0.14.0** ajoute les catégories manuelles FR/EN dans qBittorrent vers `/data/media/` + la bibliothèque `games` (`Jeux`, PR #28), active `CONSOLE_IMAGE_DNS01 = True` sur `plugarr:0.13.0-admin` (PR #29), et monte **Prowlarr `3.2.1`** (PR #30), **Recyclarr `9.2.0`** (PR #31) et **Audiobookshelf `3.0.0`** (PR #32). Restent en attente de migration dédiée : DroppedNeedle `v3.5.0` (routes `/api/v1` changées), Silo `build-3653` (image *omnibus*) et Radarr `7.1.2` (tag `lscr.io` absent).
+
+---
+
+## Correctifs Windows et qBittorrent (0.14.2 — 23 décembre 2026)
+
+- [x] **Créer `--project-dir` automatiquement avant de lancer l'assistant web** :
+  `plugarr-admin.exe` (`src/plugarr/gestionnaire.py:887`) et `WizardState.__init__`
+  (`src/plugarr/webwizard.py:176`) créent le répertoire parent (`mkdir(parents=True, exist_ok=True)`).
+- [x] **Désactiver la console en conteneur sous Windows dès la sélection** :
+  `bootstrap.is_windows` (`src/plugarr/webwizard.py`) et `updateInstallTarget()`
+  (`src/plugarr/web/wizard.js`) la décochent et la désactivent en local sous Windows
+  avec un rappel vers `administration.cmd`.
+- [x] **Ajouter le dossier de `docker.exe` au `PATH` lors des appels Docker** :
+  `_run()` (`src/plugarr/runner.py`) préfixe `env["PATH"]` avec `str(Path(resolved).parent)`
+  pour que `docker-credential-desktop` soit toujours trouvé.
+- [x] **Désactiver la page de veille en conteneur sous Windows** :
+  bloquée dans `controles_windows()` (`src/plugarr/orchestrator.py`) et désactivée
+  dans l'assistant local Windows (`src/plugarr/web/wizard.js`), car son montage
+  `${CONFIG_ROOT}:${CONFIG_ROOT}:ro` échoue sur `C:\...`.
+- [x] **Activer la gestion automatique des torrents (`auto_tmm_enabled`) dans qBittorrent** :
+  `ensure_auto_tmm()` (`src/plugarr/clients/qbittorrent.py`, appelé dans `src/plugarr/wiring.py`)
+  pose `auto_tmm_enabled`, `torrent_changed_tmm_enabled` et `save_path_changed_tmm_enabled` à `true`
+  pour que les catégories manuelles vers `/data/media/...` soient respectées.
 
 ---
 

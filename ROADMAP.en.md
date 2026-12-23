@@ -5,7 +5,7 @@
 Where PlugArr stands, what comes next, and why. Kept up to date after every
 working session.
 
-**Last updated: 23 December 2026** — published version: **0.14.1**
+**Last updated: 23 December 2026** — published version: **0.14.2**
 
 > **Current state (`main`)**: **0.14.0** adds French/English manual qBittorrent categories pointing directly to `/data/media/` plus the `games` library (PR #28), enables `CONSOLE_IMAGE_DNS01 = True` on `plugarr:0.13.0-admin` (PR #29), and upgrades **Prowlarr `3.2.1`** (PR #30), **Recyclarr `9.2.0`** (PR #31), and **Audiobookshelf `3.0.0`** (PR #32). Held for dedicated migrations: DroppedNeedle `v3.5.0` (`/api/v1` routes changed), Silo `build-3653` (omnibus image), and Radarr `7.1.2` (`lscr.io` tag not yet published).
 

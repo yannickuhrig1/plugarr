@@ -90,6 +90,8 @@ a = Analysis(
         "plugarr.coffre",
         "plugarr.distantes",
         "plugarr.chemins",
+        "plugarr.ai_tools",
+        "plugarr.mcp_server",
     ],
     hookspath=[],
     runtime_hooks=([] if os.environ.get("PLUGARR_RELEASE_BUILD") == "1"

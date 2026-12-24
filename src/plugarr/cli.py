@@ -1754,6 +1754,26 @@ def list_services() -> None:
     console.print(table)
 
 
+@app.command("mcp", help=t("Demarre le serveur MCP stdio pour les assistants IA."))
+def mcp_command(
+    project_dir: Path | None = typer.Option(
+        None,
+        "--project-dir",
+        help=t("Repertoire du stack.yml par defaut pour les outils MCP."),
+    ),
+    read_only: bool = typer.Option(
+        False,
+        "--read-only",
+        help=t("Expose uniquement les outils en lecture seule."),
+    ),
+) -> None:
+    """Demarre le serveur MCP JSON-RPC 2.0 sur stdio."""
+    from . import ai_tools, mcp_server
+
+    ctx = ai_tools.ToolContext(project_dir=project_dir, read_only=read_only)
+    raise typer.Exit(mcp_server.run_stdio(ctx))
+
+
 @app.command("templates", help=t("Liste les profils de qualite TRaSH proposables a Recyclarr."))
 def list_templates(
     config_root: str | None = typer.Option(

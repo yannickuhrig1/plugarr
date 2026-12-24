@@ -562,7 +562,7 @@ _ERREUR_TABLEAU_DE_BORD = """<!doctype html>
     font-weight: 650; background: linear-gradient(110deg, #f79b45, #e4638a 48%, #8b36c9);
   }
 </style></head><body><main>
-  <h1>La page d'administration n'a pas pu être générée</h1>
+  <h1>La page d'administration n'a pas pu etre generee</h1>
   <p>Votre mot de passe a bien été accepté. PlugArr a rencontré une erreur interne
      en construisant le tableau de bord, mais la console continue de fonctionner.</p>
   <p>Rechargez cette page. Si le problème revient, relevez le diagnostic avec

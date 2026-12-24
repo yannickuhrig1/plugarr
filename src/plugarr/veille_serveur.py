@@ -23,9 +23,10 @@ import json
 import secrets
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import adminauth, veille
+from . import adminauth, ai_client, ai_http, ai_tools, veille
 from .i18n import t
 from .models import StackConfig
 
@@ -103,6 +104,8 @@ class _Gestionnaire(BaseHTTPRequestHandler):
     interne: bool
     jeton: str
     sessions: adminauth.Sessions
+    project_dir: Path | None
+    ai_service: ai_client.AssistantService
 
     server_version = "plugarr"
     sys_version = ""
@@ -152,6 +155,13 @@ class _Gestionnaire(BaseHTTPRequestHandler):
 
     # -- routes --------------------------------------------------------------
 
+    def _ai_context(self) -> ai_tools.ToolContext:
+        return ai_tools.ToolContext(
+            project_dir=self.project_dir,
+            read_only=True,
+            docker_available=False,
+        )
+
     def do_GET(self) -> None:
         url = urlparse(self.path)
         if url.path == "/":
@@ -169,14 +179,42 @@ class _Gestionnaire(BaseHTTPRequestHandler):
                 return
             donnees = veille.payload(self.cfg, interne=self.interne, avec_etats=True)
             self._envoyer(HTTPStatus.OK, json.dumps(donnees).encode(), "application/json")
+        elif url.path in ai_http.GET_ROUTES:
+            if not self._autorise():
+                self._envoyer(HTTPStatus.UNAUTHORIZED, b'{"error":"session"}', "application/json")
+                return
+            status, body = ai_http.handle_get(url.path, self._ai_context())
+            self._envoyer(status, json.dumps(body).encode("utf-8"), "application/json; charset=utf-8")
         else:
             self._envoyer(HTTPStatus.NOT_FOUND, b"", "text/plain")
 
     def do_POST(self) -> None:
+        route = urlparse(self.path).path
+        if route in ai_http.POST_ROUTES:
+            if not self._autorise():
+                self._envoyer(HTTPStatus.UNAUTHORIZED, b'{"error":"session"}', "application/json")
+                return
+            limit = ai_http.body_limit(route)
+            try:
+                longueur = int(self.headers.get("Content-Length") or 0)
+                if not 0 <= longueur <= limit:
+                    raise ValueError("body too large")
+                payload = json.loads(self.rfile.read(longueur) or b"{}")
+                if not isinstance(payload, dict):
+                    raise TypeError("object expected")
+            except (ValueError, TypeError, UnicodeDecodeError):
+                self._envoyer(
+                    HTTPStatus.BAD_REQUEST,
+                    b'{"error":"corps JSON invalide"}',
+                    "application/json; charset=utf-8",
+                )
+                return
+            status, body = ai_http.handle_post(route, payload, self.ai_service, self._ai_context())
+            self._envoyer(status, json.dumps(body).encode("utf-8"), "application/json; charset=utf-8")
+            return
         longueur = int(self.headers.get("Content-Length") or 0)
         # 4 Ko : un formulaire de connexion n'a aucune raison d'etre plus gros.
         corps = self.rfile.read(min(max(longueur, 0), 4096)).decode("utf-8", "replace")
-        route = urlparse(self.path).path
         if route == "/logout":
             self.sessions.close(self._cookie())
             # Cookie vide : le navigateur oublie la session.
@@ -201,7 +239,12 @@ class _Gestionnaire(BaseHTTPRequestHandler):
 
 
 def construire(
-    cfg: StackConfig, *, hote: str, port: int, interne: bool
+    cfg: StackConfig,
+    *,
+    hote: str,
+    port: int,
+    interne: bool,
+    project_dir: Path | None = None,
 ) -> tuple[ThreadingHTTPServer, str]:
     """Serveur pret a servir, et jeton d'acces (vide avec un mot de passe)."""
     verifier_exposition(cfg, hote)
@@ -209,7 +252,14 @@ def construire(
     gestionnaire = type(
         "Gestionnaire",
         (_Gestionnaire,),
-        {"cfg": cfg, "interne": interne, "jeton": jeton, "sessions": adminauth.Sessions()},
+        {
+            "cfg": cfg,
+            "interne": interne,
+            "jeton": jeton,
+            "sessions": adminauth.Sessions(),
+            "project_dir": project_dir,
+            "ai_service": ai_client.AssistantService(),
+        },
     )
     serveur = ThreadingHTTPServer((hote, port), gestionnaire)
     serveur.daemon_threads = True

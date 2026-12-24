@@ -15,6 +15,7 @@ from types import SimpleNamespace
 import pytest
 
 from plugarr import (
+    admin,
     ai_tools,
     compose,
     distantes,
@@ -316,7 +317,7 @@ def test_apply_update_enforces_token_binding_expiry_and_single_use(tmp_path, mon
         lambda *a, **kw: sequence.append(("verify_archive", True)),
     )
     monkeypatch.setattr(
-        ai_tools.admin,
+        admin,
         "apply_update",
         lambda _cfg, _runner, _dir, sid, _target: sequence.append(("update", sid)) or (True, "ok"),
     )

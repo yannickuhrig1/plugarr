@@ -1310,7 +1310,9 @@ def veille(
 
     cfg = _load_config(project_dir)
     try:
-        serveur, jeton = veille_serveur.construire(cfg, hote=host, port=port, interne=interne)
+        serveur, jeton = veille_serveur.construire(
+            cfg, hote=host, port=port, interne=interne, project_dir=project_dir
+        )
     except veille_serveur.VeilleRefusee as exc:
         console.print(f"[red]{exc}[/red]")
         raise typer.Exit(1) from exc

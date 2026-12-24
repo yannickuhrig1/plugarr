@@ -37,6 +37,9 @@ from urllib.parse import parse_qs, urlparse
 from . import (
     admin_extensions,
     adminauth,
+    ai_client,
+    ai_http,
+    ai_tools,
     autoupdate,
     catalog,
     compose,
@@ -750,6 +753,14 @@ class _Handler(BaseHTTPRequestHandler):
         route = urlparse(self.path).path
         if route == "/":
             self._send_dashboard()
+        elif route in ai_http.GET_ROUTES:
+            ctx = ai_tools.ToolContext(
+                project_dir=self.project_dir,
+                read_only=False,
+                operation_lock=self.maintenance.operation,
+            )
+            status, body = ai_http.handle_get(route, ctx)
+            self._json(body, status)
         elif route in admin_extensions.GET_ROUTES:
             admin_extensions.get(self, route)
         elif route == "/api/status":
@@ -809,10 +820,37 @@ class _Handler(BaseHTTPRequestHandler):
             # et le client perd le refus qu'on vient d'ecrire.
             vider_corps_requete(self)
             return
+        if route_brute in ai_http.POST_ROUTES:
+            # Execute AI config/test/chat/reset OUTSIDE self.maintenance.operation
+            # so slow LLM calls never block the console. Mutating tool execution
+            # inside /api/ai/approve acquires maintenance.operation via ToolContext.
+            self._post_ai_route(route_brute)
+            return
         # Les actions qui touchent Docker ou les fichiers restent serialisees,
         # mais sous le verrou d'OPERATION : les lectures d'etat passent.
         with self.maintenance.operation:
             self._post_authorised()
+
+    def _post_ai_route(self, route: str) -> None:
+        limit = ai_http.body_limit(route)
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+            if not 0 <= length <= limit:
+                vider_corps_requete(self)
+                raise ValueError("body too large")
+            payload = json.loads(self.rfile.read(length) or b"{}")
+            if not isinstance(payload, dict):
+                raise TypeError("object expected")
+        except (ValueError, TypeError, UnicodeDecodeError):
+            self._json({"error": "corps JSON invalide"}, HTTPStatus.BAD_REQUEST)
+            return
+        ctx = ai_tools.ToolContext(
+            project_dir=self.project_dir,
+            read_only=False,
+            operation_lock=self.maintenance.operation,
+        )
+        status, body = ai_http.handle_post(route, payload, self.ai_service, ctx)
+        self._json(body, status)
 
     def _post_authorised(self):
         route = urlparse(self.path).path
@@ -1051,6 +1089,7 @@ def build_server(
             # compteur de tentatives n'ont aucun sens s'ils sont par connexion.
             "sessions": adminauth.Sessions(),
             "maintenance": Maintenance(cfg, project_dir),
+            "ai_service": ai_client.AssistantService(),
         },
     )
     server = _Server((host, port), handler)

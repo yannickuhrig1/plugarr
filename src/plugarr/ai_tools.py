@@ -28,7 +28,6 @@ from pathlib import Path
 from typing import Any
 
 from . import (
-    admin,
     catalog,
     connections,
     diagnostics,
@@ -56,6 +55,7 @@ MAX_LOG_BYTES = 12 * 1024
 MAX_JSON_BYTES = 16 * 1024
 DEFAULT_TOKEN_TTL_SECONDS = 300.0
 MAX_TOKENS = 100
+_SERVICE_ACTIONS = ("start", "stop", "restart")
 
 _AUTH_HEADER_RE = re.compile(r"(Bearer\s+)([A-Za-z0-9._~+/=-]{4,})", re.IGNORECASE)
 _SAFE_BACKUP_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}\.tar\.gz$")
@@ -472,6 +472,8 @@ def _tool_list_instances(args: dict[str, Any], ctx: ToolContext) -> dict[str, An
 
 
 def _tool_get_status(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
+    from . import admin
+
     _check_allowed_keys(args, {"project_dir"})
     project_dir, cfg = _load_local_stack(args, ctx)
     compose = Compose(project_dir, cfg.project_name)
@@ -488,6 +490,8 @@ def _tool_get_veille(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
 
 
 def _tool_run_doctor(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
+    from . import admin
+
     _check_allowed_keys(args, {"project_dir", "deep_hardlinks"})
     project_dir, cfg = _load_local_stack(args, ctx)
     deep_hardlinks = _require_bool(args, "deep_hardlinks", False)
@@ -575,6 +579,8 @@ def _tool_check_connections(args: dict[str, Any], ctx: ToolContext) -> dict[str,
 
 
 def _tool_check_updates(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
+    from . import admin
+
     _check_allowed_keys(args, {"project_dir"})
     project_dir, cfg = _load_local_stack(args, ctx)
     payload = admin.updates_payload(cfg)
@@ -584,6 +590,8 @@ def _tool_check_updates(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any
 def _parse_services_and_targets(
     args: dict[str, Any], cfg: StackConfig
 ) -> tuple[list[str], dict[str, str], bool]:
+    from . import admin
+
     allowed_services = _configured_services(cfg)
     raw_services = args.get("services")
     if raw_services is None:
@@ -733,6 +741,8 @@ def _tool_search_indexers(args: dict[str, Any], ctx: ToolContext) -> dict[str, A
 
 
 def _tool_service_action(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
+    from . import admin
+
     _check_allowed_keys(args, {"project_dir", "service", "action"})
     project_dir, cfg = _load_local_stack(args, ctx)
     service = _require_str(args, "service")
@@ -878,6 +888,8 @@ def _tool_create_backup(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any
 
 
 def _tool_apply_update(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
+    from . import admin
+
     _check_allowed_keys(args, {"project_dir", "services", "targets", "wiring", "confirmation_token"})
     project_dir, cfg = _load_local_stack(args, ctx)
     services, targets, wiring = _parse_services_and_targets(args, cfg)
@@ -1170,7 +1182,7 @@ TOOLS: dict[str, ToolSpec] = {
                 "properties": {
                     "project_dir": _PROJECT_DIR_PROP,
                     "service": {"type": "string"},
-                    "action": {"type": "string", "enum": list(admin.ACTIONS)},
+                    "action": {"type": "string", "enum": list(_SERVICE_ACTIONS)},
                 },
                 "required": ["service", "action"],
                 "additionalProperties": False,

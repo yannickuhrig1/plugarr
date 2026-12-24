@@ -182,6 +182,16 @@ def _veille_block(cfg: StackConfig) -> dict:
     la veille mesure la place libre des dossiers que la configuration nomme.
     """
     interne = 7374
+    cfg_is_win = len(cfg.config_root) >= 2 and cfg.config_root[1] == ":"
+    data_is_win = len(cfg.data_root) >= 2 and cfg.data_root[1] == ":"
+    cfg_target = (
+        f"/{cfg.config_root[0].lower()}/{cfg.config_root[2:].lstrip('/\\\\')}"
+        if cfg_is_win else "${CONFIG_ROOT}"
+    ).replace("\\", "/")
+    data_target = (
+        f"/{cfg.data_root[0].lower()}/{cfg.data_root[2:].lstrip('/\\\\')}"
+        if data_is_win else "${DATA_ROOT}"
+    ).replace("\\", "/")
     return {
         "image": catalog.VEILLE_IMAGE,
         "container_name": f"{cfg.project_name}-veille",
@@ -191,7 +201,7 @@ def _veille_block(cfg: StackConfig) -> dict:
         "command": [
             "veille",
             "--project-dir",
-            f"${{CONFIG_ROOT}}/{veille_config.DOSSIER}",
+            f"{cfg_target}/{veille_config.DOSSIER}",
             "--host",
             "0.0.0.0",
             f"--port={interne}",
@@ -205,8 +215,8 @@ def _veille_block(cfg: StackConfig) -> dict:
                if cfg.veille_socket else {}),
         },
         "volumes": [
-            "${CONFIG_ROOT}:${CONFIG_ROOT}:ro",
-            "${DATA_ROOT}:${DATA_ROOT}:ro",
+            f"${{CONFIG_ROOT}}:{cfg_target}:ro",
+            f"${{DATA_ROOT}}:{data_target}:ro",
         ],
         "ports": [f"{cfg.veille_port}:{interne}"],
         "networks": [NETWORK_NAME] + ([DOCKER_NETWORK] if cfg.veille_socket else []),

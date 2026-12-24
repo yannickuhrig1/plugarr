@@ -631,7 +631,13 @@ class Compose:
 
     def up(self, timeout: int = 1800) -> tuple[bool, str]:
         proc = _run(self._cmd("up", "-d", "--remove-orphans"), cwd=self.dir, timeout=timeout)
-        return proc.returncode == 0, (proc.stderr or proc.stdout).strip()
+        output = (proc.stderr or proc.stdout).strip()
+        if proc.returncode != 0 and output:
+            lines = [line.strip() for line in output.splitlines() if line.strip()]
+            # Docker Compose ecrit d'abord la progression (« Container X Creating »)
+            # et met la vraie cause d'echec sur la derniere ligne.
+            output = lines[-1] if lines else output
+        return proc.returncode == 0, output
 
     def stop(self, timeout: int = 300, *, sauf: tuple[str, ...] = ()) -> tuple[bool, str]:
         """Arrete les conteneurs du projet sans les supprimer.

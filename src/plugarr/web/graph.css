@@ -1,17 +1,16 @@
 /* Rendu extrait du fichier apercugraphe.html fourni par l'utilisateur.
  * Styles confines au graphe pour conserver l'assistant existant. */
 #wiring-graph { --primaire:#8B36C9; --secondaire:#E4638A; --accent:#F79B45;
- --succes:#3FB984; --erreur:#E4485C; --scene:#17131f; --disque:#221b2f;
- --ligne:#342b44; --texte:#ece9f3; --attenue:#b0a6c3;
- margin:26px 0; min-width:0; }
+ --succes:#3FB984; --erreur:#E4485C; --scene:#0d0f18; --disque:#131520;
+ --ligne:#262a3e; --texte:#f1f2f7; --attenue:#8e92a8;
+ margin:22px 0; min-width:0; }
 #wiring-graph .scene {
-  background: var(--scene);
+  background: radial-gradient(circle, rgba(255,255,255,.045) 1px, transparent 1px) 0 0 / 22px 22px, var(--scene);
   border: 1px solid var(--ligne);
-  border-radius: 18px;
-  padding: 1.2rem;
+  border-radius: 16px;
+  padding: 1.25rem;
   overflow-x: auto;
-
-  box-shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 18px 40px rgba(0, 0, 0, .35);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 18px 40px rgba(0, 0, 0, .38);
 }
 #wiring-graph .scene svg { display: block; width: 100%; height: auto; min-width: 700px; }
 #wiring-graph .entete-colonne {

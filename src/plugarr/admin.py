@@ -461,24 +461,70 @@ def apply_update(
 _CONNEXION = """<!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>plugarr — connexion</title>
+<meta name="color-scheme" content="dark">
+<title>PlugArr — connexion</title>
 <style>
-  body {{ font-family: system-ui, sans-serif; background: #f6f7f9; color: #111827;
-         display: grid; place-items: center; min-height: 100vh; margin: 0; }}
-  form {{ background: #fff; padding: 2rem; border-radius: 12px; min-width: 20rem;
-          box-shadow: 0 1px 3px rgba(0,0,0,.1); }}
-  h1 {{ font-size: 1.1rem; margin: 0 0 1.2rem; }}
-  input {{ width: 100%; padding: .6rem; font-size: 1rem; box-sizing: border-box;
-           border: 1px solid #d1d5db; border-radius: 6px; }}
-  button {{ margin-top: 1rem; width: 100%; padding: .6rem; font-size: 1rem; cursor: pointer;
-            background: #2563eb; color: #fff; border: 0; border-radius: 6px; }}
-  .erreur {{ color: #dc2626; font-size: .9rem; margin-top: .8rem; }}
+  :root {{
+    --bg: #090a10; --panel: #131520; --line: #262a3e;
+    --text: #f1f2f7; --muted: #8e92a8; --err: #e4485c;
+  }}
+  * {{ box-sizing: border-box; }}
+  body {{
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(ellipse at 15% 10%, rgba(247, 155, 69, .08), transparent 28rem),
+      radial-gradient(ellipse at 85% 90%, rgba(139, 54, 201, .12), transparent 32rem),
+      var(--bg);
+    color: var(--text);
+    display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1.5rem;
+  }}
+  form {{
+    width: min(24rem, 100%);
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 2rem; box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+  }}
+  .brand {{
+    display: flex; align-items: center; gap: .65rem; margin-bottom: 1.6rem;
+    font-size: 1.45rem; font-weight: 800; letter-spacing: -.04em;
+  }}
+  .brand svg {{ width: 32px; height: 32px; flex: none; }}
+  .brand .arr {{
+    background: linear-gradient(110deg, #f79b45, #e4638a 52%, #8b36c9);
+    background-clip: text; -webkit-background-clip: text; color: transparent;
+  }}
+  h1 {{ font-size: 1.05rem; font-weight: 650; margin: 0 0 .4rem; }}
+  .hint {{ color: var(--muted); font-size: .875rem; margin: 0 0 1.4rem; line-height: 1.5; }}
+  label {{ display: block; font-size: .82rem; font-weight: 600; color: var(--muted); margin-bottom: .45rem; }}
+  input {{
+    width: 100%; padding: .72rem .85rem; font-size: .95rem; color: var(--text);
+    background: #0d0f18; border: 1px solid #2e334a; border-radius: 10px;
+    outline: none; transition: border-color .15s, box-shadow .15s;
+  }}
+  input:focus {{
+    border-color: #9333ea; box-shadow: 0 0 0 3px rgba(139, 54, 201, .22);
+  }}
+  button {{
+    margin-top: 1.1rem; width: 100%; min-height: 44px; padding: .7rem 1rem;
+    font: inherit; font-size: .95rem; font-weight: 650; color: #fff; cursor: pointer;
+    border: 0; border-radius: 10px;
+    background: linear-gradient(110deg, #f79b45, #e4638a 48%, #8b36c9);
+    transition: filter .15s, transform .1s;
+  }}
+  button:hover {{ filter: brightness(1.08); }}
+  button:active {{ transform: translateY(1px); }}
+  .erreur {{ color: #ff9da8; font-size: .86rem; margin: .85rem 0 0; min-height: 1.2em; }}
 </style></head><body>
 <form method="post" action="/login">
+  <div class="brand">
+    <svg viewBox="0 0 256 256" aria-hidden="true"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F79B45"/><stop offset="52%" stop-color="#E4638A"/><stop offset="100%" stop-color="#8B36C9"/></linearGradient></defs><path fill="url(#pg)" d="M128 30 h26 l62 172 h-44 l-13-38 h-19 l-11-32 h19 L128 92 100 202 H56 Z"/><g fill="none" stroke="url(#pg)" stroke-width="13" stroke-linecap="round"><path d="M74 178 C 104 150, 146 150, 172 122"/><path d="M182 152 C 152 180, 110 180, 84 208"/></g><g fill="url(#pg)"><path d="M172 122 l30 -6 -12 26 z"/><path d="M84 208 l-30 6 12 -26 z"/></g></svg>
+    <span>Plug<span class="arr">Arr</span></span>
+  </div>
   <h1>Administration plugarr</h1>
-  <input type="password" name="password" placeholder="Mot de passe" autofocus
+  <p class="hint">Saisissez le mot de passe de la console locale.</p>
+  <label for="password">Mot de passe</label>
+  <input id="password" type="password" name="password" placeholder="••••••••" autofocus
          autocomplete="current-password">
-  <button type="submit">Entrer</button>
+  <button type="submit">Se connecter</button>
   <p class="erreur">{erreur}</p>
 </form></body></html>
 """
@@ -491,23 +537,37 @@ def _page_connexion(erreur: str = "") -> str:
 _ERREUR_TABLEAU_DE_BORD = """<!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PlugArr - administration indisponible</title>
+<meta name="color-scheme" content="dark">
+<title>PlugArr — administration indisponible</title>
 <style>
-  body { font-family: system-ui, sans-serif; background: #0d0e16; color: #eeedf6;
-         display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1.5rem; }
-  main { width: min(42rem, 100%); background: #171821; border: 1px solid #3d3048;
-         border-radius: 14px; padding: 2rem; box-sizing: border-box; }
-  h1 { margin-top: 0; font-size: 1.35rem; }
-  p { color: #c5c3d3; line-height: 1.6; }
-  code { color: #ffb36f; }
-  a { color: #d99cff; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #090a10; color: #f1f2f7;
+    display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1.5rem;
+  }
+  main {
+    width: min(38rem, 100%); background: #131520; border: 1px solid #262a3e;
+    border-radius: 16px; padding: 2rem; box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+  }
+  h1 { margin: 0 0 .8rem; font-size: 1.3rem; letter-spacing: -.02em; }
+  p { color: #8e92a8; line-height: 1.6; margin: .7rem 0; }
+  code {
+    background: #0d0f18; border: 1px solid #262a3e; border-radius: 6px;
+    padding: .15rem .45rem; color: #f79b45; font-size: .88em;
+  }
+  a.btn {
+    display: inline-flex; align-items: center; margin-top: 1rem; min-height: 42px;
+    padding: .6rem 1.1rem; border-radius: 10px; color: #fff; text-decoration: none;
+    font-weight: 650; background: linear-gradient(110deg, #f79b45, #e4638a 48%, #8b36c9);
+  }
 </style></head><body><main>
-  <h1>La page d'administration n'a pas pu etre generee</h1>
-  <p>Votre mot de passe a bien ete accepte. PlugArr a rencontre une erreur interne
+  <h1>La page d'administration n'a pas pu être générée</h1>
+  <p>Votre mot de passe a bien été accepté. PlugArr a rencontré une erreur interne
      en construisant le tableau de bord, mais la console continue de fonctionner.</p>
-  <p>Rechargez cette page. Si le probleme revient, relevez le diagnostic avec
+  <p>Rechargez cette page. Si le problème revient, relevez le diagnostic avec
      <code>docker logs --tail 200 plugarr-console</code>.</p>
-  <p><a href="/">Recharger la page d'administration</a></p>
+  <a class="btn" href="/">Recharger la page d'administration</a>
 </main></body></html>"""
 
 

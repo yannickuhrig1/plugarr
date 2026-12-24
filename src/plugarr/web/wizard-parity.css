@@ -6,14 +6,14 @@
 
 .status-card {
   align-items: center;
-  background: linear-gradient(125deg, #211d2e, #171821);
-  border: 1px solid #4b435d;
+  background: linear-gradient(125deg, #171525, var(--panel));
+  border: 1px solid var(--line-strong);
   border-radius: 12px;
   display: grid;
   gap: 14px;
   grid-template-columns: 34px minmax(0, 1fr) auto;
-  margin: 0 0 22px;
-  padding: 16px 18px;
+  margin: 0 0 18px;
+  padding: 14px 16px;
 }
 
 .status-card p { margin: 5px 0 0; }
@@ -34,13 +34,13 @@
 .tool-fields { display: grid; gap: 14px; margin-top: 16px; }
 .tool-fields label, .place-picker > label, .search-row label, .indexer-fields label { display: grid; font-size: .88rem; gap: 8px; }
 .tool-fields input, .place-picker > input, .search-row input, .indexer-fields input, .indexer-fields select {
-  background: #12131d;
-  border: 1px solid #404050;
-  border-radius: 8px;
-  color: #f4f0f8;
-  min-height: 44px;
+  background: var(--canvas);
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  color: var(--text);
+  min-height: 42px;
   min-width: 0;
-  padding: 10px 12px;
+  padding: 9px 12px;
   width: 100%;
 }
 
@@ -59,9 +59,9 @@
 
 .place-picker { display: grid; gap: 9px; }
 .choice-list {
-  background: #12131d;
-  border: 1px solid #404050;
-  border-radius: 9px;
+  background: var(--canvas);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
   display: grid;
   gap: 3px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -76,8 +76,8 @@
 .place-choice span { overflow-wrap: anywhere; }
 .event-list .pending { color: #d6b2f0; }
 
-.choice-box { background: #171821; border: 1px solid #514063; border-radius: 11px; display: grid; gap: 12px; margin: 0 0 22px; padding: 17px; }
-.choice-box legend { color: #e8cafb; font-weight: 700; padding: 0 7px; }
+.choice-box { background: var(--panel); border: 1px solid var(--line-strong); border-radius: 13px; display: grid; gap: 11px; margin: 0 0 18px; padding: 16px 18px; }
+.choice-box legend { color: #e8cafb; font-weight: 680; font-size: .88rem; padding: 0 7px; }
 .choice-box > label { align-items: flex-start; cursor: pointer; display: flex; gap: 10px; line-height: 1.5; }
 .choice-box input[type="checkbox"], .choice-box input[type="radio"] { accent-color: var(--purple); flex: none; height: 18px; margin-top: 2px; width: 18px; }
 .choice-box > label.port-field { cursor: default; display: grid; gap: 8px; }

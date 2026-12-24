@@ -375,6 +375,20 @@
     const instances = etat.instances || [];
     $('liste').replaceChildren(...instances.map(carte));
     $('vide').hidden = instances.length > 0;
+    const strip = $('kpi-strip');
+    if (strip) {
+      strip.hidden = instances.length === 0;
+      const nbLoc = instances.filter(i => i.type === 'local').length;
+      const nbSsh = instances.length - nbLoc;
+      const nbUp = instances.filter(i => i.etat === 'en-marche').length;
+      const nbWarn = instances.filter(i => ['partielle', 'docker-absent', 'introuvable', 'illisible', 'version-future', 'injoignable', 'autre-dossier'].includes(i.etat)).length;
+      $('kpi-total').textContent = String(instances.length);
+      $('kpi-total-sub').textContent = nbLoc + ' locale(s) · ' + nbSsh + ' distante(s)';
+      $('kpi-up').textContent = nbUp + ' / ' + instances.length;
+      $('kpi-up-sub').textContent = nbUp === instances.length ? 'Toutes opérationnelles' : 'Surveillance active';
+      $('kpi-warn').textContent = String(nbWarn);
+      $('kpi-warn-sub').textContent = nbWarn === 0 ? 'Aucune alerte' : 'Action recommandée';
+    }
     $('rail').replaceChildren(...instances.map(i => el('li', {},
       el('a', {href: '#instance-' + i.id},
         el('span', {class: 'point ' + (CLASSES[i.etat] || '')}), el('span', {text: i.nom})))));

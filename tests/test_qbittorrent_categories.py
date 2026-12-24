@@ -32,6 +32,9 @@ class _FakeQbt:
         self.cats[name] = {"name": name, "savePath": save_path}
         return True
 
+    def ensure_auto_tmm(self) -> list[str]:
+        return []
+
 
 def _config_avec(*services: str) -> StackConfig:
     return StackConfig(

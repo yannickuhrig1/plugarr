@@ -26,7 +26,9 @@ import hmac
 import json
 import os
 import secrets
+import shutil
 import sys
+import tempfile
 import threading
 import traceback
 from dataclasses import dataclass
@@ -37,6 +39,7 @@ from urllib.parse import parse_qs, urlparse
 
 from . import (
     admin_extensions,
+    admin_indexers,
     adminauth,
     ai_client,
     ai_http,
@@ -55,6 +58,7 @@ from . import (
     vpncheck,
 )
 from .clients.arr import ArrClient
+from .clients.base import WiringError
 from .clients.sabnzbd import SabnzbdClient
 from .clients.silo import SiloClient
 from .i18n import t
@@ -824,6 +828,8 @@ class _Handler(BaseHTTPRequestHandler):
                     "read_only": False,
                 }
             )
+        elif route == "/api/indexers":
+            self._json(self.indexer_session.overview(self.cfg))
         elif route in ai_http.GET_ROUTES:
             ctx = ai_tools.ToolContext(
                 project_dir=self.project_dir,
@@ -902,10 +908,85 @@ class _Handler(BaseHTTPRequestHandler):
             # inside /api/ai/approve acquires maintenance.operation via ToolContext.
             self._post_ai_route(route_brute)
             return
+        if route_brute in admin_indexers.POST_ROUTES:
+            # Execute indexer searches, live tracker validations, and backup uploads
+            # OUTSIDE self.maintenance.operation so slow tracker timeouts never freeze
+            # status polling or maintenance actions.
+            self._post_indexer_route(route_brute)
+            return
         # Les actions qui touchent Docker ou les fichiers restent serialisees,
         # mais sous le verrou d'OPERATION : les lectures d'etat passent.
         with self.maintenance.operation:
             self._post_authorised()
+
+    def _post_indexer_route(self, route: str) -> None:
+        if route == "/api/indexers/backup":
+            try:
+                ctype = self.headers.get("Content-Type", "").split(";")[0].strip().lower()
+                if ctype != "application/octet-stream" or self.headers.get("Transfer-Encoding"):
+                    raise ValueError("Fichier de sauvegarde attendu.")
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= admin_indexers.MAX_BACKUP_UPLOAD:
+                    raise ValueError("Taille de fichier refusee (2 Go au plus).")
+                self.indexer_session.prepare_backup(self.cfg)
+            except (ValueError, TypeError) as exc:
+                vider_corps_requete(self)
+                self._json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+            dossier = Path(tempfile.mkdtemp(prefix="plugarr-admin-idx-"))
+            try:
+                chemin = dossier / "sauvegarde"
+                reste = length
+                with open(chemin, "wb") as fichier:
+                    while reste > 0:
+                        morceau = self.rfile.read(min(65536, reste))
+                        if not morceau:
+                            raise ValueError("Televersement interrompu.")
+                        fichier.write(morceau)
+                        reste -= len(morceau)
+                result = self.indexer_session.inspect_backup(self.cfg, chemin)
+                self._json(result)
+            except ValueError as exc:
+                self._json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+            except (WiringError, OSError) as exc:
+                self._json(
+                    {"error": self.indexer_session._redact(self.cfg, str(exc))},
+                    HTTPStatus.BAD_GATEWAY,
+                )
+            finally:
+                shutil.rmtree(dossier, ignore_errors=True)
+            return
+
+        limit = admin_indexers.body_limit(route)
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+            if not 0 <= length <= limit:
+                vider_corps_requete(self)
+                raise ValueError("body too large")
+            payload = json.loads(self.rfile.read(length) or b"{}")
+            if not isinstance(payload, dict):
+                raise TypeError("object expected")
+        except (ValueError, TypeError, UnicodeDecodeError):
+            self._json({"error": "requete invalide"}, HTTPStatus.BAD_REQUEST)
+            return
+        try:
+            if route == "/api/indexers/search":
+                self._json(self.indexer_session.search(self.cfg, payload))
+            elif route == "/api/indexers/add":
+                result = self.indexer_session.add(self.cfg, payload)
+                self.maintenance.event("ajout indexeur", result["ok"], result["name"])
+                self._json(result)
+            elif route == "/api/indexers/backup/import":
+                result = self.indexer_session.import_backup(self.cfg, payload)
+                self.maintenance.event("import indexeur", result["ok"], result["name"])
+                self._json(result)
+        except ValueError as exc:
+            self._json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+        except (WiringError, OSError) as exc:
+            self._json(
+                {"error": self.indexer_session._redact(self.cfg, str(exc))},
+                HTTPStatus.BAD_GATEWAY,
+            )
 
     def _post_ai_route(self, route: str) -> None:
         limit = ai_http.body_limit(route)
@@ -1198,6 +1279,7 @@ def build_server(
             "sessions": adminauth.Sessions(),
             "maintenance": Maintenance(cfg, project_dir),
             "ai_service": ai_client.AssistantService(),
+            "indexer_session": admin_indexers.AdminIndexerSession(),
             "enable_mcp": enable_mcp,
             "listening_host": host,
         },

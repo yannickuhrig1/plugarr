@@ -99,6 +99,7 @@ a = Analysis(
         "plugarr.ai_http",
         "plugarr.mcp_clients",
         "plugarr.mcp_http",
+        "plugarr.admin_indexers",
     ],
     hookspath=[],
     runtime_hooks=([] if os.environ.get("PLUGARR_RELEASE_BUILD") == "1"

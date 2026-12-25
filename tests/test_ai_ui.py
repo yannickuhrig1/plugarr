@@ -122,6 +122,31 @@ def test_admin_and_veille_serve_ai_panel_assets(tmp_path, monkeypatch):
         vsrv.server_close()
 
 
+def test_ai_panel_hidden_fix_auto_preset_and_overlay():
+    """Verify `[hidden]` override, provider auto-preset, and floating overlay drawer."""
+    web_dir = Path(__file__).resolve().parent.parent / "src" / "plugarr" / "web"
+    css = (web_dir / "ai-panel.css").read_text(encoding="utf-8")
+    js = (web_dir / "ai-panel.js").read_text(encoding="utf-8")
+
+    assert ".pai-panel [hidden]" in css
+    assert ".pai-fab" in css
+    assert ".pai-drawer" in css
+    assert "display: none !important" in css
+
+    assert "applyProviderPreset" in js
+    assert "providerSelect.addEventListener('change'" in js
+    assert "openOverlay" in js
+    assert "closeOverlay" in js
+    assert "pai-fab" in js
+    assert "createAgentAvatar" in js
+    assert "setThinking" in js
+    assert "is-thinking" in js
+    assert "pai-msg-thinking" in js
+    assert "innerHTML" not in js
+    assert "pai-orbit" in css
+    assert "pai-a-think" in css
+
+
 def test_gestionnaire_exposes_ai_panel_markup_and_assets():
     """PlugArr Administration HTML/static map must load ai-panel.css and ai-panel.js."""
     assert "/ai-panel.css" in gestionnaire._STATIQUES

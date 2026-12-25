@@ -11,6 +11,9 @@
       baseUrl: 'URL serveur (facultatif)',
       apiKey: 'Clé API',
       apiKeyPlaceholder: 'Collez votre clé API (jamais affichée après enregistrement)',
+      apiKeyOptionalLocal: 'Facultatif pour un serveur local (Ollama / LM Studio)',
+      fabLabel: 'Assistant IA',
+      openOverlay: 'Ouvrir l’assistant IA en superposition',
       saveConfig: 'Enregistrer',
       clearKey: 'Effacer la clé',
       testConn: 'Tester la connexion',
@@ -45,6 +48,7 @@
       testing: 'Test de connexion…',
       testOk: 'Connexion réussie :',
       thinking: 'Analyse en cours…',
+      thinkingShort: 'Réflexion…',
       emptyHint: 'Astuce : utilisez un raccourci ci-dessus ou copiez le diagnostic caviardé pour n’importe quel chat web.',
       noKeyCopyHint: 'Aucune clé API nécessaire pour copier le diagnostic caviardé.',
       errGeneric: 'Impossible de joindre l’assistant IA.',
@@ -70,6 +74,9 @@
       baseUrl: 'Server URL (optional)',
       apiKey: 'API key',
       apiKeyPlaceholder: 'Paste your API key (never shown again after saving)',
+      apiKeyOptionalLocal: 'Optional for a local server (Ollama / LM Studio)',
+      fabLabel: 'AI Assistant',
+      openOverlay: 'Open AI assistant overlay',
       saveConfig: 'Save',
       clearKey: 'Clear key',
       testConn: 'Test connection',
@@ -104,6 +111,7 @@
       testing: 'Testing connection…',
       testOk: 'Connection succeeded:',
       thinking: 'Analyzing…',
+      thinkingShort: 'Thinking…',
       emptyHint: 'Tip: pick a quick action above or copy the redacted diagnostic for any web AI chat.',
       noKeyCopyHint: 'No API key required to copy the redacted diagnostic.',
       errGeneric: 'Could not reach the AI assistant.',
@@ -143,6 +151,50 @@
     return node;
   }
 
+  let avatarSeq = 0;
+
+  function svgEl(tag, attrs, ...children) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v !== undefined && v !== null) node.setAttribute(k, String(v));
+      }
+    }
+    for (const child of children) {
+      if (child) node.append(child);
+    }
+    return node;
+  }
+
+  function createAgentAvatar(sizeClass) {
+    const gradId = `pai-a-grad-${++avatarSeq}`;
+    const grad = svgEl('linearGradient', { id: gradId, x1: '0', y1: '0', x2: '1', y2: '1' },
+      svgEl('stop', { offset: '0%', 'stop-color': '#F79B45' }),
+      svgEl('stop', { offset: '52%', 'stop-color': '#E4638A' }),
+      svgEl('stop', { offset: '100%', 'stop-color': '#8B36C9' }),
+    );
+    const svg = svgEl('svg', { viewBox: '0 0 256 256', class: 'pai-a-svg', 'aria-hidden': 'true' },
+      svgEl('defs', null, grad),
+      svgEl('path', {
+        fill: `url(#${gradId})`,
+        d: 'M128 30 h26 l62 172 h-44 l-13-38 h-19 l-11-32 h19 L128 92 100 202 H56 Z',
+      }),
+      svgEl('g', { fill: 'none', stroke: `url(#${gradId})`, 'stroke-width': '13', 'stroke-linecap': 'round' },
+        svgEl('path', { class: 'pai-a-arc', d: 'M74 178 C 104 150, 146 150, 172 122' }),
+        svgEl('path', { class: 'pai-a-arc pai-a-arc-b', d: 'M182 152 C 152 180, 110 180, 84 208' }),
+      ),
+      svgEl('g', { fill: `url(#${gradId})` },
+        svgEl('path', { d: 'M172 122 l30 -6 -12 26 z' }),
+        svgEl('path', { d: 'M84 208 l-30 6 12 -26 z' }),
+      ),
+      svgEl('circle', { class: 'pai-a-spark', cx: '198', cy: '62', r: '11', fill: '#F79B45' }),
+    );
+    return el('span', { class: `pai-avatar ${sizeClass || ''}`.trim(), 'aria-hidden': 'true' },
+      el('span', { class: 'pai-avatar-ring' }),
+      svg,
+    );
+  }
+
   function langPack(explicit) {
     const raw = (explicit || document.documentElement.lang || 'fr').slice(0, 2).toLowerCase();
     return STRINGS[raw === 'en' ? 'en' : 'fr'];
@@ -171,11 +223,15 @@
       : () => ({});
     let state = {
       config: null,
+      providersById: {},
+      overlayOpen: false,
+      thinking: false,
       conversationId: null,
       pendingAction: null,
       readOnly: Boolean(options.readOnly),
       busy: false,
     };
+    let thinkingBubble = null;
 
     async function api(path, method = 'GET', payload = undefined) {
       const headers = Object.assign({}, getAuthHeaders());
@@ -193,6 +249,7 @@
       return data;
     }
 
+    const overlayEnabled = options.overlay !== false && typeof options.onClose !== 'function';
     const panel = el('section', { class: 'pai-panel', 'aria-label': T.title });
     const statusBadge = el('span', { class: 'pai-badge', text: '…' });
     const roBadge = el('span', { class: 'pai-badge pai-badge-warn', text: T.readOnlyBadge, hidden: true });
@@ -202,8 +259,15 @@
     if (typeof options.onClose === 'function') {
       headerButtons.append(el('button', { type: 'button', class: 'pai-btn', text: T.close, onclick: options.onClose }));
     }
+    const drawerCloseBtn = overlayEnabled
+      ? el('button', { type: 'button', class: 'pai-btn', text: T.close, hidden: true })
+      : null;
+    if (drawerCloseBtn) {
+      headerButtons.append(drawerCloseBtn);
+    }
+    const headerAvatar = createAgentAvatar('pai-avatar-sm');
     const header = el('div', { class: 'pai-header' },
-      el('div', { class: 'pai-title-group' }, el('h3', { class: 'pai-title', text: T.title }), statusBadge, roBadge),
+      el('div', { class: 'pai-title-group' }, headerAvatar, el('h3', { class: 'pai-title', text: T.title }), statusBadge, roBadge),
       headerButtons,
     );
 
@@ -281,6 +345,120 @@
     panel.append(header, roNotice, localBanner, mcpNote, settings, mcpBox, shortcuts, chatLog, approvalBox, compose, statusLine);
     container.replaceChildren(panel);
 
+    const fabSub = el('span', { class: 'pai-fab-sub' });
+    const fabAvatar = overlayEnabled ? createAgentAvatar('pai-avatar-fab') : null;
+    if (fabAvatar) {
+      fabAvatar.append(el('span', { class: 'pai-fab-dot', 'aria-hidden': 'true' }));
+    }
+    const fab = overlayEnabled
+      ? el('button', {
+        type: 'button',
+        class: 'pai-fab',
+        hidden: true,
+        'aria-haspopup': 'dialog',
+        'aria-expanded': 'false',
+        'aria-label': T.openOverlay,
+      },
+      fabAvatar,
+      el('span', { class: 'pai-fab-text' },
+        el('span', { class: 'pai-fab-title', text: T.fabLabel }),
+        fabSub,
+      ))
+      : null;
+    const drawer = overlayEnabled
+      ? el('aside', { class: 'pai-drawer', role: 'dialog', 'aria-modal': 'true', 'aria-label': T.title })
+      : null;
+    const drawerBackdrop = overlayEnabled
+      ? el('div', { class: 'pai-drawer-backdrop', hidden: true }, drawer)
+      : null;
+
+    function syncOverlayLauncher() {
+      if (!overlayEnabled || !fab) return;
+      const ready = Boolean(state.config && state.config.configured);
+      fab.hidden = !ready || state.overlayOpen;
+      const preset = state.config ? state.providersById[state.config.provider] : null;
+      fabSub.textContent = state.thinking ? T.thinkingShort : (preset ? preset.label : '');
+    }
+
+    function showThinkingBubble() {
+      if (thinkingBubble) return;
+      thinkingBubble = el('div', { class: 'pai-msg pai-msg-assistant pai-msg-thinking', role: 'status' },
+        createAgentAvatar('pai-avatar-xs is-thinking'),
+        el('span', { text: T.thinking }),
+      );
+      chatLog.append(thinkingBubble);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    function hideThinkingBubble() {
+      if (!thinkingBubble) return;
+      thinkingBubble.remove();
+      thinkingBubble = null;
+    }
+
+    function setThinking(active) {
+      state.thinking = Boolean(active);
+      panel.classList.toggle('is-thinking', state.thinking);
+      headerAvatar.classList.toggle('is-thinking', state.thinking);
+      if (fab) fab.classList.toggle('is-thinking', state.thinking);
+      if (fabAvatar) fabAvatar.classList.toggle('is-thinking', state.thinking);
+      syncOverlayLauncher();
+    }
+
+    function openOverlay() {
+      if (!overlayEnabled || !drawerBackdrop || !drawer || !fab || state.overlayOpen) return;
+      state.overlayOpen = true;
+      drawer.append(panel);
+      drawerBackdrop.hidden = false;
+      if (drawerCloseBtn) drawerCloseBtn.hidden = false;
+      if (state.config && state.config.configured) settings.open = false;
+      fab.setAttribute('aria-expanded', 'true');
+      syncOverlayLauncher();
+      chatInput.focus();
+    }
+
+    function closeOverlay() {
+      if (!overlayEnabled || !drawerBackdrop || !fab || !state.overlayOpen) return;
+      state.overlayOpen = false;
+      drawerBackdrop.hidden = true;
+      if (drawerCloseBtn) drawerCloseBtn.hidden = true;
+      container.append(panel);
+      fab.setAttribute('aria-expanded', 'false');
+      syncOverlayLauncher();
+      if (!fab.hidden) fab.focus();
+    }
+
+    if (overlayEnabled && fab && drawerBackdrop) {
+      document.body.append(fab, drawerBackdrop);
+      fab.addEventListener('click', openOverlay);
+      if (drawerCloseBtn) drawerCloseBtn.addEventListener('click', closeOverlay);
+      drawerBackdrop.addEventListener('click', (ev) => {
+        if (ev.target === drawerBackdrop) closeOverlay();
+      });
+      document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && state.overlayOpen) closeOverlay();
+      });
+    }
+
+    function applyProviderPreset(providerId, keepSavedForCurrent = false) {
+      const preset = state.providersById[providerId];
+      if (!preset) return;
+      const useSaved = keepSavedForCurrent && state.config && state.config.provider === providerId;
+      modelInput.value = useSaved
+        ? (state.config.model || preset.default_model || '')
+        : (preset.default_model || '');
+      modelInput.placeholder = preset.default_model || '';
+      baseUrlInput.value = useSaved
+        ? (state.config.base_url || preset.base_url || '')
+        : (preset.base_url || '');
+      baseUrlInput.placeholder = preset.base_url || '';
+      keyInput.placeholder = preset.requires_key === false ? T.apiKeyOptionalLocal : T.apiKeyPlaceholder;
+    }
+
+    providerSelect.addEventListener('change', () => {
+      applyProviderPreset(providerSelect.value, true);
+    });
+
     function setBusy(busy) {
       state.busy = busy;
       sendBtn.disabled = busy;
@@ -344,15 +522,20 @@
           b.hidden = state.readOnly;
         }
       }
+      const providers = cfg.providers || [];
+      state.providersById = {};
+      for (const p of providers) {
+        state.providersById[p.id] = p;
+      }
       providerSelect.replaceChildren(
-        ...(cfg.providers || []).map((p) => el('option', { value: p.id, text: p.label })),
+        ...providers.map((p) => el('option', { value: p.id, text: p.label })),
       );
       providerSelect.value = cfg.provider || 'deepseek';
-      modelInput.value = cfg.model || '';
-      baseUrlInput.value = cfg.base_url || '';
+      applyProviderPreset(providerSelect.value, true);
       const storage = cfg.storage || {};
       storageInfo.textContent = storage.label ? T.storagePrefix + storage.label : '';
       if (!cfg.configured) settings.open = true;
+      syncOverlayLauncher();
 
       const locals = cfg.local_servers || [];
       if (locals.length) {
@@ -389,10 +572,13 @@
     async function saveConfig(clearKey = false) {
       setBusy(true);
       try {
+        const preset = state.providersById[providerSelect.value];
+        const rawModel = modelInput.value.trim();
+        const rawBaseUrl = baseUrlInput.value.trim();
         const body = {
           provider: providerSelect.value,
-          model: modelInput.value.trim(),
-          base_url: baseUrlInput.value.trim(),
+          model: preset && rawModel === preset.default_model ? '' : rawModel,
+          base_url: preset && rawBaseUrl === preset.base_url ? '' : rawBaseUrl,
         };
         if (clearKey) {
           body.clear_key = true;
@@ -412,6 +598,7 @@
 
     async function testConnection() {
       setBusy(true);
+      setThinking(true);
       statusLine.textContent = T.testing;
       try {
         const res = await api('/api/ai/test', 'POST', {});
@@ -419,6 +606,7 @@
       } catch (err) {
         statusLine.textContent = err.message || T.errGeneric;
       } finally {
+        setThinking(false);
         setBusy(false);
       }
     }
@@ -430,6 +618,8 @@
       appendMessage('user', text);
       renderApproval(null);
       setBusy(true);
+      setThinking(true);
+      showThinkingBubble();
       statusLine.textContent = T.thinking;
       try {
         const res = await api('/api/ai/chat', 'POST', {
@@ -437,13 +627,17 @@
           conversation_id: state.conversationId,
         });
         state.conversationId = res.conversation_id || state.conversationId;
+        hideThinkingBubble();
         appendMessage('assistant', res.assistant || '', res.steps || []);
         renderApproval(res.pending_action);
         statusLine.textContent = '';
       } catch (err) {
+        hideThinkingBubble();
         appendMessage('error', err.message || T.errGeneric);
         statusLine.textContent = err.message || T.errGeneric;
       } finally {
+        hideThinkingBubble();
+        setThinking(false);
         setBusy(false);
       }
     }
@@ -451,20 +645,26 @@
     async function sendApproval(approvalId, approved) {
       if (state.busy) return;
       setBusy(true);
+      setThinking(true);
+      showThinkingBubble();
       statusLine.textContent = T.thinking;
       try {
         const res = await api('/api/ai/approve', 'POST', {
           approval_id: approvalId,
           approved: Boolean(approved),
         });
+        hideThinkingBubble();
         appendMessage('assistant', res.assistant || '', res.steps || []);
         renderApproval(res.pending_action);
         statusLine.textContent = '';
       } catch (err) {
+        hideThinkingBubble();
         appendMessage('error', err.message || T.errGeneric);
         statusLine.textContent = err.message || T.errGeneric;
         renderApproval(null);
       } finally {
+        hideThinkingBubble();
+        setThinking(false);
         setBusy(false);
       }
     }
@@ -605,6 +805,8 @@
     return {
       refresh: loadConfig,
       copyDiagnosticBundle,
+      openOverlay,
+      closeOverlay,
       sendPrompt(promptText) {
         if (state.config && state.config.configured) {
           sendMessage(promptText);

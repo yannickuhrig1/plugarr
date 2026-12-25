@@ -233,6 +233,19 @@ h2{margin:28px 0 12px;color:var(--muted);font-size:.75rem;font-weight:700;letter
 .hist-tag{padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:650}
 .hist-tag.ok{color:#3fb984;background:#0f241c;border:1px solid #1f4f3c}
 .hist-tag.warn{color:#f79b45;background:#281e12;border:1px solid #5c4022}
+/* Indexeurs Prowlarr */
+.idx-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:12px}
+.idx-item{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--canvas);margin:8px 0}
+.idx-item-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.idx-form{display:grid;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.idx-form label{display:grid;gap:4px;margin:0;color:var(--muted);font-size:.82rem}
+.idx-form input{width:100%}
+.idx-tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:600;border:1px solid var(--line-strong);color:var(--muted);margin-left:6px}
+.idx-tag.ok{color:#3fb984;background:#0f241c;border-color:#1f4f3c}
+.idx-tag.warn{color:#f79b45;background:#281e12;border-color:#5c4022}
+.idx-table{width:100%;border-collapse:collapse;background:var(--canvas);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:10px}
+.idx-table th,.idx-table td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);font-size:.84rem}
+.idx-table tr:last-child td{border-bottom:0}
 /* Tableaux Dossiers & pied de page */
 table{border-radius:12px;background:var(--panel);border:1px solid var(--line)}
 th{font-size:.72rem;letter-spacing:.08em}
@@ -272,6 +285,7 @@ MARKUP = (
     '<p class="console-kicker">Administration</p>'
     '<a href="#overview" data-view="overview">Vue d’ensemble</a>'
     '<a href="#services" data-view="services">Services <span class="nav-badge" id="nav-services-count">—</span></a>'
+    '<a href="#indexers" data-view="indexers">Indexeurs <span class="nav-badge" id="nav-indexers-count">—</span></a>'
     '<a href="#connections" data-view="connections">Connexions</a>'
     '<a href="#veille" data-view="veille">Veille &amp; Métriques</a>'
     '<a href="#maintenance" data-view="maintenance">Maintenance</a>'
@@ -289,6 +303,7 @@ OVERVIEW = '''<section id="overview" class="console-panel">
   </div>
   <div class="overview-shortcuts">
     <a class="shortcut-card" href="#services"><strong>Services &amp; clés</strong><span>Ouvrir, redémarrer et copier vos accès</span></a>
+    <a class="shortcut-card" href="#indexers"><strong>Indexeurs</strong><span>Rechercher, ajouter et importer dans Prowlarr</span></a>
     <a class="shortcut-card" href="#connections"><strong>Connexions</strong><span>Inspecter et tester le graphe de câblage</span></a>
     <a class="shortcut-card" href="#veille"><strong>Veille &amp; Métriques</strong><span>Débits, VPN, disques et conteneurs</span></a>
     <a class="shortcut-card" href="#maintenance"><strong>Maintenance</strong><span>Sauvegarde, diagnostic et mises à jour</span></a>
@@ -313,6 +328,39 @@ VEILLE = '''<section class="console-panel" id="veille">
 </section>'''
 
 PANELS = connection_map.MARKUP + '''
+<section class="console-panel" id="indexers">
+  <h2>Indexeurs Prowlarr</h2>
+  <p id="idx-banner" class="banner warn" hidden></p>
+  <div class="maint-card">
+    <div class="idx-item-head">
+      <h3>Indexeurs configurés</h3>
+      <button type="button" id="idx-refresh">Actualiser</button>
+    </div>
+    <div id="idx-configured"><p class="note">Ouvrez cette section pour charger les indexeurs.</p></div>
+  </div>
+  <div class="idx-grid">
+    <div class="maint-card">
+      <h3>Rechercher et ajouter</h3>
+      <p>PlugArr n’héberge ni ne recommande aucun indexeur : la liste provient de votre propre Prowlarr. L’ajout contacte le tracker pour valider vos identifiants.</p>
+      <form id="idx-search-form" class="actions">
+        <input id="idx-query" class="pa-search" type="search" minlength="2" maxlength="100" placeholder="Nom de l’indexeur (ex. nzbgeek)…" aria-label="Rechercher un indexeur" required>
+        <button type="submit" id="idx-search-btn">Rechercher</button>
+      </form>
+      <p id="idx-search-status" class="note" role="status"></p>
+      <div id="idx-results"></div>
+    </div>
+    <div class="maint-card">
+      <h3>Importer depuis une sauvegarde</h3>
+      <p>Chargez une sauvegarde Prowlarr (<code>.zip</code>), une archive <code>plugarr backup</code> ou un fichier <code>prowlarr.db</code>. Les liaisons *arr existantes ne sont pas remplacées.</p>
+      <div class="actions">
+        <input id="idx-backup-file" type="file" accept=".zip,.db" aria-label="Fichier de sauvegarde Prowlarr">
+        <button type="button" id="idx-backup-btn">Analyser la sauvegarde</button>
+      </div>
+      <p id="idx-backup-status" class="note" role="status"></p>
+      <div id="idx-backup-preview"></div>
+    </div>
+  </div>
+</section>
 <section class="console-panel" id="maintenance">
   <h2>Maintenance</h2>
   <div class="maint-grid">
@@ -382,7 +430,7 @@ if(servicesTitle){
   toolbar.innerHTML='<input id="pa-service-search" class="pa-search" type="search" placeholder="Rechercher un service…" aria-label="Rechercher un service"><div class="pa-pills" id="pa-service-filters"><button type="button" class="pa-pill active" data-filter="all">Tous</button><button type="button" class="pa-pill" data-filter="up">En marche</button><button type="button" class="pa-pill" data-filter="down">Arrêtés</button><button type="button" class="pa-pill" data-filter="add">À ajouter</button></div>';
   servicesView.append(servicesTitle,toolbar);
   let node=servicesView.nextSibling;
-  while(node&&!(node.nodeType===1&&(node.id==='connections'||node.id==='maintenance'||node.id==='preferences'||node.tagName==='FOOTER'))){
+  while(node&&!(node.nodeType===1&&(node.id==='indexers'||node.id==='connections'||node.id==='maintenance'||node.id==='preferences'||node.tagName==='FOOTER'))){
     const next=node.nextSibling;
     servicesView.append(node);
     node=next;
@@ -400,12 +448,14 @@ if(report)$('doctor-slot').after(report);
 const VIEWS={
   overview:['overview'],
   services:['services-view'],
+  indexers:['indexers'],
   connections:['connections'],
   veille:['veille'],
   maintenance:['maintenance'],
   preferences:['preferences']
 };
 let activeView='overview';
+let indexersLoaded=false;
 function showView(name){
   const target=VIEWS[name]?name:'overview';
   activeView=target;
@@ -417,6 +467,7 @@ function showView(name){
   Object.entries(VIEWS).forEach(([v,ids])=>{
     ids.forEach(id=>{const node=$(id);if(node)node.classList.toggle('pa-hidden',v!==target);});
   });
+  if(target==='indexers'&&!indexersLoaded){loadIndexers();}
   if(target==='connections'&&window.PlugArrMap&&typeof window.PlugArrMap.updateStatus==='function'){
     setTimeout(()=>window.dispatchEvent(new Event('resize')),40);
   }
@@ -595,6 +646,181 @@ async function veille(){
     $('veille-etat').textContent='Relevé à '+new Date().toLocaleTimeString();
   }catch(e){$('veille-etat').textContent='Veille indisponible : '+e.message}finally{veilleEnCours=false}
 }
+
+function renderConfiguredIndexers(rows){
+  const box=$('idx-configured');if(!box)return;
+  const badge=$('nav-indexers-count');
+  if(badge)badge.textContent=String((rows||[]).length);
+  box.replaceChildren();
+  if(!rows||!rows.length){
+    const p=el('p','Aucun indexeur configuré dans Prowlarr.');p.className='note';box.append(p);return;
+  }
+  const tbl=el('table');tbl.className='idx-table';
+  const thead=el('thead'),hr=el('tr');
+  ['Nom','Protocole','État'].forEach(h=>hr.append(el('th',h)));
+  thead.append(hr);tbl.append(thead);
+  const tbody=el('tbody');
+  rows.forEach(r=>{
+    const tr=el('tr');
+    const st=el('span',r.enable?'Actif':'Désactivé');st.className='idx-tag '+(r.enable?'ok':'warn');
+    const tdSt=el('td');tdSt.append(st);
+    tr.append(el('td',r.name||'?'),el('td',r.protocol||'—'),tdSt);
+    tbody.append(tr);
+  });
+  tbl.append(tbody);box.append(tbl);
+}
+
+function setIndexersControlsEnabled(enabled){
+  ['idx-query','idx-search-btn','idx-backup-file','idx-backup-btn'].forEach(id=>{
+    const node=$(id);if(node)node.disabled=!enabled;
+  });
+}
+
+async function loadIndexers(){
+  indexersLoaded=true;
+  const banner=$('idx-banner');
+  try{
+    const d=await api('indexers');
+    if(!d.available){
+      banner.textContent='Prowlarr n’est pas installé dans cette stack.';
+      banner.hidden=false;
+      setIndexersControlsEnabled(false);
+      renderConfiguredIndexers([]);
+      return;
+    }
+    if(!d.reachable){
+      banner.textContent='Prowlarr est injoignable : '+(d.error||'erreur inconnue');
+      banner.hidden=false;
+      setIndexersControlsEnabled(false);
+      renderConfiguredIndexers([]);
+      return;
+    }
+    banner.hidden=true;
+    setIndexersControlsEnabled(true);
+    renderConfiguredIndexers(d.configured||[]);
+  }catch(err){
+    banner.textContent=err.message||'Impossible de lire Prowlarr.';
+    banner.hidden=false;
+    setIndexersControlsEnabled(false);
+  }
+}
+
+const idxRefresh=$('idx-refresh');
+if(idxRefresh)idxRefresh.onclick=()=>loadIndexers();
+
+const idxSearchForm=$('idx-search-form');
+if(idxSearchForm)idxSearchForm.onsubmit=async e=>{
+  e.preventDefault();
+  const q=($('idx-query').value||'').trim();
+  const status=$('idx-search-status'),list=$('idx-results');
+  if(q.length<2){status.textContent='Saisissez au moins deux caractères.';return;}
+  $('idx-search-btn').disabled=true;status.textContent='Recherche dans Prowlarr…';list.replaceChildren();
+  try{
+    const d=await api('indexers/search',{query:q});
+    const results=d.results||[];
+    status.textContent=results.length+' résultat(s). Cliquez sur un indexeur pour saisir vos identifiants.';
+    results.forEach(item=>{
+      const card=el('div');card.className='idx-item';
+      const head=el('div');head.className='idx-item-head';
+      const title=el('strong',item.name);
+      const tag=el('span',(item.privacy||'')+' · '+(item.protocol||''));tag.className='idx-tag';
+      const left=el('span');left.append(title,tag);
+      const openBtn=el('button','Configurer');openBtn.type='button';
+      head.append(left,openBtn);card.append(head);
+      if(item.description){const desc=el('p',item.description);desc.className='note';card.append(desc);}
+      const form=el('form');form.className='idx-form';form.hidden=true;
+      const inputs={};
+      (item.fields||[]).forEach(f=>{
+        const lbl=el('label',f.label||f.name);
+        const inp=el('input');inp.type=f.secret?'password':'text';inp.autocomplete='off';inp.spellcheck=false;
+        if(f.prefill)inp.value=f.prefill;
+        lbl.append(inp);form.append(lbl);inputs[f.name]=inp;
+      });
+      if(item.mirrors&&item.mirrors.length>1){
+        const mh=el('small','Miroirs connus : '+item.mirrors.join(' · '));mh.className='note';form.append(mh);
+      }
+      const submit=el('button','Ajouter et valider');submit.type='submit';
+      const msg=el('p');msg.className='note';msg.hidden=true;
+      form.append(submit,msg);
+      openBtn.onclick=()=>{form.hidden=!form.hidden;};
+      form.onsubmit=async ev=>{
+        ev.preventDefault();submit.disabled=true;msg.hidden=false;msg.textContent='Validation par Prowlarr…';
+        const values={};
+        Object.entries(inputs).forEach(([k,inp])=>{values[k]=inp.value;});
+        try{
+          const res=await api('indexers/add',{key:item.key,values});
+          msg.textContent=(res.ok?'✓ ':'× ')+(res.message||'');
+          if(res.configured)renderConfiguredIndexers(res.configured);
+          if(res.ok)refresh();
+        }catch(err){
+          msg.textContent='× '+err.message;
+        }finally{submit.disabled=false;}
+      };
+      card.append(form);list.append(card);
+    });
+  }catch(err){
+    status.textContent=err.message||'Recherche impossible.';
+  }finally{$('idx-search-btn').disabled=false;}
+};
+
+const idxBackupBtn=$('idx-backup-btn');
+if(idxBackupBtn)idxBackupBtn.onclick=async()=>{
+  const fileInput=$('idx-backup-file'),status=$('idx-backup-status'),preview=$('idx-backup-preview');
+  const file=fileInput&&fileInput.files&&fileInput.files[0];
+  if(!file){status.textContent='Sélectionnez d’abord un fichier .zip ou prowlarr.db.';return;}
+  idxBackupBtn.disabled=true;status.textContent='Analyse de la sauvegarde…';preview.replaceChildren();
+  try{
+    const r=await fetch('/api/indexers/backup',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file});
+    const d=await r.json();
+    if(!r.ok||d.error)throw new Error(d.error||'Analyse impossible');
+    const rows=d.indexers||[];
+    const importables=rows.filter(x=>x.key);
+    status.textContent='Source : '+d.source+' · '+rows.length+' indexeur(s), '+importables.length+' importable(s).';
+    if(!rows.length)return;
+    const tbl=el('table');tbl.className='idx-table';
+    const thead=el('thead'),hr=el('tr');
+    ['Nom','Définition','Statut','Action'].forEach(h=>hr.append(el('th',h)));
+    thead.append(hr);tbl.append(thead);
+    const tbody=el('tbody');
+    const buttons=[];
+    async function runImport(row,btn,cell){
+      btn.disabled=true;cell.textContent='Import…';
+      try{
+        const res=await api('indexers/backup/import',{key:row.key});
+        cell.textContent=(res.ok?'✓ ':'× ')+(res.message||'');
+        if(res.configured)renderConfiguredIndexers(res.configured);
+        if(res.ok){row.key=null;refresh();}
+      }catch(err){
+        cell.textContent='× '+err.message;btn.disabled=false;
+      }
+    }
+    rows.forEach(row=>{
+      const tr=el('tr');
+      const tdAct=el('td');
+      if(row.key){
+        const btn=el('button','Importer');btn.type='button';
+        btn.onclick=()=>runImport(row,btn,tdAct);
+        tdAct.append(btn);buttons.push([row,btn,tdAct]);
+      }else{
+        tdAct.textContent='—';
+      }
+      tr.append(el('td',row.name||'?'),el('td',row.definition||'—'),el('td',row.status||'—'),tdAct);
+      tbody.append(tr);
+    });
+    tbl.append(tbody);
+    if(buttons.length>1){
+      const allBtn=el('button','Importer tous les importables ('+buttons.length+')');allBtn.type='button';
+      allBtn.onclick=async()=>{
+        allBtn.disabled=true;
+        for(const [row,btn,cell] of buttons){if(row.key)await runImport(row,btn,cell);}
+      };
+      preview.append(allBtn);
+    }
+    preview.append(tbl);
+  }catch(err){
+    status.textContent=err.message||'Analyse impossible.';
+  }finally{idxBackupBtn.disabled=false;}
+};
 
 showView((location.hash||'#overview').slice(1));
 refresh();graph();veille();setInterval(refresh,15000);setInterval(veille,5000);document.addEventListener('visibilitychange',veille);api('status').catch(()=>{});

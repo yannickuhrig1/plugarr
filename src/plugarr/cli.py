@@ -1239,6 +1239,11 @@ def serve(
     host: str = typer.Option("127.0.0.1", help=t("Adresse d'ecoute.")),
     port: int = typer.Option(7373, help=t("Port d'ecoute.")),
     open_page: bool = typer.Option(True, "--open/--no-open", help=t("Ouvrir le navigateur.")),
+    enable_mcp: bool = typer.Option(
+        False,
+        "--enable-mcp",
+        help=t("Active l'endpoint MCP Streamable HTTP /mcp (protege par jeton Bearer dedie)."),
+    ),
 ) -> None:
     """Page d'administration : etat des services, demarrer / arreter / redemarrer.
 
@@ -1273,7 +1278,15 @@ def serve(
                 console.print("[dim]Aucun navigateur : ouvrez l'URL ci-dessus.[/dim]")
 
     try:
-        admin.serve(cfg, project_dir, host=host, port=port, token=token, on_ready=ready)
+        admin.serve(
+            cfg,
+            project_dir,
+            host=host,
+            port=port,
+            token=token,
+            enable_mcp=enable_mcp,
+            on_ready=ready,
+        )
     except OSError as exc:
         console.print(
             t(
@@ -1300,6 +1313,11 @@ def veille(
             "nom sur le reseau Docker, sans socket Docker."
         ),
     ),
+    enable_mcp: bool = typer.Option(
+        False,
+        "--enable-mcp",
+        help=t("Active l'endpoint MCP Streamable HTTP /mcp (lecture seule forcee)."),
+    ),
 ) -> None:
     """Sert une page de veille qui ne peut rien modifier.
 
@@ -1311,7 +1329,12 @@ def veille(
     cfg = _load_config(project_dir)
     try:
         serveur, jeton = veille_serveur.construire(
-            cfg, hote=host, port=port, interne=interne, project_dir=project_dir
+            cfg,
+            hote=host,
+            port=port,
+            interne=interne,
+            project_dir=project_dir,
+            enable_mcp=enable_mcp,
         )
     except veille_serveur.VeilleRefusee as exc:
         console.print(f"[red]{exc}[/red]")
@@ -1756,8 +1779,16 @@ def list_services() -> None:
     console.print(table)
 
 
-@app.command("mcp", help=t("Demarre le serveur MCP stdio pour les assistants IA."))
-def mcp_command(
+mcp_app = typer.Typer(
+    invoke_without_command=True,
+    help=t("Demarre le serveur MCP stdio ou configure les assistants IA."),
+)
+app.add_typer(mcp_app, name="mcp")
+
+
+@mcp_app.callback()
+def mcp_callback(
+    ctx: typer.Context,
     project_dir: Path | None = typer.Option(
         None,
         "--project-dir",
@@ -1769,11 +1800,90 @@ def mcp_command(
         help=t("Expose uniquement les outils en lecture seule."),
     ),
 ) -> None:
-    """Demarre le serveur MCP JSON-RPC 2.0 sur stdio."""
+    """Demarre le serveur MCP JSON-RPC 2.0 sur stdio lorsqu'aucune sous-commande n'est donnee."""
+    if ctx.invoked_subcommand is not None:
+        return
     from . import ai_tools, mcp_server
 
-    ctx = ai_tools.ToolContext(project_dir=project_dir, read_only=read_only)
-    raise typer.Exit(mcp_server.run_stdio(ctx))
+    tool_ctx = ai_tools.ToolContext(project_dir=project_dir, read_only=read_only)
+    raise typer.Exit(mcp_server.run_stdio(tool_ctx))
+
+
+@mcp_app.command("status", help=t("Liste les clients MCP detectes et leur etat de configuration."))
+def mcp_status() -> None:
+    from rich.table import Table
+
+    from . import mcp_clients
+
+    table = Table(title=t("Clients MCP"))
+    table.add_column("Client")
+    table.add_column(t("Detecte"))
+    table.add_column(t("Configure"))
+    table.add_column(t("Fichier"), overflow="fold")
+    for item in mcp_clients.status():
+        table.add_row(
+            item["label"],
+            t("oui") if item["detected"] else t("non"),
+            t("oui") if item["configured"] else t("non"),
+            item["config_path"] or t("(copie manuelle)"),
+        )
+    console.print(table)
+
+
+@mcp_app.command("install", help=t("Connecte PlugArr MCP a un ou plusieurs assistants IA."))
+def mcp_install(
+    client: str = typer.Option(
+        "all",
+        "--client",
+        help=t("Client cible : claude, claude_code, antigravity, chatgpt ou all."),
+    ),
+    detected: bool = typer.Option(
+        False,
+        "--detected",
+        help=t("Configure uniquement les clients deja detectes sur cette machine."),
+    ),
+) -> None:
+    from . import mcp_clients
+
+    try:
+        results = mcp_clients.install_many(client, detected_only=detected)
+    except (ValueError, OSError) as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(1) from exc
+    if not results:
+        console.print(t("Aucun client MCP detecte."))
+        return
+    for res in results:
+        etat = t("mis a jour") if res["changed"] else t("deja configure")
+        console.print(f"  [green]✓[/green] {res['label']} ({etat}) : {res['config_path']}")
+        if res.get("note"):
+            console.print(f"    [dim]{res['note']}[/dim]")
+
+
+@mcp_app.command("uninstall", help=t("Retire PlugArr MCP d'un ou plusieurs assistants IA."))
+def mcp_uninstall(
+    client: str | None = typer.Option(
+        None,
+        "--client",
+        help=t("Client cible : claude, claude_code, antigravity, chatgpt ou all."),
+    ),
+    all_clients: bool = typer.Option(
+        False,
+        "--all",
+        help=t("Retire PlugArr MCP de tous les clients pris en charge."),
+    ),
+) -> None:
+    from . import mcp_clients
+
+    target = "all" if all_clients or client is None else client
+    try:
+        results = mcp_clients.uninstall_all(target)
+    except (ValueError, OSError) as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(1) from exc
+    for res in results:
+        etat = t("retire") if res["changed"] else t("absent")
+        console.print(f"  {res['label']} ({etat})")
 
 
 @app.command("templates", help=t("Liste les profils de qualite TRaSH proposables a Recyclarr."))

@@ -7,6 +7,8 @@
 # The bundle is deliberately copied below /opt instead of rebuilt during package
 # installation.  A PlugArr release must stay runnable without Python, pip or an
 # Internet connection on the target machine.
+# Note: /usr/bin/plugarr mcp runs directly from /opt/plugarr/ without system Python.
+# This script currently targets amd64 only.
 set -euo pipefail
 
 source_dir=${1:?"PyInstaller directory required"}

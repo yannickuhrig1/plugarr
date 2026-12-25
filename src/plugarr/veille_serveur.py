@@ -26,7 +26,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import adminauth, ai_client, ai_http, ai_tools, veille
+from . import adminauth, ai_client, ai_http, ai_tools, mcp_http, veille
 from .i18n import t
 from .models import StackConfig
 
@@ -107,6 +107,8 @@ class _Gestionnaire(BaseHTTPRequestHandler):
     sessions: adminauth.Sessions
     project_dir: Path | None
     ai_service: ai_client.AssistantService
+    enable_mcp: bool
+    listening_host: str
 
     server_version = "plugarr"
     sys_version = ""
@@ -116,7 +118,14 @@ class _Gestionnaire(BaseHTTPRequestHandler):
 
     # -- envoi ---------------------------------------------------------------
 
-    def _envoyer(self, statut, corps: bytes, type_: str, cookie: str | None = None) -> None:
+    def _envoyer(
+        self,
+        statut,
+        corps: bytes,
+        type_: str,
+        cookie: str | None = None,
+        extra_headers: dict[str, str] | None = None,
+    ) -> None:
         self.send_response(statut)
         self.send_header("Content-Type", type_)
         self.send_header("Content-Length", str(len(corps)))
@@ -128,8 +137,41 @@ class _Gestionnaire(BaseHTTPRequestHandler):
             self.send_header(
                 "Set-Cookie", f"{COOKIE}={cookie}; HttpOnly; SameSite=Strict; Path=/"
             )
+        if extra_headers:
+            for key, value in extra_headers.items():
+                self.send_header(key, value)
         self.end_headers()
         self.wfile.write(corps)
+
+    def _handle_mcp(self, method: str) -> None:
+        raw_body = b""
+        if method == "POST":
+            try:
+                longueur = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                longueur = 0
+            if longueur < 0 or longueur > mcp_http.MCP_MAX_BODY:
+                self._envoyer(
+                    HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+                    b'{"error":"MCP request body too large."}',
+                    "application/json; charset=utf-8",
+                )
+                return
+            raw_body = self.rfile.read(longueur) if longueur > 0 else b""
+        status, body, extra = mcp_http.handle_http(
+            method,
+            self.headers,
+            raw_body,
+            enabled=bool(self.enable_mcp or self.cfg.mcp_enabled),
+            read_only=True,
+            docker_available=False,
+            project_dir=self.project_dir,
+            stored_hash=self.cfg.mcp_token_hash,
+            operation_lock=None,
+            listening_host=self.listening_host,
+        )
+        encoded = b"" if body is None else json.dumps(body).encode("utf-8")
+        self._envoyer(status, encoded, "application/json; charset=utf-8", extra_headers=extra)
 
     def _html(self, statut, page: str, cookie: str | None = None) -> None:
         self._envoyer(statut, page.encode("utf-8"), "text/html; charset=utf-8", cookie)
@@ -165,6 +207,9 @@ class _Gestionnaire(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         url = urlparse(self.path)
+        if url.path == "/mcp":
+            self._handle_mcp("GET")
+            return
         if url.path == "/":
             propose = (parse_qs(url.query).get("t") or [""])[0]
             if self.jeton and propose and hmac.compare_digest(propose.encode(), self.jeton.encode()):
@@ -196,8 +241,17 @@ class _Gestionnaire(BaseHTTPRequestHandler):
         else:
             self._envoyer(HTTPStatus.NOT_FOUND, b"", "text/plain")
 
+    def do_DELETE(self) -> None:
+        if urlparse(self.path).path == "/mcp":
+            self._handle_mcp("DELETE")
+            return
+        self._envoyer(HTTPStatus.NOT_FOUND, b"", "text/plain")
+
     def do_POST(self) -> None:
         route = urlparse(self.path).path
+        if route == "/mcp":
+            self._handle_mcp("POST")
+            return
         if route in ai_http.POST_ROUTES:
             if not self._autorise():
                 self._envoyer(HTTPStatus.UNAUTHORIZED, b'{"error":"session"}', "application/json")
@@ -253,6 +307,7 @@ def construire(
     port: int,
     interne: bool,
     project_dir: Path | None = None,
+    enable_mcp: bool = False,
 ) -> tuple[ThreadingHTTPServer, str]:
     """Serveur pret a servir, et jeton d'acces (vide avec un mot de passe)."""
     verifier_exposition(cfg, hote)
@@ -267,6 +322,8 @@ def construire(
             "sessions": adminauth.Sessions(),
             "project_dir": project_dir,
             "ai_service": ai_client.AssistantService(),
+            "enable_mcp": enable_mcp,
+            "listening_host": hote,
         },
     )
     serveur = ThreadingHTTPServer((hote, port), gestionnaire)

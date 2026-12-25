@@ -75,6 +75,8 @@ fr.TacheBureau=Créer un raccourci PlugArr sur le bureau
 en.TacheBureau=Create a PlugArr desktop shortcut
 fr.TachePath=Ajouter plugarr au PATH, pour la ligne de commande
 en.TachePath=Add plugarr to the PATH, for the command line
+fr.TacheMcp=Connecter PlugArr aux assistants IA détectés (MCP)
+en.TacheMcp=Connect PlugArr to detected AI assistants (MCP)
 fr.RaccourciAssistant=Assistant PlugArr
 en.RaccourciAssistant=PlugArr wizard
 fr.OuvrirApres=Ouvrir PlugArr
@@ -85,6 +87,7 @@ en.DonneesConservees=PlugArr is uninstalled.%n%nYour installations and their set
 [Tasks]
 Name: "bureau"; Description: "{cm:TacheBureau}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 Name: "path"; Description: "{cm:TachePath}"; Flags: unchecked
+Name: "mcp"; Description: "{cm:TacheMcp}"; Flags: unchecked
 
 [InstallDelete]
 ; Le runtime d'une version precedente : des bibliotheques renommees d'une
@@ -103,6 +106,7 @@ Name: "{autodesktop}\PlugArr"; Filename: "{app}\plugarr-admin.exe"; Tasks: burea
 Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Tasks: path; Check: CheminAbsent(ExpandConstant('{app}'))
 
 [Run]
+Filename: "{app}\plugarr.exe"; Description: "{cm:TacheMcp}"; Parameters: "mcp install --detected"; Tasks: mcp; Flags: runhidden waituntilterminated
 Filename: "{app}\plugarr-admin.exe"; Description: "{cm:OuvrirApres}"; Flags: nowait postinstall skipifsilent
 ; Mise a jour lancee depuis le gestionnaire : il s'est ferme pour laisser
 ; remplacer ses fichiers, on le rouvre.
@@ -194,11 +198,28 @@ begin
     DeleteFile(Lanceur);
 end;
 
+{ Retire les entrees MCP orphelines lors d'une desinstallation manuelle.
+  Le code de retour est ignore afin qu'une configuration client verrouillee
+  ne bloque jamais la desinstallation. Les mises a jour silencieuses
+  (/VERYSILENT ... /RELANCER=1) n'appellent pas usUninstall et conservent
+  donc les integrations MCP existantes.
+  TODO(verify): eprouver sur une installation Windows reelle (classique + MSIX). }
+procedure RetirerMcp;
+var
+  Moteur: String;
+  Code: Integer;
+begin
+  Moteur := ExpandConstant('{app}\plugarr.exe');
+  if FileExists(Moteur) then
+    Exec(Moteur, 'mcp uninstall --all', '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
   begin
     FermerGestionnaire;
+    RetirerMcp;
     RetirerDemarrageAuto;
     RetirerDuChemin(ExpandConstant('{app}'));
   end;

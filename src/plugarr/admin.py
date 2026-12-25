@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import hmac
 import json
+import os
 import secrets
 import sys
 import threading
@@ -47,6 +48,7 @@ from . import (
     diagnostics,
     imageref,
     journal,
+    mcp_http,
     orchestrator,
     update_operation,
     updates,
@@ -715,6 +717,7 @@ class _Handler(BaseHTTPRequestHandler):
         content_type: str,
         cookie: bool = False,
         cookie_value: str | None = None,
+        extra_headers: dict[str, str] | None = None,
     ):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
@@ -732,15 +735,63 @@ class _Handler(BaseHTTPRequestHandler):
             self.send_header(
                 "Set-Cookie", f"{COOKIE}={valeur}; Path=/; HttpOnly; SameSite=Strict"
             )
+        if extra_headers:
+            for key, value in extra_headers.items():
+                self.send_header(key, value)
         self.end_headers()
         self.wfile.write(body)
 
-    def _json(self, payload: dict, status: HTTPStatus = HTTPStatus.OK) -> None:
-        self._send(status, json.dumps(payload).encode("utf-8"), "application/json; charset=utf-8")
+    def _json(
+        self,
+        payload: dict,
+        status: HTTPStatus = HTTPStatus.OK,
+        extra_headers: dict[str, str] | None = None,
+    ) -> None:
+        self._send(
+            status,
+            json.dumps(payload).encode("utf-8"),
+            "application/json; charset=utf-8",
+            extra_headers=extra_headers,
+        )
+
+    def _handle_mcp(self, method: str) -> None:
+        raw_body = b""
+        if method == "POST":
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                length = 0
+            if length < 0 or length > mcp_http.MCP_MAX_BODY:
+                vider_corps_requete(self)
+                self._json(
+                    {"error": "MCP request body too large."},
+                    HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+                )
+                return
+            raw_body = self.rfile.read(length) if length > 0 else b""
+        status, body, extra = mcp_http.handle_http(
+            method,
+            self.headers,
+            raw_body,
+            enabled=bool(self.enable_mcp or self.cfg.mcp_enabled),
+            read_only=False,
+            docker_available=None,
+            project_dir=self.project_dir,
+            stored_hash=self.cfg.mcp_token_hash,
+            operation_lock=self.maintenance.operation,
+            listening_host=self.listening_host,
+        )
+        if body is None:
+            self._send(status, b"", "application/json; charset=utf-8", extra_headers=extra)
+        else:
+            self._json(body, status, extra_headers=extra)
 
     # -- routes -------------------------------------------------------------
 
     def do_GET(self) -> None:
+        if urlparse(self.path).path == "/mcp":
+            self._handle_mcp("GET")
+            return
         if not self._authorised():
             self._deny()
             return
@@ -748,6 +799,12 @@ class _Handler(BaseHTTPRequestHandler):
         # deja son etat, et la console doit continuer a repondre pendant une
         # sauvegarde ou une mise a jour, qui durent des minutes.
         self._get_authorised()
+
+    def do_DELETE(self) -> None:
+        if urlparse(self.path).path == "/mcp":
+            self._handle_mcp("DELETE")
+            return
+        self._json({"error": "route inconnue"}, HTTPStatus.NOT_FOUND)
 
     def _get_authorised(self):
         route = urlparse(self.path).path
@@ -757,6 +814,16 @@ class _Handler(BaseHTTPRequestHandler):
             asset_path = Path(__file__).resolve().parent / "web" / route.lstrip("/")
             mime = "text/css; charset=utf-8" if route.endswith(".css") else "text/javascript; charset=utf-8"
             self._send(HTTPStatus.OK, asset_path.read_bytes(), mime)
+        elif route == "/api/mcp/config":
+            self._json(
+                {
+                    "enabled": bool(self.enable_mcp or self.cfg.mcp_enabled),
+                    "token_configured": bool(self.cfg.mcp_token_hash),
+                    "env_token_set": bool(os.environ.get(mcp_http.ENV_MCP_TOKEN, "").strip()),
+                    "endpoint_path": "/mcp",
+                    "read_only": False,
+                }
+            )
         elif route in ai_http.GET_ROUTES:
             ctx = ai_tools.ToolContext(
                 project_dir=self.project_dir,
@@ -810,6 +877,11 @@ class _Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         route_brute = urlparse(self.path).path
+        if route_brute == "/mcp":
+            # Execute OUTSIDE self.maintenance.operation; mutating MCP tools acquire
+            # maintenance.operation via ToolContext.operation_lock.
+            self._handle_mcp("POST")
+            return
         if route_brute == "/login":
             self._connexion()
             return
@@ -858,7 +930,7 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _post_authorised(self):
         route = urlparse(self.path).path
-        if route not in ({"/api/action", "/api/update", "/api/rotate", "/api/add", "/api/backup"} | admin_extensions.POST_ROUTES):
+        if route not in ({"/api/action", "/api/update", "/api/rotate", "/api/add", "/api/backup", "/api/mcp/config"} | admin_extensions.POST_ROUTES):
             self._json({"error": "route inconnue"}, HTTPStatus.NOT_FOUND)
             vider_corps_requete(self)
             return
@@ -879,6 +951,32 @@ class _Handler(BaseHTTPRequestHandler):
             admin_extensions.post(self, route, payload)
             return
         service = str(payload.get("service", ""))
+        if route == "/api/mcp/config":
+            response = {}
+            changed = False
+            if isinstance(payload.get("enabled"), bool):
+                self.cfg.mcp_enabled = payload["enabled"]
+                self.enable_mcp = payload["enabled"]
+                changed = True
+            if payload.get("rotate_token") is True:
+                raw_token, digest = mcp_http.generate_token()
+                self.cfg.mcp_token_hash = digest
+                response["token"] = raw_token
+                changed = True
+            if changed:
+                compose.write_artifacts(self.cfg, self.project_dir)
+                self.maintenance.event("configuration MCP", True)
+            response.update(
+                {
+                    "enabled": bool(self.enable_mcp or self.cfg.mcp_enabled),
+                    "token_configured": bool(self.cfg.mcp_token_hash),
+                    "env_token_set": bool(os.environ.get(mcp_http.ENV_MCP_TOKEN, "").strip()),
+                    "endpoint_path": "/mcp",
+                    "read_only": False,
+                }
+            )
+            self._json(response)
+            return
         if route == "/api/add":
             # Liste fermee : seuls les services ABSENTS sont installables, et le
             # nom finit dans une ligne de commande docker compose.
@@ -1079,7 +1177,13 @@ class _Server(ThreadingHTTPServer):
 
 
 def build_server(
-    cfg: StackConfig, project_dir: Path, *, host: str, port: int, token: str
+    cfg: StackConfig,
+    project_dir: Path,
+    *,
+    host: str,
+    port: int,
+    token: str,
+    enable_mcp: bool = False,
 ) -> ThreadingHTTPServer:
     handler = type(
         "BoundHandler",
@@ -1094,6 +1198,8 @@ def build_server(
             "sessions": adminauth.Sessions(),
             "maintenance": Maintenance(cfg, project_dir),
             "ai_service": ai_client.AssistantService(),
+            "enable_mcp": enable_mcp,
+            "listening_host": host,
         },
     )
     server = _Server((host, port), handler)
@@ -1113,11 +1219,14 @@ def serve(
     host: str = "127.0.0.1",
     port: int = 7373,
     token: str | None = None,
+    enable_mcp: bool = False,
     on_ready=None,
 ) -> None:
     """Sert la page d'administration jusqu'a interruption."""
     token = token or generate_token()
-    server = build_server(cfg, project_dir, host=host, port=port, token=token)
+    server = build_server(
+        cfg, project_dir, host=host, port=port, token=token, enable_mcp=enable_mcp
+    )
     url = f"http://{host if host != '0.0.0.0' else '127.0.0.1'}:{port}/?t={token}"
     if on_ready:
         on_ready(url, token)

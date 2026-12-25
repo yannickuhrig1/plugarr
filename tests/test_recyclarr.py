@@ -392,6 +392,7 @@ def test_recyclarr_recoit_une_cle_api_serveur_sans_compte(tmp_path):
     assert f"RECYCLARR_SECRET_KEY='{inst.secret_key}'" in env_text
     bloc = compose.build_compose(cfg)["services"]["recyclarr"]
     assert bloc["environment"]["RECYCLARR_API_KEY"] == "${RECYCLARR_SECRET_KEY}"
+    assert "CRON_SCHEDULE" not in bloc["environment"]
 
 
 def test_recyclarr_tourne_sous_le_compte_de_l_utilisateur(tmp_path):

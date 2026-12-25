@@ -517,9 +517,9 @@ def _service_block(cfg: StackConfig, service_id: str) -> dict:
         block["depends_on"] = ["qbittorrent"]
     elif service_id == "recyclarr":
         # Recyclarr n'expose rien et ne touche pas aux medias : il parle aux API
-        # des *arr. `CRON_SCHEDULE` est sa planification, pas un reglage de plugarr.
-        # Depuis 9.2.0, `recyclarr-server` exige RECYCLARR_API_KEY au demarrage.
-        recyclarr_env = {"TZ": cfg.timezone, "CRON_SCHEDULE": "@daily"}
+        # des *arr. Depuis 9.2.0, `recyclarr-server` exige RECYCLARR_API_KEY au
+        # demarrage et a retire la variable CRON_SCHEDULE.
+        recyclarr_env = {"TZ": cfg.timezone}
         if inst.secret_key:
             recyclarr_env["RECYCLARR_API_KEY"] = "${RECYCLARR_SECRET_KEY}"
         elif inst.api_key:

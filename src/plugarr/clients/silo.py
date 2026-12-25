@@ -9,11 +9,22 @@ Tout ce qui suit a ete releve contre une instance reelle, pas lu dans une
 documentation : la documentation publiee couvre les preferences client, pas
 l'administration.
 
-    GET  /api/v1/auth/setup      -> {"needs_setup": true|false}
-    POST /api/v1/auth/setup      -> 201 + {"access_token", "refresh_token"}
-    POST /api/v1/auth/login      -> 200 + jetons
-    GET  /api/v1/libraries       -> [ ... ]
-    POST /api/v1/libraries       -> 201
+    v1 (`build-522`) :
+      GET  /api/v1/auth/setup      -> {"needs_setup": true|false}
+      POST /api/v1/auth/setup      -> 201 + {"access_token", "refresh_token"}
+      POST /api/v1/auth/login      -> 200 + jetons
+      GET  /api/v1/profiles        -> {"profiles": [...]}
+      GET  /api/v1/libraries       -> [...]
+      POST /api/v1/libraries       -> 201
+
+    v2 (`1.0+`, bascule automatique sur HTTP 410 Gone depuis `/api/v1/*`) :
+      GET  /api/v2/system/setup    -> {"needs_setup": bool, "wizard_completed": bool}
+      POST /api/v2/auth/setup      -> 201 + {"access_token", "refresh_token", ...}
+      POST /api/v2/auth/login      -> 200 + {"access_token", "refresh_token", ...}
+      GET  /api/v2/profiles        -> {"items": [...]}
+      GET  /api/v2/libraries       -> {"items": [...]}
+      POST /api/v2/libraries       -> 201
+      POST /api/v2/libraries/{id}/refresh-metadata -> 202
 
 Le contrat de creation a demande trois essais. `path`, `root_path` et `kind`
 sont tous refuses par « Paths, type, and name are required » : c'est
@@ -40,6 +51,7 @@ class SiloClient:
         self.base_url = base_url.rstrip("/")
         self._http = new_client(self.base_url)
         self._token: str | None = None
+        self._api_version: int = 1
 
     def close(self) -> None:
         self._http.close()
@@ -52,12 +64,24 @@ class SiloClient:
 
     # -- primitives ----------------------------------------------------------
 
+    def _effective_path(self, method: str, path: str, api_version: int) -> str:
+        if api_version == 2 and method == "GET" and path == "/auth/setup":
+            return "/system/setup"
+        return path
+
     def _request(self, method: str, path: str, **kw: Any) -> Any:
         headers = dict(kw.pop("headers", {}))
         if self._token:
             headers["Authorization"] = f"Bearer {self._token}"
+        target_path = self._effective_path(method, path, self._api_version)
         try:
-            resp = self._http.request(method, f"/api/v1{path}", headers=headers, **kw)
+            resp = self._http.request(
+                method, f"/api/v{self._api_version}{target_path}", headers=headers, **kw
+            )
+            if self._api_version == 1 and resp.status_code == 410:
+                self._api_version = 2
+                v2_path = self._effective_path(method, path, 2)
+                resp = self._http.request(method, f"/api/v2{v2_path}", headers=headers, **kw)
         except httpx.HTTPError as exc:
             raise WiringError(
                 f"{self.name}: appel {method} {path} impossible",
@@ -145,8 +169,11 @@ class SiloClient:
     # -- profils -------------------------------------------------------------
 
     def profiles(self) -> list[dict]:
-        """Profils du foyer. La reponse est un OBJET, pas un tableau."""
-        return (self._request("GET", "/profiles") or {}).get("profiles") or []
+        """Profils du foyer. La reponse est un OBJET (`items` en v2, `profiles` en v1)."""
+        data = self._request("GET", "/profiles") or {}
+        if not isinstance(data, dict):
+            return []
+        return data.get("items") or data.get("profiles") or []
 
     def ensure_profile(self, name: str) -> bool:
         """Cree le premier profil du foyer si aucun n'existe. True si cree.
@@ -170,7 +197,13 @@ class SiloClient:
     # -- bibliotheques -------------------------------------------------------
 
     def libraries(self) -> list[dict]:
-        return self._request("GET", "/libraries") or []
+        """Bibliotheques configurees (tableau en v1, `{"items": [...]}` en v2)."""
+        data = self._request("GET", "/libraries")
+        if isinstance(data, list):
+            return data
+        if isinstance(data, dict):
+            return data.get("items") or []
+        return []
 
     def ensure_library(self, name: str, kind: str, path: str, *, language: str = "") -> bool:
         """Cree une bibliotheque si aucune ne porte deja ce chemin. True si creee.

@@ -1672,5 +1672,5 @@ EN.update({
     "Retire PlugArr MCP d'un ou plusieurs assistants IA.": "Remove PlugArr MCP from one or more AI assistants.",
     "Retire PlugArr MCP de tous les clients pris en charge.": "Remove PlugArr MCP from all supported clients.",
     "retire": "removed",
-    "absent": "absent",
+    "non configure": "not configured",
 })

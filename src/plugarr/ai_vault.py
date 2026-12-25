@@ -27,7 +27,7 @@ from urllib.parse import urlparse
 
 import yaml
 
-from . import registre
+from . import registre, runner
 from .i18n import t
 
 CONFIG_FILE = "ai.yml"
@@ -306,6 +306,7 @@ def _store_macos(api_key: str) -> bool:
         text=True,
         timeout=10,
         check=False,
+        **runner.sans_fenetre(),
     )
     return proc.returncode == 0
 
@@ -328,6 +329,7 @@ def _read_macos() -> str:
         text=True,
         timeout=10,
         check=False,
+        **runner.sans_fenetre(),
     )
     return proc.stdout.strip() if proc.returncode == 0 else ""
 
@@ -342,6 +344,7 @@ def _delete_macos() -> None:
         text=True,
         timeout=10,
         check=False,
+        **runner.sans_fenetre(),
     )
 
 
@@ -356,6 +359,7 @@ def _store_libsecret(api_key: str) -> bool:
         text=True,
         timeout=10,
         check=False,
+        **runner.sans_fenetre(),
     )
     return proc.returncode == 0
 
@@ -370,6 +374,7 @@ def _read_libsecret() -> str:
         text=True,
         timeout=10,
         check=False,
+        **runner.sans_fenetre(),
     )
     return proc.stdout.strip() if proc.returncode == 0 else ""
 
@@ -384,6 +389,7 @@ def _delete_libsecret() -> None:
         text=True,
         timeout=10,
         check=False,
+        **runner.sans_fenetre(),
     )
 
 

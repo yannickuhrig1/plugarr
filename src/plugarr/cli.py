@@ -1882,7 +1882,7 @@ def mcp_uninstall(
         console.print(f"[red]{exc}[/red]")
         raise typer.Exit(1) from exc
     for res in results:
-        etat = t("retire") if res["changed"] else t("absent")
+        etat = t("retire") if res["changed"] else t("non configure")
         console.print(f"  {res['label']} ({etat})")
 
 

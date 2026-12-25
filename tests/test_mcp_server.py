@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 from pathlib import Path
 
 from typer.testing import CliRunner
@@ -114,7 +115,10 @@ def test_mcp_stdio_handshake_tools_prompts_and_errors(tmp_path):
 
 def test_cli_mcp_help():
     """Verify the `plugarr mcp` command is registered with its expected flags."""
-    result = CliRunner().invoke(cli.app, ["mcp", "--help"])
+    result = CliRunner().invoke(
+        cli.app, ["mcp", "--help"], env={"NO_COLOR": "1", "TERM": "dumb"}
+    )
     assert result.exit_code == 0, result.output
-    assert "--project-dir" in result.output
-    assert "--read-only" in result.output
+    clean = re.sub(r"\x1b\[[0-9;]*m", "", result.output)
+    assert "--project-dir" in clean
+    assert "--read-only" in clean

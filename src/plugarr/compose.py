@@ -518,7 +518,13 @@ def _service_block(cfg: StackConfig, service_id: str) -> dict:
     elif service_id == "recyclarr":
         # Recyclarr n'expose rien et ne touche pas aux medias : il parle aux API
         # des *arr. `CRON_SCHEDULE` est sa planification, pas un reglage de plugarr.
-        block["environment"] = {"TZ": cfg.timezone, "CRON_SCHEDULE": "@daily"}
+        # Depuis 9.2.0, `recyclarr-server` exige RECYCLARR_API_KEY au demarrage.
+        recyclarr_env = {"TZ": cfg.timezone, "CRON_SCHEDULE": "@daily"}
+        if inst.secret_key:
+            recyclarr_env["RECYCLARR_API_KEY"] = "${RECYCLARR_SECRET_KEY}"
+        elif inst.api_key:
+            recyclarr_env["RECYCLARR_API_KEY"] = "${RECYCLARR_API_KEY}"
+        block["environment"] = recyclarr_env
         block["volumes"] = [f"${{CONFIG_ROOT}}/{spec.config_dir}:/config"]
         # Son image tourne en 1000:1000 EN DUR et ne lit pas PUID : sans `user`,
         # elle ne peut pas ecrire dans un dossier qui n'est pas a elle (voir

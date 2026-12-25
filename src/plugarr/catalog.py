@@ -418,6 +418,10 @@ CATALOG: dict[str, ServiceSpec] = {
         config_dir="recyclarr",
         requires_one_of=("sonarr", "radarr"),
         api_family="recyclarr",
+        # recyclarr:9.2.0 defaults to `recyclarr-server`, which exits with code 1
+        # unless RECYCLARR_API_KEY (or RECYCLARR_API_KEY_FILE) is set. Using
+        # `secret_key` keeps `password`/`api_key` empty on the headless card.
+        needs_secret_key=True,
         notes="Profils de qualite TRaSH. Aucune interface web.",
     ),
     "flood": ServiceSpec(

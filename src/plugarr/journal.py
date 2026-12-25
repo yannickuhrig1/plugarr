@@ -111,6 +111,7 @@ def remember_secrets(cfg: object) -> None:
     for sid, inst in services.items():
         _MASKER.remember(f"cle-api-{sid}", getattr(inst, "api_key", None))
         _MASKER.remember(f"mot-de-passe-{sid}", getattr(inst, "password", None))
+        _MASKER.remember(f"cle-secrete-{sid}", getattr(inst, "secret_key", None))
     vpn = getattr(cfg, "vpn", None)
     if vpn is not None:
         _MASKER.remember("cle-wireguard", getattr(vpn, "wireguard_private_key", None))

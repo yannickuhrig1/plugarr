@@ -380,6 +380,20 @@ def test_recyclarr_ne_publie_aucun_port(tmp_path):
     assert catalog.get("recyclarr").internal_port == 0
 
 
+def test_recyclarr_recoit_une_cle_api_serveur_sans_compte(tmp_path):
+    """Recyclarr 9.2.0 starts `recyclarr-server`, which requires RECYCLARR_API_KEY."""
+    cfg = _cfg(tmp_path)
+    inst = cfg.services["recyclarr"]
+    assert inst.secret_key
+    assert not inst.api_key
+    assert not inst.password
+
+    env_text = compose.render_env(cfg)
+    assert f"RECYCLARR_SECRET_KEY='{inst.secret_key}'" in env_text
+    bloc = compose.build_compose(cfg)["services"]["recyclarr"]
+    assert bloc["environment"]["RECYCLARR_API_KEY"] == "${RECYCLARR_SECRET_KEY}"
+
+
 def test_recyclarr_tourne_sous_le_compte_de_l_utilisateur(tmp_path):
     """Son image tourne en 1000:1000 EN DUR et ne lit pas PUID.
 

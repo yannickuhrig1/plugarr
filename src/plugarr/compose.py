@@ -184,14 +184,10 @@ def _veille_block(cfg: StackConfig) -> dict:
     interne = 7374
     cfg_is_win = len(cfg.config_root) >= 2 and cfg.config_root[1] == ":"
     data_is_win = len(cfg.data_root) >= 2 and cfg.data_root[1] == ":"
-    cfg_target = (
-        f"/{cfg.config_root[0].lower()}/{cfg.config_root[2:].lstrip('/\\\\')}"
-        if cfg_is_win else "${CONFIG_ROOT}"
-    ).replace("\\", "/")
-    data_target = (
-        f"/{cfg.data_root[0].lower()}/{cfg.data_root[2:].lstrip('/\\\\')}"
-        if data_is_win else "${DATA_ROOT}"
-    ).replace("\\", "/")
+    cfg_rel = cfg.config_root[2:].replace("\\", "/").lstrip("/")
+    data_rel = cfg.data_root[2:].replace("\\", "/").lstrip("/")
+    cfg_target = f"/{cfg.config_root[0].lower()}/{cfg_rel}" if cfg_is_win else "${CONFIG_ROOT}"
+    data_target = f"/{cfg.data_root[0].lower()}/{data_rel}" if data_is_win else "${DATA_ROOT}"
     return {
         "image": catalog.VEILLE_IMAGE,
         "container_name": f"{cfg.project_name}-veille",

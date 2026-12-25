@@ -105,6 +105,13 @@ _AUDIOBOOKSHELF = (
     "@sha256:fa87af8f53744247b52ccefbfa7a99e825eb561acad2012e41fe562387db97ef"
 )
 
+#: cross-seed v6 (API daemon headless, port 2468). Verifie contre l'image
+#: reelle le 2026-12-25 (`GET /api/ping`, `GET /api/status` avec `X-Api-Key`).
+_CROSS_SEED = (
+    "ghcr.io/cross-seed/cross-seed:6.13.10"
+    "@sha256:9485158e070d710118140c5b043b2e9f1217b6e97d5b6455febcef912d54a967"
+)
+
 #: Shelfarr et son compagnon Libation doivent toujours avancer ensemble. Les
 #: deux condensats sont ceux des INDEX multi-architecture 2026.09.18.1 publies
 #: par le projet, donc valables sur amd64 comme sur arm64.
@@ -394,6 +401,18 @@ CATALOG: dict[str, ServiceSpec] = {
         api_family="autobrr",
         notes="Ecoute les annonces IRC. Plus rapide que le sondage RSS.",
     ),
+    "cross-seed": ServiceSpec(
+        id="cross-seed",
+        display_name="cross-seed",
+        category=Category.ARR,
+        image=_CROSS_SEED,
+        internal_port=2468,
+        default_host_port=2468,
+        config_dir="cross-seed",
+        requires_one_of=("qbittorrent", "transmission"),
+        api_family="cross-seed",
+        notes="Cross-seeding automatique via hardlinks sous /data. API locale sans interface web.",
+    ),
     "qui": ServiceSpec(
         id="qui",
         display_name="qui",
@@ -457,6 +476,7 @@ STARTUP_ORDER = (
     # autobrr apres les *arr ET apres les clients : il les declare tous les deux
     # au meme endpoint, et son test de connexion les contacte reellement.
     "autobrr",
+    "cross-seed",
     "jellyfin",
     # Les appoints de Silo AVANT lui : `depends_on` exige qu'ils soient sains,
     # et l'ordre de cette liste decide aussi de l'ordre d'affichage.

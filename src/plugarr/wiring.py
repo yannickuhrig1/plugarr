@@ -16,6 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from . import catalog, journal, langues, reprise
+from .clients import cross_seed as cross_seed_mod
 from .clients import recyclarr as recyclarr_cfg
 from .clients.arr import ArrClient
 from .clients.autobrr import AutobrrClient
@@ -609,6 +610,8 @@ class Wirer:
                 # de sauvegarde. On la pose d'abord, avec le bon chemin : nos etapes
                 # Prowlarr passent apres celle-ci dans le plan.
                 wanted["prowlarr"] = CONTAINER_PATHS["torrents_root"]
+            if self.cfg.enabled("cross-seed"):
+                wanted[cross_seed_mod.LINK_CATEGORY] = CONTAINER_PATHS["torrents_cross_seed"]
             made = [c for c, path in wanted.items() if qb.ensure_category(c, path)]
             qb.ensure_auto_tmm()
             present = set(qb.categories())
@@ -1585,6 +1588,52 @@ class Wirer:
             ],
         )
 
+    def step_cross_seed(self) -> StepResult:
+        """Genere `config.js` pour cross-seed et verifie son daemon."""
+        from pathlib import Path
+
+        from .clients.prowlarr import ProwlarrIndexers
+
+        inst = self.cfg.services["cross-seed"]
+        if inst.adopted:
+            return StepResult(
+                "cross-seed/setup",
+                ok=True,
+                detail=t("service existant, configuration laissee telle quelle"),
+            )
+        torznab_urls: list[str] = []
+        if self.cfg.enabled("prowlarr"):
+            try:
+                p_client = self._arr("prowlarr")
+                configured = ProwlarrIndexers(p_client).configured()
+                torznab_urls = cross_seed_mod.build_prowlarr_torznab_urls(self.cfg, configured)
+            except (WiringError, OSError):
+                torznab_urls = []
+        written, message = cross_seed_mod.seed_config(
+            Path(self.cfg.config_path("cross-seed")),
+            self.cfg,
+            overwrite=True,
+            torznab_urls=torznab_urls,
+        )
+        ok_api = False
+        try:
+            with cross_seed_mod.CrossSeedClient(
+                inst.url(self.cfg.host), inst.api_key or "", timeout=5.0
+            ) as client:
+                ok_api = client.status()
+        except OSError:
+            ok_api = False
+        detail = f"{message}, {len(torznab_urls)} flux Torznab"
+        if ok_api:
+            detail += " (API verifiee)"
+        return StepResult(
+            "cross-seed/setup",
+            ok=True,
+            detail=detail,
+            created=written,
+            warnings=[] if ok_api else ["redemarrez cross-seed pour recharger config.js"],
+        )
+
     def step_qui(self) -> StepResult:
         """Relie l'interface qui a l'instance qBittorrent de la stack.
 
@@ -1715,6 +1764,9 @@ class Wirer:
 
         if cfg.enabled("autobrr"):
             steps.append(WiringStep("autobrr/clients", self.step_autobrr))
+
+        if cfg.enabled("cross-seed"):
+            steps.append(WiringStep("cross-seed/setup", self.step_cross_seed))
 
         # qui n'a d'interet que reliee a une instance. Sans cette etape, elle etait
         # installee puis laissee vide : l'utilisateur ouvrait une interface qui lui

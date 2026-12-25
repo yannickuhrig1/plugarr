@@ -17,12 +17,16 @@ GROUPS = {
     "prowlarr": ("indexeurs", "primaire"),
     "recyclarr": ("arr", "secondaire"),
     "autobrr": ("arr", "secondaire"),
+    "cross-seed": ("arr", "secondaire"),
     "gluetun": ("vpn", "succes"),
     "flood": ("telechargement", "accent"),
     "qui": ("telechargement", "accent"),
 }
 COMPOSITE_STEPS = {
     "dispatch": "autobrr/clients",
+    "cross_seed_client": "cross-seed/setup",
+    "cross_seed_arr": "cross-seed/setup",
+    "cross_seed_indexers": "cross-seed/setup",
     "request": "seerr/setup",
     "authentication": "seerr/setup",
     "profiles": "recyclarr/profils",

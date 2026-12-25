@@ -531,6 +531,21 @@ def _service_block(cfg: StackConfig, service_id: str) -> dict:
         # layout.SANS_PUID). Sans interface web, elle n'a aucun moyen de le
         # dire : la panne se lisait seulement dans une synchronisation en echec.
         block["user"] = f"{cfg.puid}:{cfg.pgid}"
+    elif service_id == "cross-seed":
+        block["command"] = ["daemon"]
+        block["environment"] = {"TZ": cfg.timezone}
+        block["volumes"] = [
+            f"${{CONFIG_ROOT}}/{spec.config_dir}:/config",
+            "${DATA_ROOT}:/data",
+        ]
+        block["user"] = f"{cfg.puid}:{cfg.pgid}"
+        deps = [
+            sid
+            for sid in catalog.TORRENT_CLIENTS
+            if cfg.enabled(sid) and not cfg.services[sid].adopted
+        ]
+        if deps:
+            block["depends_on"] = deps
     elif service_id == "seerr":
         # Ni PUID ni PGID, ni acces aux medias : Seerr ne touche AUCUN fichier.
         # Il transmet des demandes aux *arr, qui telechargent.

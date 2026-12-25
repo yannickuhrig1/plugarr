@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import catalog, compose, dashboard, gluetun_auth, seed, veille_config, vpncheck
+from .clients import cross_seed as cross_seed_mod
 from .clients.arr import ArrClient
 from .i18n import t
 from .layout import (
@@ -151,7 +152,7 @@ def new_instance(cfg: StackConfig, service_id: str) -> ServiceInstance:
         # au moment ou un conflit apparait, pas ici.
         extra_ports={interne: interne for _libelle, interne in spec.extra_ports},
     )
-    if spec.api_family == "arr":
+    if spec.api_family in ("arr", "cross-seed"):
         inst.api_key = seed.generate_api_key()
     if spec.api_family == "sabnzbd":
         # SABnzbd n'a ni identifiant ni mot de passe : sa CLE API tient lieu des
@@ -892,6 +893,9 @@ def seed_all(cfg: StackConfig) -> list[str]:
                 rpc_password=inst.password or "",
             )
             actions.append(f"{sid} : {message}")
+        elif spec.api_family == "cross-seed":
+            _written, message = cross_seed_mod.seed_config(cfg_dir, cfg, overwrite=False)
+            actions.append(f"{sid} : {message}")
     if cfg.vpn_enabled:
         # Avant le demarrage de Gluetun : il ne lit ce fichier qu'au lancement.
         _ecrit, message = gluetun_auth.assurer(cfg)
@@ -1450,7 +1454,7 @@ _FIXED_EVENTS = 7
 #:
 #: Ce qui n'y figure pas n'a rien a pre-semer : Jellyfin s'accueille par son
 #: API, Recyclarr lit un fichier que PlugArr ecrit plus tard.
-FAMILLES_PRE_SEMEES = ("arr", "qbittorrent", "transmission", "sabnzbd")
+FAMILLES_PRE_SEMEES = ("arr", "qbittorrent", "transmission", "sabnzbd", "cross-seed")
 
 
 def seeded_services(cfg: StackConfig) -> list[str]:

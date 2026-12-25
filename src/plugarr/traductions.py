@@ -1673,4 +1673,7 @@ EN.update({
     "Retire PlugArr MCP de tous les clients pris en charge.": "Remove PlugArr MCP from all supported clients.",
     "retire": "removed",
     "non configure": "not configured",
+    # -- cross-seed -----------------------------------------------------------
+    "Cross-seeding automatique via hardlinks sous /data. API locale sans interface web.": "Automatic cross-seeding via hardlinks under /data. Local API without web UI.",
+    "service existant, configuration laissee telle quelle": "existing service, configuration left untouched",
 })

@@ -88,6 +88,7 @@ BIBLIOTHEQUES: tuple[Bibliotheque, ...] = (
 DATA_SUBDIRS = (
     "torrents",
     "torrents/.incomplete",
+    "torrents/cross-seed",
     *(f"torrents/{b.id}" for b in BIBLIOTHEQUES),
     "usenet",
     "usenet/.incomplete",
@@ -100,6 +101,7 @@ DATA_SUBDIRS = (
 CONTAINER_PATHS = {
     "torrents_root": "/data/torrents",
     "torrents_incomplete": "/data/torrents/.incomplete",
+    "torrents_cross_seed": "/data/torrents/cross-seed",
     **{f"torrents_{b.id}": f"/data/torrents/{b.id}" for b in BIBLIOTHEQUES},
     "usenet_root": "/data/usenet",
     "usenet_incomplete": "/data/usenet/.incomplete",
@@ -377,7 +379,7 @@ def resolve_ids(profile: PlatformProfile) -> tuple[int, int, str, bool]:
 #: corriger le volume. Le conteneur recoit donc `user:` dans le compose et son
 #: dossier doit appartenir a ce meme compte, y compris quand une installation
 #: anterieure l'a deja cree sous root.
-SANS_PUID = frozenset({"seerr", "recyclarr", "flood"})
+SANS_PUID = frozenset({"seerr", "recyclarr", "flood", "cross-seed"})
 
 
 def create_tree(

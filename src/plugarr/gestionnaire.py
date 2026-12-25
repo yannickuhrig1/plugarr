@@ -71,6 +71,7 @@ from . import (
     fenetre,
     i18n,
     journal,
+    mcp_clients,
     migrations,
     pack,
     registre,
@@ -1343,6 +1344,8 @@ class _Gestion(BaseHTTPRequestHandler):
             ctx = ai_tools.ToolContext(read_only=False)
             statut, corps = ai_http.handle_get(route, ctx)
             self._repondre(corps, statut=int(statut))
+        elif route == "/api/mcp/clients":
+            self._repondre({"clients": mcp_clients.status()})
         elif route == "/api/etat":
             self._repondre(self.gestion.vue())
         elif route.startswith("/api/taches/"):
@@ -1369,6 +1372,20 @@ class _Gestion(BaseHTTPRequestHandler):
                 ctx = ai_tools.ToolContext(read_only=False)
                 statut, reponse = ai_http.handle_post(route, corps, gestion.ai_service, ctx)
                 self._repondre(reponse, statut=int(statut))
+                return
+            if route == "/api/mcp/clients/install":
+                client_id = str(corps.get("client") or "").strip()
+                try:
+                    self._repondre(mcp_clients.install_client(client_id))
+                except (ValueError, OSError) as exc:
+                    raise ActionRefusee(str(exc)) from exc
+                return
+            if route == "/api/mcp/clients/uninstall":
+                client_id = str(corps.get("client") or "").strip()
+                try:
+                    self._repondre(mcp_clients.uninstall_client(client_id))
+                except (ValueError, OSError) as exc:
+                    raise ActionRefusee(str(exc)) from exc
                 return
             if route == "/api/nouvelle":
                 gestion.nouvelle()

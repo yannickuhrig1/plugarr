@@ -245,6 +245,9 @@ def _known_secrets(cfg: StackConfig | None) -> list[str]:
     admin_hash = getattr(cfg, "admin_password_hash", None)
     if admin_hash and len(admin_hash) >= journal.MIN_SECRET:
         values.append(admin_hash)
+    mcp_hash = getattr(cfg, "mcp_token_hash", None)
+    if mcp_hash and len(mcp_hash) >= journal.MIN_SECRET:
+        values.append(mcp_hash)
     return values
 
 

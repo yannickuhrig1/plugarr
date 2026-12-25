@@ -50,6 +50,17 @@
       errGeneric: 'Impossible de joindre l’assistant IA.',
       diagWithAI: 'Diagnostiquer et réparer avec mon IA',
       storagePrefix: 'Coffre : ',
+      mcpTitle: 'Connecter mes assistants IA (MCP)',
+      mcpConnect: 'Connecter',
+      mcpDisconnect: 'Déconnecter',
+      mcpCopySnippet: 'Copier la config',
+      mcpDetected: 'détecté',
+      mcpConfigured: 'connecté',
+      mcpRemoteEnable: 'Activer /mcp distant (Streamable HTTP)',
+      mcpRemoteRotate: 'Générer / renouveler le jeton MCP',
+      mcpRemoteTokenOnce: 'Jeton MCP (affiché une seule fois) :',
+      mcpRemoteGuide: 'ChatGPT Web : Plugins → Custom MCP server, URL <hôte>/mcp avec en-tête Authorization: Bearer <jeton>.',
+      mcpSnippetCopied: 'Configuration MCP copiée.',
     },
     en: {
       title: 'PlugArr AI Assistant',
@@ -98,6 +109,17 @@
       errGeneric: 'Could not reach the AI assistant.',
       diagWithAI: 'Diagnose and repair with my AI',
       storagePrefix: 'Vault: ',
+      mcpTitle: 'Connect my AI assistants (MCP)',
+      mcpConnect: 'Connect',
+      mcpDisconnect: 'Disconnect',
+      mcpCopySnippet: 'Copy config',
+      mcpDetected: 'detected',
+      mcpConfigured: 'connected',
+      mcpRemoteEnable: 'Enable remote /mcp (Streamable HTTP)',
+      mcpRemoteRotate: 'Generate / rotate MCP token',
+      mcpRemoteTokenOnce: 'MCP token (shown once):',
+      mcpRemoteGuide: 'ChatGPT Web: Plugins → Custom MCP server, URL <host>/mcp with header Authorization: Bearer <token>.',
+      mcpSnippetCopied: 'MCP configuration copied.',
     },
   };
 
@@ -249,8 +271,14 @@
     const sendBtn = el('button', { type: 'button', class: 'pai-btn pai-btn-primary', text: T.send });
     const compose = el('div', { class: 'pai-compose' }, chatInput, sendBtn);
     const statusLine = el('p', { class: 'pai-status', role: 'status', text: T.noKeyCopyHint });
+    const mcpBox = el('details', { class: 'pai-settings', hidden: true },
+      el('summary', { text: T.mcpTitle }),
+      el('div', { class: 'pai-row' }),
+    );
+    const mcpBody = el('div');
+    mcpBox.append(mcpBody);
 
-    panel.append(header, roNotice, localBanner, mcpNote, settings, shortcuts, chatLog, approvalBox, compose, statusLine);
+    panel.append(header, roNotice, localBanner, mcpNote, settings, mcpBox, shortcuts, chatLog, approvalBox, compose, statusLine);
     container.replaceChildren(panel);
 
     function setBusy(busy) {
@@ -469,7 +497,111 @@
       statusLine.textContent = '';
     });
 
+    async function loadMcpSection() {
+      try {
+        const res = await api('/api/mcp/clients');
+        renderMcpClients(res.clients || []);
+        return;
+      } catch (_) { /* not gestionnaire */ }
+      try {
+        const cfg = await api('/api/mcp/config');
+        renderMcpRemote(cfg);
+      } catch (_) {
+        mcpBox.hidden = true;
+      }
+    }
+
+    function renderMcpClients(clients) {
+      if (!clients.length) { mcpBox.hidden = true; return; }
+      const list = el('div', { class: 'pai-form-grid' });
+      for (const c of clients) {
+        const tags = [];
+        if (c.detected) tags.push(T.mcpDetected);
+        if (c.configured) tags.push(T.mcpConfigured);
+        const actions = el('div', { class: 'pai-row' });
+        if (c.writable) {
+          actions.append(el('button', {
+            type: 'button',
+            class: c.configured ? 'pai-btn' : 'pai-btn pai-btn-primary',
+            text: c.configured ? T.mcpDisconnect : T.mcpConnect,
+            onclick: async () => {
+              try {
+                await api(
+                  c.configured ? '/api/mcp/clients/uninstall' : '/api/mcp/clients/install',
+                  'POST',
+                  { client: c.id },
+                );
+                await loadMcpSection();
+              } catch (err) {
+                statusLine.textContent = err.message || T.errGeneric;
+              }
+            },
+          }));
+        }
+        actions.append(el('button', {
+          type: 'button',
+          class: 'pai-btn',
+          text: T.mcpCopySnippet,
+          onclick: async () => {
+            const ok = await copyText(c.snippet || '');
+            statusLine.textContent = ok ? T.mcpSnippetCopied : T.copyFailed;
+          },
+        }));
+        const card = el('div', { class: 'pai-note' },
+          el('strong', { text: c.label + (tags.length ? ' · ' + tags.join(', ') : '') }),
+          c.note ? el('div', { text: c.note }) : null,
+          actions,
+        );
+        list.append(card);
+      }
+      mcpBody.replaceChildren(list);
+      mcpBox.hidden = false;
+    }
+
+    function renderMcpRemote(cfg) {
+      const toggle = el('button', {
+        type: 'button',
+        class: cfg.enabled ? 'pai-btn' : 'pai-btn pai-btn-primary',
+        text: cfg.enabled ? T.mcpDisconnect : T.mcpRemoteEnable,
+        onclick: async () => {
+          try {
+            const updated = await api('/api/mcp/config', 'POST', { enabled: !cfg.enabled });
+            renderMcpRemote(updated);
+          } catch (err) {
+            statusLine.textContent = err.message || T.errGeneric;
+          }
+        },
+      });
+      const rotate = el('button', {
+        type: 'button',
+        class: 'pai-btn',
+        text: T.mcpRemoteRotate,
+        onclick: async () => {
+          try {
+            const updated = await api('/api/mcp/config', 'POST', { rotate_token: true });
+            renderMcpRemote(updated);
+          } catch (err) {
+            statusLine.textContent = err.message || T.errGeneric;
+          }
+        },
+      });
+      const children = [
+        el('p', { class: 'pai-status', text: `${window.location.origin}${cfg.endpoint_path || '/mcp'}` }),
+        el('div', { class: 'pai-row' }, toggle, rotate),
+        el('p', { class: 'pai-status', text: T.mcpRemoteGuide }),
+      ];
+      if (cfg.token) {
+        children.push(el('div', { class: 'pai-note pai-note-local' },
+          el('strong', { text: T.mcpRemoteTokenOnce }),
+          el('code', { text: ' ' + cfg.token }),
+        ));
+      }
+      mcpBody.replaceChildren(...children);
+      mcpBox.hidden = false;
+    }
+
     loadConfig();
+    loadMcpSection();
     return {
       refresh: loadConfig,
       copyDiagnosticBundle,

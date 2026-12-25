@@ -424,6 +424,10 @@ class StackConfig(BaseModel):
     console_enabled: bool = False
     #: Port publie sur l'hote. 7373 par defaut, comme `plugarr serve`.
     console_port: int = 7373
+    #: Endpoint MCP Streamable HTTP (/mcp), desactive par defaut.
+    mcp_enabled: bool = False
+    #: Empreinte SHA-256 du jeton Bearer dedie a /mcp (jamais admin_password).
+    mcp_token_hash: str = ""
     #: Repertoire des artefacts, necessaire pour lancer une commande ponctuelle.
     #: Renseigne a l'execution, pas persiste : il depend d'ou l'on se trouve.
     project_dir: object | None = Field(default=None, exclude=True)

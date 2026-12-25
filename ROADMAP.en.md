@@ -5,9 +5,28 @@
 Where PlugArr stands, what comes next, and why. Kept up to date after every
 working session.
 
-**Last updated: 23 December 2026** — published version: **0.14.2**
+**Last updated: 24 December 2026** — published version: **0.14.2** (current code: **0.15.0**)
 
 > **Current state (`main`)**: **0.14.0** adds French/English manual qBittorrent categories pointing directly to `/data/media/` plus the `games` library (PR #28), enables `CONSOLE_IMAGE_DNS01 = True` on `plugarr:0.13.0-admin` (PR #29), and upgrades **Prowlarr `3.2.1`** (PR #30), **Recyclarr `9.2.0`** (PR #31), and **Audiobookshelf `3.0.0`** (PR #32). Held for dedicated migrations: DroppedNeedle `v3.5.0` (`/api/v1` routes changed), Silo `build-3653` (omnibus image), and Radarr `7.1.2` (`lscr.io` tag not yet published).
+
+---
+
+## Requested for a future version
+
+Three additions requested on 24 December 2026, to design and verify before implementation:
+
+- [ ] **Manage Prowlarr indexers from the admin console**: adding indexers with API keys is currently only available in the post-install wizard (`webwizard.py`, `tui/indexers.py`) and CLI (`plugarr indexers`). Add a panel/form in `plugarr serve` (`admin.py` / `admin_extensions.py`) reusing `ProwlarrIndexers` and `import_prowlarr` to search, add (with live validation), list, and import from a Prowlarr backup without re-running the installer.
+- [ ] ***Cross-seed* management**: integrate and wire the `cross-seed` service in the catalogue (wiring with Prowlarr, download clients, and hardlink-compatible folders/categories under `/data`). Verify pinned image, API, and pre-seeding against a real instance before adding it to the catalogue.
+- [ ] **Changing and renaming download directories and categories**: `BIBLIOTHEQUES` and `DATA_SUBDIRS` (`src/plugarr/layout.py`) currently hardcode `/data/torrents/<id>`, `/data/usenet/<id>`, and `/data/media/<id>`. Allow changing `DATA_ROOT` after installation, customizing/renaming subfolders (`/data/torrents/<name>`, `/data/usenet/<name>`, `/data/media/<name>`), and renaming existing qBittorrent categories and libraries — while keeping the single `/data` mount required for hardlinks — propagating updates consistently across `stack.yml` / `.env`, `docker-compose.yml`, download clients (qBittorrent, Transmission, SABnzbd), and *arr* root folders.
+
+---
+
+## MCP server and embedded AI assistant (PR 1–4)
+
+- [x] **Unified tool core & `stdio` MCP** (`docs/adr/0002-ai-mcp.md`, `ai_tools.py`, `mcp_server.py`, `plugarr mcp`) with double redaction, line/byte caps, `get_service_logs`, and single-use `confirmation_token` for `apply_update`.
+- [x] **Multi-OS AI key vault & `httpx` client** (`ai_vault.py`, `ai_client.py`, `ai_http.py`): DPAPI / Keychain / libsecret / env / session RAM, OpenAI-compatible & Anthropic adapters, local Ollama/LM Studio detection, and mandatory pause before any mutating tool.
+- [x] **Consumer web UI & crash recovery** (`ai-panel.css`, `ai-panel.js`) embedded in `gestionnaire`, live `admin`, read-only `veille`, and `webwizard` error screens, with free "Copy redacted diagnostic" fallback.
+- [x] **Multi-OS MCP auto-configuration, installers & Streamable HTTP `/mcp`** (`mcp_clients.py`, `mcp_http.py`, `plugarr.iss`, `docs/IA_ET_MCP.md`) with dedicated SHA-256 Bearer token and stdlib TOML patch validated by `tomllib.loads()`.
 
 ---
 

@@ -904,7 +904,7 @@ Après le premier démarrage, le premier compte créé dans Shelfarr devient
 administrateur et termine les connexions dans ses réglages. Cette étape reste
 manuelle tant qu'aucune API d'accueil publique n'a été vérifiée.
 
-Versions testées : voir [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+Versions testées : voir [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). Guide IA & MCP : voir [docs/IA_ET_MCP.md](docs/IA_ET_MCP.md).
 
 **Deux piles sur une machine.** Docker identifie une pile par son *nom*, jamais
 par son répertoire : deux installations qui partagent le nom `plugarr`

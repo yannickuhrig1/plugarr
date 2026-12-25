@@ -873,7 +873,7 @@ download client are added automatically. After the first start, the first
 Shelfarr account becomes administrator and finishes these connections in its
 settings. This step remains manual until a public setup API has been verified.
 
-Tested versions: see [docs/COMPATIBILITY.en.md](docs/COMPATIBILITY.en.md).
+Tested versions: see [docs/COMPATIBILITY.en.md](docs/COMPATIBILITY.en.md). AI & MCP guide (FR): see [docs/IA_ET_MCP.md](docs/IA_ET_MCP.md).
 
 **Two stacks on one machine.** Docker identifies a stack by its *name*, never by its
 directory: two installations sharing the name `plugarr` share their containers, and the

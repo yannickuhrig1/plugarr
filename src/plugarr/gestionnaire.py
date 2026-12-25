@@ -1246,6 +1246,8 @@ _STATIQUES = {
     "/gestionnaire.css": ("gestionnaire.css", "text/css; charset=utf-8"),
     "/gestionnaire.js": ("gestionnaire.js", "text/javascript; charset=utf-8"),
     "/wizard.css": ("wizard.css", "text/css; charset=utf-8"),
+    "/ai-panel.css": ("ai-panel.css", "text/css; charset=utf-8"),
+    "/ai-panel.js": ("ai-panel.js", "text/javascript; charset=utf-8"),
 }
 
 #: Corps de requete accepte. Une cle privee RSA de 4 096 bits fait environ

@@ -753,6 +753,10 @@ class _Handler(BaseHTTPRequestHandler):
         route = urlparse(self.path).path
         if route == "/":
             self._send_dashboard()
+        elif route in ("/ai-panel.css", "/ai-panel.js"):
+            asset_path = Path(__file__).resolve().parent / "web" / route.lstrip("/")
+            mime = "text/css; charset=utf-8" if route.endswith(".css") else "text/javascript; charset=utf-8"
+            self._send(HTTPStatus.OK, asset_path.read_bytes(), mime)
         elif route in ai_http.GET_ROUTES:
             ctx = ai_tools.ToolContext(
                 project_dir=self.project_dir,

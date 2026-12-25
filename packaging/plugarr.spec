@@ -67,6 +67,8 @@ a = Analysis(
         (str(SRC / "plugarr" / "web" / "gestionnaire.html"), "plugarr/web"),
         (str(SRC / "plugarr" / "web" / "gestionnaire.css"), "plugarr/web"),
         (str(SRC / "plugarr" / "web" / "gestionnaire.js"), "plugarr/web"),
+        (str(SRC / "plugarr" / "web" / "ai-panel.css"), "plugarr/web"),
+        (str(SRC / "plugarr" / "web" / "ai-panel.js"), "plugarr/web"),
         *textual_datas,
         *paramiko_datas,
         *tz_datas,

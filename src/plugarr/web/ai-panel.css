@@ -1,0 +1,309 @@
+/* Shared embedded AI assistant panel (vanilla CSS, CSP-safe, zero build deps). */
+
+.pai-panel {
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid #2b2f45;
+  border-radius: 14px;
+  background: #131520;
+  color: #eeedf6;
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.pai-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.pai-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.pai-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.pai-badge {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  border: 1px solid #353952;
+  background: #1b1e2e;
+  color: #c5c7da;
+}
+
+.pai-badge-ok {
+  border-color: #2f6f47;
+  background: rgba(63, 185, 110, 0.14);
+  color: #7ee0a0;
+}
+
+.pai-badge-warn {
+  border-color: #8a5e25;
+  background: rgba(247, 155, 69, 0.14);
+  color: #f8be7d;
+}
+
+.pai-note {
+  margin: 0 0 0.85rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid #2b2f45;
+  background: #0d0f18;
+  color: #a9abc2;
+  font-size: 0.85rem;
+}
+
+.pai-note-local {
+  border-color: #2f6f47;
+  background: rgba(63, 185, 110, 0.1);
+  color: #a6eac0;
+}
+
+.pai-note-ro {
+  border-color: #8a5e25;
+  background: rgba(247, 155, 69, 0.1);
+  color: #f8be7d;
+}
+
+.pai-settings {
+  margin-bottom: 1rem;
+  border: 1px solid #2b2f45;
+  border-radius: 10px;
+  background: #0f111b;
+  padding: 0.6rem 0.85rem;
+}
+
+.pai-settings > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #d8d9e8;
+}
+
+.pai-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+}
+
+.pai-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.82rem;
+  color: #b7b9cf;
+}
+
+.pai-field input,
+.pai-field select,
+.pai-input {
+  font: inherit;
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid #2e334a;
+  background: #0a0c14;
+  color: #f1f2f7;
+  min-height: 38px;
+}
+
+.pai-field input:focus,
+.pai-field select:focus,
+.pai-input:focus {
+  outline: none;
+  border-color: #a855f7;
+  box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.25);
+}
+
+.pai-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.75rem;
+}
+
+.pai-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.75rem;
+}
+
+.pai-btn {
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 0.48rem 0.85rem;
+  min-height: 36px;
+  border-radius: 8px;
+  border: 1px solid #333852;
+  background: #1b1e2e;
+  color: #eeedf6;
+  cursor: pointer;
+}
+
+.pai-btn:hover:not(:disabled) {
+  border-color: #6f54a3;
+  background: #23273b;
+}
+
+.pai-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pai-btn-primary {
+  border: 0;
+  color: #fff;
+  background: linear-gradient(110deg, #f79b45, #e4638a 52%, #8b36c9);
+}
+
+.pai-btn-danger {
+  border-color: #7e2e3b;
+  background: rgba(228, 72, 92, 0.16);
+  color: #ffb1bb;
+}
+
+.pai-chat-log {
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 0.75rem;
+  border-radius: 10px;
+  border: 1px solid #262a3e;
+  background: #0b0d15;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-bottom: 0.75rem;
+}
+
+.pai-msg {
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+}
+
+.pai-msg-user {
+  align-self: flex-end;
+  max-width: 85%;
+  background: #22263b;
+  border: 1px solid #343958;
+}
+
+.pai-msg-assistant {
+  align-self: flex-start;
+  max-width: 92%;
+  background: #151826;
+  border: 1px solid #2a2f46;
+}
+
+.pai-msg-error {
+  align-self: stretch;
+  background: rgba(228, 72, 92, 0.12);
+  border: 1px solid #8a3140;
+  color: #ffb7c0;
+}
+
+.pai-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.pai-step {
+  font-size: 0.74rem;
+  padding: 0.12rem 0.45rem;
+  border-radius: 6px;
+  border: 1px solid #2f3550;
+  background: #10131e;
+  color: #b7bad0;
+}
+
+.pai-approval {
+  padding: 0.85rem;
+  border-radius: 10px;
+  border: 1px solid #9c6a27;
+  background: rgba(247, 155, 69, 0.08);
+  margin-bottom: 0.75rem;
+}
+
+.pai-approval h4 {
+  margin: 0 0 0.4rem;
+  font-size: 0.94rem;
+  color: #f8be7d;
+}
+
+.pai-approval pre {
+  margin: 0.45rem 0 0.7rem;
+  padding: 0.55rem;
+  border-radius: 6px;
+  background: #0a0c14;
+  border: 1px solid #2a2f46;
+  font-size: 0.78rem;
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+.pai-compose {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.pai-compose .pai-input {
+  flex: 1;
+}
+
+.pai-status {
+  margin: 0.45rem 0 0;
+  font-size: 0.82rem;
+  color: #a8aabc;
+}
+
+.pai-recovery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.pai-modal {
+  width: min(760px, 95vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 0;
+  border: 1px solid #353952;
+  border-radius: 14px;
+  background: #131520;
+  color: #eeedf6;
+}
+
+.pai-modal::backdrop {
+  background: rgba(5, 6, 12, 0.72);
+}
+
+.pai-modal .pai-panel {
+  margin-top: 0;
+  border: 0;
+}
+
+.pai-offscreen {
+  position: fixed;
+  opacity: 0;
+  pointer-events: none;
+}

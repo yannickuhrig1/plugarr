@@ -168,6 +168,8 @@ const apiText = path => request(path, undefined, true);
 function error(message) {
   $('error').hidden = !message;
   $('error').textContent = message || '';
+  if ($('error-recovery')) $('error-recovery').hidden = !message;
+  if ($('error-recovery-status') && !message) $('error-recovery-status').textContent = '';
   if (message) $('error').scrollIntoView({block:'nearest'});
 }
 
@@ -1202,6 +1204,9 @@ function renderProgress(data) {
   const remoteAdminPending = typeof form !== 'undefined' && form?.install_target === 'ssh' && !reportData?.console_url;
   $('admin').hidden = !['done','partial'].includes(data.status) || remoteAdminPending;
   $('retry').hidden = data.status !== 'error';
+  const showRecovery = ['error', 'partial'].includes(data.status);
+  if ($('progress-ai-diagnose')) $('progress-ai-diagnose').hidden = !showRecovery;
+  if ($('progress-copy-bundle')) $('progress-copy-bundle').hidden = !showRecovery;
   $('tui').hidden = true;
   if (['done','partial'].includes(data.status) && !postInstallLoaded) {
     postInstallLoaded = true;
@@ -1462,5 +1467,64 @@ async function boot() {
     error(failure.message);
   }
 }
+
+let wizardAiController = null;
+
+function ensureWizardAi() {
+  if (!window.PlugArrAI || !$('wizard-ai-root')) return null;
+  if (!wizardAiController) {
+    const dialog = $('ai-modal');
+    wizardAiController = window.PlugArrAI.mount($('wizard-ai-root'), {
+      lang,
+      readOnly: Boolean(bootstrap && bootstrap.demo),
+      authHeaders: () => ({ Authorization: 'Bearer ' + token }),
+      onClose: () => { if (dialog && dialog.open) dialog.close(); },
+    });
+  }
+  return wizardAiController;
+}
+
+function openWizardAiDiagnostic() {
+  const ctrl = ensureWizardAi();
+  const dialog = $('ai-modal');
+  if (dialog && !dialog.open) dialog.showModal();
+  if (ctrl) {
+    const errMsg = ($('error')?.textContent || $('progress-state')?.textContent || '').trim();
+    const basePrompt = ctrl.strings.promptCrash;
+    ctrl.sendPrompt(errMsg ? `${basePrompt}\nContext: ${errMsg}` : basePrompt);
+  }
+}
+
+async function copyWizardDiagnosticBundle(statusTargetId) {
+  const statusEl = $(statusTargetId);
+  const pack = window.PlugArrAI ? window.PlugArrAI.langPack(lang) : null;
+  try {
+    const data = await api('/api/ai/diagnostic-bundle');
+    const ok = window.PlugArrAI
+      ? await window.PlugArrAI.copyText(data.markdown || '')
+      : false;
+    if (statusEl) statusEl.textContent = ok ? (pack ? pack.copied : 'OK') : (pack ? pack.copyFailed : 'Copy failed');
+  } catch (failure) {
+    if (statusEl) statusEl.textContent = failure.message;
+  }
+}
+
+function syncRecoveryLabels() {
+  if (!window.PlugArrAI) return;
+  const pack = window.PlugArrAI.langPack(lang);
+  for (const id of ['error-ai-diagnose', 'progress-ai-diagnose']) {
+    if ($(id)) $(id).textContent = pack.diagWithAI;
+  }
+  for (const id of ['error-copy-bundle', 'progress-copy-bundle']) {
+    if ($(id)) $(id).textContent = pack.copyBundle;
+  }
+}
+
+$('error-ai-diagnose')?.addEventListener('click', openWizardAiDiagnostic);
+$('progress-ai-diagnose')?.addEventListener('click', openWizardAiDiagnostic);
+$('error-copy-bundle')?.addEventListener('click', () => copyWizardDiagnosticBundle('error-recovery-status'));
+$('progress-copy-bundle')?.addEventListener('click', () => copyWizardDiagnosticBundle('progress-recovery-status'));
+$('ui-language')?.addEventListener('change', syncRecoveryLabels);
+syncRecoveryLabels();
 
 boot();

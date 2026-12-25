@@ -34,6 +34,9 @@ from . import (
     __version__,
     admin,
     adminauth,
+    ai_client,
+    ai_http,
+    ai_tools,
     catalog,
     compose,
     dashboard,
@@ -2165,6 +2168,8 @@ class WizardHandler(BaseHTTPRequestHandler):
             "/graph.js": ("graph.js", "text/javascript; charset=utf-8"),
             "/remote.js": ("remote.js", "text/javascript; charset=utf-8"),
             "/graph.css": ("graph.css", "text/css; charset=utf-8"),
+            "/ai-panel.css": ("ai-panel.css", "text/css; charset=utf-8"),
+            "/ai-panel.js": ("ai-panel.js", "text/javascript; charset=utf-8"),
         }
         if route == "/favicon.svg":
             if self.allowed(authenticated=False):
@@ -2221,6 +2226,14 @@ class WizardHandler(BaseHTTPRequestHandler):
                 path = Path(state.previous.config_root) / "recyclarr" if state.previous else None
                 names, problem = recyclarr.available_templates(path)
             self.respond({"names": names, "problem": problem, "bundled": state.demo})
+        elif route in ai_http.GET_ROUTES:
+            state = self.server.state
+            ctx = ai_tools.ToolContext(
+                project_dir=state.project_dir,
+                read_only=bool(state.demo),
+            )
+            status, payload = ai_http.handle_get(route, ctx)
+            self.respond(payload, status=int(status))
         else:
             self.respond({"error": "Route inconnue."}, 404)
 
@@ -2328,12 +2341,25 @@ class WizardHandler(BaseHTTPRequestHandler):
                 vider_corps_requete(self)
                 raise ValueError("Corps JSON requis.")
             length = int(self.headers.get("Content-Length", "0"))
-            if not 0 < length <= 65536:
+            max_len = ai_http.body_limit(route) if route in ai_http.POST_ROUTES else 65536
+            if not 0 < length <= max_len:
                 vider_corps_requete(self)
                 raise ValueError("Taille de requete refusee.")
             body = json.loads(self.rfile.read(length))
             if not isinstance(body, dict):
                 raise TypeError("Objet JSON requis.")
+            if route in ai_http.POST_ROUTES:
+                service = getattr(self.server, "ai_service", None)
+                if service is None:
+                    service = ai_client.AssistantService()
+                    self.server.ai_service = service
+                ctx = ai_tools.ToolContext(
+                    project_dir=state.project_dir,
+                    read_only=bool(state.demo),
+                )
+                status, payload = ai_http.handle_post(route, body, service, ctx)
+                self.respond(payload, status=int(status))
+                return
             if route == "/api/selection":
                 selected = body.get("services")
                 if (

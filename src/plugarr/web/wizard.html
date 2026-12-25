@@ -5,7 +5,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark"><title>PlugArr — Assistant et graphe en direct</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<link rel="stylesheet" href="/wizard.css"><link rel="stylesheet" href="/wizard-profile.css"><link rel="stylesheet" href="/wizard-parity.css"><link rel="stylesheet" href="/graph.css"><script src="/graph.js" defer></script><script src="/wizard.js" defer></script>
+<link rel="stylesheet" href="/wizard.css"><link rel="stylesheet" href="/wizard-profile.css"><link rel="stylesheet" href="/wizard-parity.css"><link rel="stylesheet" href="/graph.css"><link rel="stylesheet" href="/ai-panel.css"><script src="/graph.js" defer></script><script src="/ai-panel.js" defer></script><script src="/wizard.js" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -21,6 +21,11 @@
 <div id="demo-banner" class="notice demo" hidden data-i18n="demoNotice">Mode démonstration — aucune installation réelle, aucun appel à Docker.</div>
 <div id="existing-banner" class="notice" hidden data-i18n="existingNotice">Installation existante détectée : vous pourrez reprendre ses réglages ou repartir de zéro avant de confirmer.</div>
 <div id="error" class="notice error" role="alert" hidden></div>
+<div id="error-recovery" class="pai-recovery-actions" hidden>
+  <button type="button" id="error-ai-diagnose" class="pai-btn pai-btn-primary">Diagnostiquer et réparer avec mon IA</button>
+  <button type="button" id="error-copy-bundle" class="pai-btn">Copier le diagnostic caviardé</button>
+  <span id="error-recovery-status" class="pai-status" role="status"></span>
+</div>
 <div id="loading" role="status" data-i18n="loading">Chargement de votre assistant…</div>
 <form id="wizard" hidden>
 <section class="step-panel" data-step="0">
@@ -104,7 +109,8 @@
 <div class="eyebrow" data-i18n="step6">ÉTAPE 07 / 07</div><h1 id="progress-title" tabindex="-1" data-i18n="progressTitle">Votre stack prend forme.</h1><p id="progress-description" class="intro" data-i18n="progressIntro">Gardez PlugArr ouvert pendant l’installation. Les étapes terminées apparaissent ci-dessous.</p>
 <div id="progress-state" class="progress-state" role="status"></div><ol id="event-list" class="event-list" aria-live="polite"></ol>
 <details><summary data-i18n="logs">Journal détaillé</summary><pre id="logs"></pre></details>
-<div class="completion-actions"><button type="button" class="secondary" id="retry" hidden data-i18n="retry">Revoir les réglages et réessayer</button></div>
+<div class="completion-actions"><button type="button" class="secondary" id="retry" hidden data-i18n="retry">Revoir les réglages et réessayer</button><button type="button" class="pai-btn pai-btn-primary" id="progress-ai-diagnose" hidden>Diagnostiquer et réparer avec mon IA</button><button type="button" class="pai-btn" id="progress-copy-bundle" hidden>Copier le diagnostic caviardé</button></div>
+<p id="progress-recovery-status" class="pai-status" role="status"></p>
 <div id="post-install" hidden>
 <section id="remote-result" class="post-section"><h2 data-i18n="remoteHeading">Accès à distance</h2><p id="remote-status" class="notice" role="status"></p><label id="remote-confirm-label" class="confirm"><input id="remote-confirm" type="checkbox"><span data-i18n="remoteConfirm">J’autorise la configuration de la passerelle choisie et l’accès aux applications concernées.</span></label><div class="completion-actions"><button type="button" id="remote-activate" class="primary" disabled data-i18n="remoteActivate">Activer l’accès distant</button><a id="remote-auth" class="secondary" hidden target="_blank" rel="noopener noreferrer" data-i18n="remoteAssociate">Connecter mon compte Tailscale</a><button type="button" id="remote-refresh" class="secondary" data-i18n="remoteRefresh">Actualiser l’état</button></div><div id="remote-links"></div></section>
 <section id="mobile-panel" class="post-section"><h2 data-i18n="mobileTitle">Configurer mon téléphone</h2><p class="muted" data-i18n="mobileIntro">Choisissez votre application et recopiez les champs. Un test depuis le serveur ne remplace pas le test du téléphone.</p><div class="form-grid"><label><span data-i18n="mobileClient">Application mobile</span><select id="mobile-client"><option value="nzb360">nzb360</option><option value="qbremote">qbRemote (Android)</option><option value="other">Autre / Other</option></select></label><label><span data-i18n="application">Application</span><select id="mobile-service"></select></label><label class="wide"><span data-i18n="mobileConnection">Connexion</span><select id="mobile-network"><option value="local">Local</option><option value="remote">Distant</option></select></label></div><p id="mobile-help" class="notice"></p><div id="mobile-fields"></div><p id="mobile-copy-status" class="muted" role="status"></p></section>
@@ -118,6 +124,7 @@
 <p id="graph-status" class="graph-status" role="status">Calcul du plan…</p>
 <div class="scene" tabindex="0" aria-label="Graphe : défilement horizontal si nécessaire"><div id="graph-canvas"></div></div>
 <div class="graph-legend" id="graph-legend"></div>
+<dialog id="ai-modal" class="pai-modal" aria-label="Assistant IA PlugArr"><div id="wizard-ai-root"></div></dialog>
 <div id="graph-count" class="graph-count"></div><progress id="graph-bar" class="graph-progress" max="1" value="0" aria-label="Étapes de câblage traitées"></progress>
 <details><summary id="graph-details-title">Avancement par application</summary><ul id="graph-state-list" class="graph-state-list"></ul></details>
 </section>

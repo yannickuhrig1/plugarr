@@ -475,6 +475,12 @@
           info(T.majLancee);
         }
       }));
+    if (window.PlugArrAI && $('plugarr-ai-root')) {
+      window.PlugArrAI.mount($('plugarr-ai-root'), {
+        lang: document.documentElement.lang,
+        authHeaders: () => ({ Authorization: 'Bearer ' + jeton }),
+      });
+    }
     await rafraichir();
     rafraichisseur = setInterval(rafraichir, 4000);
   }

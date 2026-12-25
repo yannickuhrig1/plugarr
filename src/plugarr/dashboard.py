@@ -470,6 +470,17 @@ def render(cfg: StackConfig, *, failed: int = 0, live: bool = False, remote_repo
         version=__version__,
         icone=html.escape(plugarr_icon(), quote=True),
         live_script=_live_script() if live else "",
+        ai_head=(
+            '<link rel="stylesheet" href="/ai-panel.css">'
+            '<script src="/ai-panel.js" defer></script>'
+            if live
+            else ""
+        ),
+        ai_section=(
+            f'<div id="plugarr-ai-root" data-plugarr-ai="auto" data-lang="{i18n.langue()}"></div>'
+            if live
+            else ""
+        ),
         title=t("Administration") if live else t("Acces"),
         # Le bouton « copier » change de libelle une seconde apres le clic.
         copie=t("copie"),
@@ -685,6 +696,7 @@ _TEMPLATE = """<!doctype html>
     font-size: .85rem; line-height: 1.5; white-space: pre-wrap;
   }}
 </style>
+{ai_head}
 </head>
 <body>
 <div class="wrap">
@@ -709,6 +721,7 @@ _TEMPLATE = """<!doctype html>
     </tbody>
   </table>
   <p class="note">{note_liens}</p>
+  {ai_section}
 
   <footer>
     <p><strong>{prochaine_etape}</strong></p>

@@ -1,0 +1,499 @@
+/* Shared embedded AI assistant panel (vanilla JS, strict textContent DOM, CSP-safe). */
+(() => {
+  'use strict';
+
+  const STRINGS = {
+    fr: {
+      title: 'Assistant IA PlugArr',
+      settings: 'Réglages du fournisseur IA',
+      provider: 'Fournisseur',
+      model: 'Modèle (facultatif)',
+      baseUrl: 'URL serveur (facultatif)',
+      apiKey: 'Clé API',
+      apiKeyPlaceholder: 'Collez votre clé API (jamais affichée après enregistrement)',
+      saveConfig: 'Enregistrer',
+      clearKey: 'Effacer la clé',
+      testConn: 'Tester la connexion',
+      resetChat: 'Nouvelle conversation',
+      copyBundle: 'Copier le diagnostic caviardé',
+      copied: 'Diagnostic caviardé copié dans le presse-papiers.',
+      copyFailed: 'Copie impossible : sélectionnez le texte manuellement.',
+      send: 'Envoyer',
+      close: 'Fermer',
+      configured: 'Prêt',
+      notConfigured: 'Clé requise',
+      readOnlyBadge: 'Lecture seule',
+      readOnlyNotice: 'Mode veille / lecture seule : seuls les diagnostics et consultations sont actifs. Les actions de modification sont désactivées.',
+      mcpNote: 'Une clé API est distincte d’un abonnement web (Claude.ai, ChatGPT Plus). Si vous utilisez déjà Claude Desktop, ChatGPT Desktop ou Antigravity, vous pouvez connecter PlugArr gratuitement en MCP (`plugarr mcp`).',
+      localDetected: 'Serveur local gratuit détecté :',
+      useLocal: 'Utiliser',
+      storageLabel: 'Stockage sécurisé :',
+      placeholder: 'Décrivez votre panne ou demandez un contrôle de santé…',
+      quickDoctor: 'Diagnostiquer ma stack',
+      quickUpdates: 'Vérifier les mises à jour',
+      quickLinks: 'Réparer les liens morts',
+      quickCrash: 'Analyser le dernier plantage',
+      promptDoctor: 'Diagnostique ma stack avec get_status, run_doctor et check_connections. Résume les causes réelles et propose les actions sûres.',
+      promptUpdates: 'Vérifie les mises à jour avec check_updates et prépare un plan d’impact avec plan_update sans rien appliquer avant ma confirmation.',
+      promptLinks: 'Vérifie les liaisons *arr avec check_connections et propose la réparation ciblée des liens morts (repair_connection).',
+      promptCrash: 'Analyse le dernier plantage avec read_install_log, run_doctor et check_connections. Propose une réparation sûre (rewire_stack, repair_connection ou service_action).',
+      approvalTitle: 'Confirmation requise avant action',
+      confirm: 'Confirmer',
+      cancel: 'Annuler',
+      saved: 'Réglages enregistrés.',
+      cleared: 'Clé API effacée.',
+      testing: 'Test de connexion…',
+      testOk: 'Connexion réussie :',
+      thinking: 'Analyse en cours…',
+      emptyHint: 'Astuce : utilisez un raccourci ci-dessus ou copiez le diagnostic caviardé pour n’importe quel chat web.',
+      noKeyCopyHint: 'Aucune clé API nécessaire pour copier le diagnostic caviardé.',
+      errGeneric: 'Impossible de joindre l’assistant IA.',
+      diagWithAI: 'Diagnostiquer et réparer avec mon IA',
+      storagePrefix: 'Coffre : ',
+    },
+    en: {
+      title: 'PlugArr AI Assistant',
+      settings: 'AI provider settings',
+      provider: 'Provider',
+      model: 'Model (optional)',
+      baseUrl: 'Server URL (optional)',
+      apiKey: 'API key',
+      apiKeyPlaceholder: 'Paste your API key (never shown again after saving)',
+      saveConfig: 'Save',
+      clearKey: 'Clear key',
+      testConn: 'Test connection',
+      resetChat: 'New conversation',
+      copyBundle: 'Copy redacted diagnostic',
+      copied: 'Redacted diagnostic copied to clipboard.',
+      copyFailed: 'Copy failed: please copy manually.',
+      send: 'Send',
+      close: 'Close',
+      configured: 'Ready',
+      notConfigured: 'Key required',
+      readOnlyBadge: 'Read-only',
+      readOnlyNotice: 'Monitor / read-only mode: only diagnostics and status checks are active. Mutating actions are disabled.',
+      mcpNote: 'An API key is separate from a web subscription (Claude.ai, ChatGPT Plus). If you already use Claude Desktop, ChatGPT Desktop, or Antigravity, you can connect PlugArr for free via MCP (`plugarr mcp`).',
+      localDetected: 'Free local server detected:',
+      useLocal: 'Use',
+      storageLabel: 'Secure storage:',
+      placeholder: 'Describe the issue or ask for a health check…',
+      quickDoctor: 'Diagnose my stack',
+      quickUpdates: 'Check updates',
+      quickLinks: 'Repair broken links',
+      quickCrash: 'Analyze last crash',
+      promptDoctor: 'Diagnose my stack using get_status, run_doctor, and check_connections. Summarize root causes and propose safe next steps.',
+      promptUpdates: 'Check updates using check_updates and prepare an impact plan with plan_update without applying anything before my confirmation.',
+      promptLinks: 'Check *arr connections using check_connections and propose targeted repairs (repair_connection) for broken links.',
+      promptCrash: 'Analyze the last crash using read_install_log, run_doctor, and check_connections. Propose a safe recovery (rewire_stack, repair_connection, or service_action).',
+      approvalTitle: 'Confirmation required before action',
+      confirm: 'Confirm',
+      cancel: 'Cancel',
+      saved: 'Settings saved.',
+      cleared: 'API key cleared.',
+      testing: 'Testing connection…',
+      testOk: 'Connection succeeded:',
+      thinking: 'Analyzing…',
+      emptyHint: 'Tip: pick a quick action above or copy the redacted diagnostic for any web AI chat.',
+      noKeyCopyHint: 'No API key required to copy the redacted diagnostic.',
+      errGeneric: 'Could not reach the AI assistant.',
+      diagWithAI: 'Diagnose and repair with my AI',
+      storagePrefix: 'Vault: ',
+    },
+  };
+
+  function el(tag, attrs, ...children) {
+    const node = document.createElement(tag);
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v === undefined || v === null || v === false) continue;
+        if (k === 'text') node.textContent = String(v);
+        else if (k === 'class') node.className = v;
+        else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2), v);
+        else if (v === true) node.setAttribute(k, '');
+        else node.setAttribute(k, String(v));
+      }
+    }
+    for (const child of children) {
+      if (child !== undefined && child !== null && child !== false) {
+        node.append(typeof child === 'string' ? document.createTextNode(child) : child);
+      }
+    }
+    return node;
+  }
+
+  function langPack(explicit) {
+    const raw = (explicit || document.documentElement.lang || 'fr').slice(0, 2).toLowerCase();
+    return STRINGS[raw === 'en' ? 'en' : 'fr'];
+  }
+
+  async function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+    const ta = el('textarea', { class: 'pai-offscreen', value: text });
+    ta.value = text;
+    document.body.append(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+
+  function mount(container, options = {}) {
+    if (!container) return null;
+    const T = langPack(options.lang);
+    const getAuthHeaders = typeof options.authHeaders === 'function'
+      ? options.authHeaders
+      : () => ({});
+    let state = {
+      config: null,
+      conversationId: null,
+      pendingAction: null,
+      readOnly: Boolean(options.readOnly),
+      busy: false,
+    };
+
+    async function api(path, method = 'GET', payload = undefined) {
+      const headers = Object.assign({}, getAuthHeaders());
+      const init = { method, headers, credentials: 'same-origin' };
+      if (payload !== undefined) {
+        headers['Content-Type'] = 'application/json';
+        init.body = JSON.stringify(payload);
+      }
+      const resp = await fetch(path, init);
+      let data = {};
+      try { data = await resp.json(); } catch (_) { data = {}; }
+      if (!resp.ok) {
+        throw new Error(data.error || T.errGeneric);
+      }
+      return data;
+    }
+
+    const panel = el('section', { class: 'pai-panel', 'aria-label': T.title });
+    const statusBadge = el('span', { class: 'pai-badge', text: '…' });
+    const roBadge = el('span', { class: 'pai-badge pai-badge-warn', text: T.readOnlyBadge, hidden: true });
+    const headerButtons = el('div', { class: 'pai-row' });
+    const copyBtn = el('button', { type: 'button', class: 'pai-btn', text: T.copyBundle });
+    headerButtons.append(copyBtn);
+    if (typeof options.onClose === 'function') {
+      headerButtons.append(el('button', { type: 'button', class: 'pai-btn', text: T.close, onclick: options.onClose }));
+    }
+    const header = el('div', { class: 'pai-header' },
+      el('div', { class: 'pai-title-group' }, el('h3', { class: 'pai-title', text: T.title }), statusBadge, roBadge),
+      headerButtons,
+    );
+
+    const roNotice = el('p', { class: 'pai-note pai-note-ro', text: T.readOnlyNotice, hidden: true });
+    const localBanner = el('div', { class: 'pai-note pai-note-local', hidden: true });
+    const mcpNote = el('p', { class: 'pai-note', text: T.mcpNote });
+
+    const providerSelect = el('select', { 'aria-label': T.provider });
+    const modelInput = el('input', { type: 'text', 'aria-label': T.model, autocomplete: 'off', spellcheck: 'false' });
+    const baseUrlInput = el('input', { type: 'text', 'aria-label': T.baseUrl, autocomplete: 'off', spellcheck: 'false' });
+    const keyInput = el('input', {
+      type: 'password',
+      'aria-label': T.apiKey,
+      placeholder: T.apiKeyPlaceholder,
+      autocomplete: 'off',
+      spellcheck: 'false',
+    });
+    const storageInfo = el('span', { class: 'pai-status' });
+    const saveBtn = el('button', { type: 'button', class: 'pai-btn pai-btn-primary', text: T.saveConfig });
+    const clearBtn = el('button', { type: 'button', class: 'pai-btn', text: T.clearKey });
+    const testBtn = el('button', { type: 'button', class: 'pai-btn', text: T.testConn });
+
+    const settings = el('details', { class: 'pai-settings' },
+      el('summary', { text: T.settings }),
+      el('div', { class: 'pai-form-grid' },
+        el('label', { class: 'pai-field' }, el('span', { text: T.provider }), providerSelect),
+        el('label', { class: 'pai-field' }, el('span', { text: T.model }), modelInput),
+        el('label', { class: 'pai-field' }, el('span', { text: T.baseUrl }), baseUrlInput),
+        el('label', { class: 'pai-field' }, el('span', { text: T.apiKey }), keyInput),
+      ),
+      el('div', { class: 'pai-row' }, saveBtn, clearBtn, testBtn, storageInfo),
+    );
+
+    const shortcuts = el('div', { class: 'pai-shortcuts' });
+    const shortcutDefs = [
+      ['quickDoctor', 'promptDoctor', false],
+      ['quickUpdates', 'promptUpdates', false],
+      ['quickLinks', 'promptLinks', true],
+      ['quickCrash', 'promptCrash', false],
+    ];
+    const shortcutButtons = shortcutDefs.map(([labelKey, promptKey, mutatingHint]) => {
+      const btn = el('button', {
+        type: 'button',
+        class: 'pai-btn',
+        text: T[labelKey],
+        onclick: () => sendMessage(T[promptKey]),
+      });
+      btn.dataset.mutating = mutatingHint ? '1' : '0';
+      shortcuts.append(btn);
+      return btn;
+    });
+    const resetBtn = el('button', { type: 'button', class: 'pai-btn', text: T.resetChat });
+    shortcuts.append(resetBtn);
+
+    const chatLog = el('div', { class: 'pai-chat-log', role: 'log', 'aria-live': 'polite' },
+      el('div', { class: 'pai-msg pai-msg-assistant', text: T.emptyHint }),
+    );
+    const approvalBox = el('div', { class: 'pai-approval', hidden: true });
+    const chatInput = el('input', {
+      type: 'text',
+      class: 'pai-input',
+      placeholder: T.placeholder,
+      'aria-label': T.placeholder,
+    });
+    const sendBtn = el('button', { type: 'button', class: 'pai-btn pai-btn-primary', text: T.send });
+    const compose = el('div', { class: 'pai-compose' }, chatInput, sendBtn);
+    const statusLine = el('p', { class: 'pai-status', role: 'status', text: T.noKeyCopyHint });
+
+    panel.append(header, roNotice, localBanner, mcpNote, settings, shortcuts, chatLog, approvalBox, compose, statusLine);
+    container.replaceChildren(panel);
+
+    function setBusy(busy) {
+      state.busy = busy;
+      sendBtn.disabled = busy;
+      saveBtn.disabled = busy;
+      clearBtn.disabled = busy;
+      testBtn.disabled = busy;
+      for (const b of shortcutButtons) b.disabled = busy;
+    }
+
+    function appendMessage(kind, text, steps) {
+      const msg = el('div', { class: 'pai-msg pai-msg-' + kind, text: text || '' });
+      if (Array.isArray(steps) && steps.length) {
+        const stepRow = el('div', { class: 'pai-steps' });
+        for (const s of steps) {
+          const mark = s.cancelled ? '⊘' : s.ok === false ? '×' : '✓';
+          stepRow.append(el('span', { class: 'pai-step', text: `${mark} ${s.tool}` }));
+        }
+        msg.append(stepRow);
+      }
+      chatLog.append(msg);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    function renderApproval(pending) {
+      state.pendingAction = pending || null;
+      if (!pending || state.readOnly) {
+        approvalBox.hidden = true;
+        approvalBox.replaceChildren();
+        return;
+      }
+      const confirmBtn = el('button', {
+        type: 'button',
+        class: pending.destructive ? 'pai-btn pai-btn-danger' : 'pai-btn pai-btn-primary',
+        text: T.confirm,
+        onclick: () => sendApproval(pending.approval_id, true),
+      });
+      const cancelBtn = el('button', {
+        type: 'button',
+        class: 'pai-btn',
+        text: T.cancel,
+        onclick: () => sendApproval(pending.approval_id, false),
+      });
+      approvalBox.replaceChildren(
+        el('h4', { text: T.approvalTitle }),
+        el('div', { text: `${pending.tool} — ${pending.impact || ''}` }),
+        el('pre', { text: JSON.stringify(pending.arguments || {}, null, 2) }),
+        el('div', { class: 'pai-row' }, confirmBtn, cancelBtn),
+      );
+      approvalBox.hidden = false;
+    }
+
+    function applyConfig(cfg) {
+      state.config = cfg;
+      state.readOnly = Boolean(cfg.read_only);
+      roBadge.hidden = !state.readOnly;
+      roNotice.hidden = !state.readOnly;
+      statusBadge.textContent = cfg.configured ? T.configured : T.notConfigured;
+      statusBadge.className = 'pai-badge ' + (cfg.configured ? 'pai-badge-ok' : 'pai-badge-warn');
+      for (const b of shortcutButtons) {
+        if (b.dataset.mutating === '1') {
+          b.hidden = state.readOnly;
+        }
+      }
+      providerSelect.replaceChildren(
+        ...(cfg.providers || []).map((p) => el('option', { value: p.id, text: p.label })),
+      );
+      providerSelect.value = cfg.provider || 'deepseek';
+      modelInput.value = cfg.model || '';
+      baseUrlInput.value = cfg.base_url || '';
+      const storage = cfg.storage || {};
+      storageInfo.textContent = storage.label ? T.storagePrefix + storage.label : '';
+      if (!cfg.configured) settings.open = true;
+
+      const locals = cfg.local_servers || [];
+      if (locals.length) {
+        const first = locals[0];
+        localBanner.replaceChildren(
+          document.createTextNode(`${T.localDetected} ${first.label} `),
+          el('button', {
+            type: 'button',
+            class: 'pai-btn',
+            text: `${T.useLocal} ${first.label}`,
+            onclick: async () => {
+              providerSelect.value = first.id;
+              baseUrlInput.value = first.base_url;
+              if (first.models && first.models[0]) modelInput.value = first.models[0];
+              await saveConfig();
+            },
+          }),
+        );
+        localBanner.hidden = false;
+      } else {
+        localBanner.hidden = true;
+      }
+    }
+
+    async function loadConfig() {
+      try {
+        const cfg = await api('/api/ai/config');
+        applyConfig(cfg);
+      } catch (err) {
+        statusLine.textContent = err.message || T.errGeneric;
+      }
+    }
+
+    async function saveConfig(clearKey = false) {
+      setBusy(true);
+      try {
+        const body = {
+          provider: providerSelect.value,
+          model: modelInput.value.trim(),
+          base_url: baseUrlInput.value.trim(),
+        };
+        if (clearKey) {
+          body.clear_key = true;
+        } else if (keyInput.value.trim()) {
+          body.api_key = keyInput.value.trim();
+        }
+        const cfg = await api('/api/ai/config', 'POST', body);
+        keyInput.value = '';
+        applyConfig(cfg);
+        statusLine.textContent = clearKey ? T.cleared : T.saved;
+      } catch (err) {
+        statusLine.textContent = err.message || T.errGeneric;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function testConnection() {
+      setBusy(true);
+      statusLine.textContent = T.testing;
+      try {
+        const res = await api('/api/ai/test', 'POST', {});
+        statusLine.textContent = `${T.testOk} ${res.provider} (${res.model})`;
+      } catch (err) {
+        statusLine.textContent = err.message || T.errGeneric;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function sendMessage(rawText) {
+      const text = String(rawText || chatInput.value || '').trim();
+      if (!text || state.busy) return;
+      chatInput.value = '';
+      appendMessage('user', text);
+      renderApproval(null);
+      setBusy(true);
+      statusLine.textContent = T.thinking;
+      try {
+        const res = await api('/api/ai/chat', 'POST', {
+          message: text,
+          conversation_id: state.conversationId,
+        });
+        state.conversationId = res.conversation_id || state.conversationId;
+        appendMessage('assistant', res.assistant || '', res.steps || []);
+        renderApproval(res.pending_action);
+        statusLine.textContent = '';
+      } catch (err) {
+        appendMessage('error', err.message || T.errGeneric);
+        statusLine.textContent = err.message || T.errGeneric;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function sendApproval(approvalId, approved) {
+      if (state.busy) return;
+      setBusy(true);
+      statusLine.textContent = T.thinking;
+      try {
+        const res = await api('/api/ai/approve', 'POST', {
+          approval_id: approvalId,
+          approved: Boolean(approved),
+        });
+        appendMessage('assistant', res.assistant || '', res.steps || []);
+        renderApproval(res.pending_action);
+        statusLine.textContent = '';
+      } catch (err) {
+        appendMessage('error', err.message || T.errGeneric);
+        statusLine.textContent = err.message || T.errGeneric;
+        renderApproval(null);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function copyDiagnosticBundle() {
+      try {
+        const data = await api('/api/ai/diagnostic-bundle');
+        const ok = await copyText(data.markdown || '');
+        statusLine.textContent = ok ? T.copied : T.copyFailed;
+      } catch (err) {
+        statusLine.textContent = err.message || T.errGeneric;
+      }
+    }
+
+    saveBtn.addEventListener('click', () => saveConfig(false));
+    clearBtn.addEventListener('click', () => saveConfig(true));
+    testBtn.addEventListener('click', testConnection);
+    sendBtn.addEventListener('click', () => sendMessage());
+    chatInput.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); sendMessage(); }
+    });
+    copyBtn.addEventListener('click', copyDiagnosticBundle);
+    resetBtn.addEventListener('click', async () => {
+      try {
+        await api('/api/ai/reset', 'POST', { conversation_id: state.conversationId });
+      } catch (_) { /* ignore */ }
+      state.conversationId = null;
+      renderApproval(null);
+      chatLog.replaceChildren(el('div', { class: 'pai-msg pai-msg-assistant', text: T.emptyHint }));
+      statusLine.textContent = '';
+    });
+
+    loadConfig();
+    return {
+      refresh: loadConfig,
+      copyDiagnosticBundle,
+      sendPrompt(promptText) {
+        if (state.config && state.config.configured) {
+          sendMessage(promptText);
+        } else {
+          chatInput.value = promptText;
+          settings.open = true;
+          chatInput.focus();
+        }
+      },
+      strings: T,
+    };
+  }
+
+  window.PlugArrAI = { mount, copyText, langPack };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    for (const node of document.querySelectorAll('[data-plugarr-ai="auto"]')) {
+      mount(node, {
+        lang: node.getAttribute('data-lang') || undefined,
+        readOnly: node.getAttribute('data-read-only') === 'true',
+      });
+    }
+  });
+})();

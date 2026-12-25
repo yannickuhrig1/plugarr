@@ -48,7 +48,7 @@ input,button{font:inherit;padding:10px;min-height:44px;border:1px solid var(--li
 </style>"""
 
 _PAGE = """<!doctype html><html lang="fr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Veille PlugArr</title>{style}</head>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Veille PlugArr</title>{style}<link rel="stylesheet" href="/ai-panel.css"><script src="/ai-panel.js" defer></script></head>
 <body><main><h1>Veille PlugArr</h1><p class="note">Lecture seule : cette page ne peut rien arrêter ni modifier. Rafraîchie toutes les 5 secondes tant qu'elle est affichée.</p>
 <h2>Services</h2><div id="services" class="grille"></div>
 <h2>Débits</h2><div id="debits" class="grille"></div>
@@ -56,6 +56,7 @@ _PAGE = """<!doctype html><html lang="fr"><head><meta charset="utf-8">
 <h2>Disques</h2><div id="disques"></div>
 <div id="conteneurs-bloc" hidden><h2>Conteneurs</h2><table id="conteneurs"><thead><tr><th>Conteneur</th><th>État</th><th>Processeur</th><th>Mémoire</th><th>Redémarrages</th></tr></thead><tbody></tbody></table></div>
 <p id="etat" class="note" role="status"></p>
+<div id="plugarr-ai-root" data-plugarr-ai="auto" data-read-only="true"></div>
 <form method="post" action="/logout"><button type="submit">Se déconnecter</button></form></main>
 <script>
 (()=>{{const $=id=>document.getElementById(id);
@@ -179,6 +180,13 @@ class _Gestionnaire(BaseHTTPRequestHandler):
                 return
             donnees = veille.payload(self.cfg, interne=self.interne, avec_etats=True)
             self._envoyer(HTTPStatus.OK, json.dumps(donnees).encode(), "application/json")
+        elif url.path in ("/ai-panel.css", "/ai-panel.js"):
+            if not self._autorise():
+                self._envoyer(HTTPStatus.UNAUTHORIZED, b"", "text/plain")
+                return
+            asset_path = Path(__file__).resolve().parent / "web" / url.path.lstrip("/")
+            mime = "text/css; charset=utf-8" if url.path.endswith(".css") else "text/javascript; charset=utf-8"
+            self._envoyer(HTTPStatus.OK, asset_path.read_bytes(), mime)
         elif url.path in ai_http.GET_ROUTES:
             if not self._autorise():
                 self._envoyer(HTTPStatus.UNAUTHORIZED, b'{"error":"session"}', "application/json")

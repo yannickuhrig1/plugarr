@@ -59,6 +59,9 @@ import yaml
 from . import (
     __version__,
     admin,
+    ai_client,
+    ai_http,
+    ai_tools,
     catalog,
     chemins,
     coffre,
@@ -490,6 +493,7 @@ class Gestionnaire:
         self.consoles: dict[str, tuple[ThreadingHTTPServer, str]] = {}
         self.connexions: dict[str, Connexion] = {}
         self.etats: dict[str, dict] = {}
+        self.ai_service = ai_client.AssistantService()
         self.maj: dict = {"etat": "inconnu"}
         self.activite = time.monotonic()
         self.arret = threading.Event()
@@ -1291,12 +1295,12 @@ class _Gestion(BaseHTTPRequestHandler):
             return False
         return True
 
-    def _corps(self) -> dict:
+    def _corps(self, *, limite: int = CORPS_MAX) -> dict:
         try:
             longueur = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             longueur = 0
-        if longueur > CORPS_MAX:
+        if longueur > limite:
             admin.vider_corps_requete(self)
             raise ActionRefusee(t("Requete trop volumineuse."))
         if longueur <= 0:
@@ -1333,6 +1337,10 @@ class _Gestion(BaseHTTPRequestHandler):
             return
         if route == "/api/ping":
             self._repondre({"version": __version__})
+        elif route in ai_http.GET_ROUTES:
+            ctx = ai_tools.ToolContext(read_only=False)
+            statut, corps = ai_http.handle_get(route, ctx)
+            self._repondre(corps, statut=int(statut))
         elif route == "/api/etat":
             self._repondre(self.gestion.vue())
         elif route.startswith("/api/taches/"):
@@ -1353,7 +1361,13 @@ class _Gestion(BaseHTTPRequestHandler):
             return
         gestion = self.gestion
         try:
-            corps = self._corps()
+            limite = ai_http.body_limit(route) if route in ai_http.POST_ROUTES else CORPS_MAX
+            corps = self._corps(limite=limite)
+            if route in ai_http.POST_ROUTES:
+                ctx = ai_tools.ToolContext(read_only=False)
+                statut, reponse = ai_http.handle_post(route, corps, gestion.ai_service, ctx)
+                self._repondre(reponse, statut=int(statut))
+                return
             if route == "/api/nouvelle":
                 gestion.nouvelle()
                 self._repondre({"ok": True})

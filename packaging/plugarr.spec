@@ -92,6 +92,9 @@ a = Analysis(
         "plugarr.chemins",
         "plugarr.ai_tools",
         "plugarr.mcp_server",
+        "plugarr.ai_vault",
+        "plugarr.ai_client",
+        "plugarr.ai_http",
     ],
     hookspath=[],
     runtime_hooks=([] if os.environ.get("PLUGARR_RELEASE_BUILD") == "1"

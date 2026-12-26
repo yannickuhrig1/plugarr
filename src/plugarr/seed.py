@@ -216,7 +216,13 @@ def seed_arr(
 # ------------------------------------------------------------------- Transmission
 
 
-def render_transmission_settings(*, rpc_username: str, rpc_password: str) -> dict:
+def render_transmission_settings(
+    *,
+    rpc_username: str,
+    rpc_password: str,
+    download_dir: str | None = None,
+    incomplete_dir: str | None = None,
+) -> dict:
     """settings.json de Transmission.
 
     Points importants :
@@ -238,8 +244,8 @@ def render_transmission_settings(*, rpc_username: str, rpc_password: str) -> dic
         "rpc-password": rpc_password,
         "rpc-whitelist-enabled": False,
         "rpc-host-whitelist-enabled": False,
-        "download-dir": CONTAINER_PATHS["torrents_root"],
-        "incomplete-dir": CONTAINER_PATHS["torrents_incomplete"],
+        "download-dir": download_dir or CONTAINER_PATHS["torrents_root"],
+        "incomplete-dir": incomplete_dir or CONTAINER_PATHS["torrents_incomplete"],
         "incomplete-dir-enabled": True,
         "rename-partial-files": True,
         "start-added-torrents": True,
@@ -286,7 +292,13 @@ def _reglages_interface(interface: str) -> dict[str, str]:
 
 
 def render_qbittorrent_conf(
-    *, username: str, password: str, port: int = 8080, interface: str = ""
+    *,
+    username: str,
+    password: str,
+    port: int = 8080,
+    interface: str = "",
+    save_path: str | None = None,
+    temp_path: str | None = None,
 ) -> str:
     """qBittorrent.conf minimal.
 
@@ -314,8 +326,8 @@ def render_qbittorrent_conf(
         # brute reste utile, elle ne doit simplement pas viser nos conteneurs.
         "WebUI\\MaxAuthenticationFailCount=100",
         "WebUI\\BanDuration=60",
-        f"Downloads\\SavePath={CONTAINER_PATHS['torrents_root']}/",
-        f"Downloads\\TempPath={CONTAINER_PATHS['torrents_incomplete']}/",
+        f"Downloads\\SavePath={(save_path or CONTAINER_PATHS['torrents_root']).rstrip('/')}/",
+        f"Downloads\\TempPath={(temp_path or CONTAINER_PATHS['torrents_incomplete']).rstrip('/')}/",
         "Downloads\\TempPathEnabled=true",
         *(f"{cle}={valeur}" for cle, valeur in _reglages_interface(interface).items()),
         "",
@@ -330,6 +342,8 @@ def seed_qbittorrent(
     password: str,
     port: int = 8080,
     interface: str = "",
+    save_path: str | None = None,
+    temp_path: str | None = None,
 ) -> tuple[bool, str]:
     """Ecrit qBittorrent.conf s'il n'existe pas.
 
@@ -351,7 +365,12 @@ def seed_qbittorrent(
         )
     target.write_text(
         render_qbittorrent_conf(
-            username=username, password=password, port=port, interface=interface
+            username=username,
+            password=password,
+            port=port,
+            interface=interface,
+            save_path=save_path,
+            temp_path=temp_path,
         ),
         encoding="utf-8",
     )
@@ -359,7 +378,12 @@ def seed_qbittorrent(
 
 
 def seed_transmission(
-    config_dir: Path, *, rpc_username: str, rpc_password: str
+    config_dir: Path,
+    *,
+    rpc_username: str,
+    rpc_password: str,
+    download_dir: str | None = None,
+    incomplete_dir: str | None = None,
 ) -> tuple[bool, str]:
     """Ecrit settings.json s'il n'existe pas. Renvoie (a_ete_ecrit, message)."""
     config_dir.mkdir(parents=True, exist_ok=True)
@@ -373,7 +397,10 @@ def seed_transmission(
     target.write_text(
         json.dumps(
             render_transmission_settings(
-                rpc_username=rpc_username, rpc_password=rpc_password
+                rpc_username=rpc_username,
+                rpc_password=rpc_password,
+                download_dir=download_dir,
+                incomplete_dir=incomplete_dir,
             ),
             indent=4,
         )

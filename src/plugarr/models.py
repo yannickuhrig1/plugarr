@@ -11,7 +11,7 @@ import re
 from enum import Enum
 from pathlib import PurePosixPath
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from .i18n import t
 from .remote_models import RemoteAccessConfig
@@ -344,6 +344,124 @@ USERNAME_PATTERN = re.compile(r"[A-Za-z0-9._-]{1,32}")
 #: disparait au premier redemarrage sans Internet, cache ou non (ROADMAP).
 INTERFACES_QBITTORRENT = ("", "vuetorrent")
 
+#: Canonical library IDs matching `layout.BIBLIOTHEQUES`.
+KNOWN_LIBRARY_IDS = (
+    "movies",
+    "tv",
+    "anime",
+    "music",
+    "shows",
+    "books",
+    "audiobooks",
+    "apps",
+    "games",
+)
+
+STORAGE_SEGMENT_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+CATEGORY_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}")
+
+
+class LibraryCustom(BaseModel):
+    """Per-library subfolder and download client category overrides."""
+
+    subdir: str = ""
+    category: str = ""
+    manual_category: str = ""
+
+    @field_validator("subdir")
+    @classmethod
+    def _valid_subdir(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            return ""
+        if ".." in v or not STORAGE_SEGMENT_PATTERN.fullmatch(v):
+            raise ValueError(
+                t(
+                    "sous-dossier invalide : {valeur} (lettres, chiffres, point, tiret ou souligne, sans '/' ni '..').",
+                    valeur=repr(v),
+                )
+            )
+        return v
+
+    @field_validator("category", "manual_category")
+    @classmethod
+    def _valid_category(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            return ""
+        if ".." in v or not CATEGORY_PATTERN.fullmatch(v):
+            raise ValueError(
+                t(
+                    "categorie invalide : {valeur} (lettres, chiffres, espace, point, tiret ou souligne, sans '/' ni '..').",
+                    valeur=repr(v),
+                )
+            )
+        return v
+
+
+class StorageConfig(BaseModel):
+    """Customizable subfolder layout and categories under the single `/data` mount."""
+
+    torrents_dir: str = "torrents"
+    usenet_dir: str = "usenet"
+    media_dir: str = "media"
+    libraries: dict[str, LibraryCustom] = Field(default_factory=dict)
+
+    @field_validator("torrents_dir", "usenet_dir", "media_dir")
+    @classmethod
+    def _valid_root_dir(cls, v: str) -> str:
+        v = v.strip()
+        if not v or ".." in v or not STORAGE_SEGMENT_PATTERN.fullmatch(v):
+            raise ValueError(
+                t(
+                    "dossier racine invalide : {valeur} (sans '/' ni '..').",
+                    valeur=repr(v),
+                )
+            )
+        return v
+
+    @model_validator(mode="after")
+    def _no_collisions(self) -> StorageConfig:
+        roots = [self.torrents_dir.casefold(), self.usenet_dir.casefold(), self.media_dir.casefold()]
+        if len(set(roots)) != 3:
+            raise ValueError(
+                t("torrents_dir, usenet_dir et media_dir doivent etre distincts.")
+            )
+        unknown = [k for k in self.libraries if k not in KNOWN_LIBRARY_IDS]
+        if unknown:
+            raise ValueError(
+                t("bibliotheque inconnue : {noms}", noms=", ".join(sorted(unknown)))
+            )
+        seen_subdirs: dict[str, str] = {}
+        seen_cats: dict[str, str] = {}
+        for lib_id in KNOWN_LIBRARY_IDS:
+            override = self.libraries.get(lib_id)
+            subdir = (override.subdir if override else "") or lib_id
+            cat = (override.category if override else "") or subdir
+            sk = subdir.casefold()
+            if sk in seen_subdirs:
+                raise ValueError(
+                    t(
+                        "collision de sous-dossier {nom} entre {a} et {b}.",
+                        nom=repr(subdir),
+                        a=seen_subdirs[sk],
+                        b=lib_id,
+                    )
+                )
+            seen_subdirs[sk] = lib_id
+            ck = cat.casefold()
+            if ck in seen_cats:
+                raise ValueError(
+                    t(
+                        "collision de categorie {nom} entre {a} et {b}.",
+                        nom=repr(cat),
+                        a=seen_cats[ck],
+                        b=lib_id,
+                    )
+                )
+            seen_cats[ck] = lib_id
+        return self
+
 
 class StackConfig(BaseModel):
     """Etat canonique versionnable (stack.yml)."""
@@ -428,6 +546,8 @@ class StackConfig(BaseModel):
     mcp_enabled: bool = False
     #: Empreinte SHA-256 du jeton Bearer dedie a /mcp (jamais admin_password).
     mcp_token_hash: str = ""
+    #: Personnalisation des sous-dossiers et categories sous `/data`.
+    storage: StorageConfig = Field(default_factory=StorageConfig)
     #: Repertoire des artefacts, necessaire pour lancer une commande ponctuelle.
     #: Renseigne a l'execution, pas persiste : il depend d'ou l'on se trouve.
     project_dir: object | None = Field(default=None, exclude=True)

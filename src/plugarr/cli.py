@@ -93,6 +93,12 @@ _LANGUE_EXPLICITE = False
 
 app.add_typer(indexers_cli.app, name="indexers")
 
+storage_app = typer.Typer(
+    help=t("Consulter ou modifier DATA_ROOT, les sous-dossiers et les categories."),
+    no_args_is_help=True,
+)
+app.add_typer(storage_app, name="storage")
+
 
 def _show_version(value: bool) -> None:
     if value:
@@ -1884,6 +1890,90 @@ def mcp_uninstall(
     for res in results:
         etat = t("retire") if res["changed"] else t("non configure")
         console.print(f"  {res['label']} ({etat})")
+
+
+@storage_app.command("show", help=t("Affiche DATA_ROOT, les sous-dossiers et les categories."))
+def storage_show(
+    project_dir: Path = typer.Option(Path("."), "--project-dir", help=t("Repertoire de la stack.")),
+) -> None:
+    from rich.table import Table
+
+    from . import storage_manager
+
+    cfg = _load_config(project_dir)
+    snap = storage_manager.snapshot(cfg)
+    console.print(f"DATA_ROOT : [cyan]{snap['data_root']}[/cyan]")
+    st = snap["storage"]
+    console.print(
+        f"torrents={st['torrents_dir']} · usenet={st['usenet_dir']} · media={st['media_dir']}"
+    )
+    table = Table(title=t("Bibliotheques"))
+    table.add_column("ID")
+    table.add_column(t("Sous-dossier"))
+    table.add_column(t("Categorie"))
+    table.add_column(t("Chemin /data"))
+    for lib in snap["libraries"]:
+        table.add_row(lib["id"], lib["subdir"], lib["category"], lib["torrents"])
+    console.print(table)
+
+
+@storage_app.command("set", help=t("Modifie DATA_ROOT, les sous-dossiers ou les categories."))
+def storage_set(
+    project_dir: Path = typer.Option(Path("."), "--project-dir", help=t("Repertoire de la stack.")),
+    data_root: str | None = typer.Option(None, "--data-root", help=t("Nouveau chemin DATA_ROOT.")),
+    torrents_dir: str | None = typer.Option(None, "--torrents-dir", help=t("Nom du dossier torrents.")),
+    usenet_dir: str | None = typer.Option(None, "--usenet-dir", help=t("Nom du dossier usenet.")),
+    media_dir: str | None = typer.Option(None, "--media-dir", help=t("Nom du dossier media.")),
+    library: list[str] = typer.Option(
+        [],
+        "--library",
+        help=t("Format ID:SUBDIR[:CAT[:MANUAL]]. Repetable."),
+    ),
+    no_rewire: bool = typer.Option(False, "--no-rewire", help=t("Ne pas recabler les services.")),
+    no_recreate: bool = typer.Option(
+        False, "--no-recreate", help=t("Ne pas recreer les conteneurs.")
+    ),
+) -> None:
+    from . import storage_manager
+    from .models import LibraryCustom, StorageConfig
+
+    cfg = _load_config(project_dir)
+    libs = dict(cfg.storage.libraries)
+    for spec in library:
+        parts = spec.split(":")
+        if len(parts) < 2 or len(parts) > 4:
+            console.print(f"[red]Format --library invalide : {spec}[/red]")
+            raise typer.Exit(1)
+        lib_id = parts[0].strip()
+        subdir = parts[1].strip()
+        cat = parts[2].strip() if len(parts) >= 3 else ""
+        manual = parts[3].strip() if len(parts) == 4 else ""
+        libs[lib_id] = LibraryCustom(subdir=subdir, category=cat, manual_category=manual)
+    try:
+        new_storage = StorageConfig(
+            torrents_dir=torrents_dir if torrents_dir is not None else cfg.storage.torrents_dir,
+            usenet_dir=usenet_dir if usenet_dir is not None else cfg.storage.usenet_dir,
+            media_dir=media_dir if media_dir is not None else cfg.storage.media_dir,
+            libraries=libs,
+        )
+        res = storage_manager.apply_changes(
+            cfg,
+            project_dir,
+            Compose(project_dir, cfg.project_name),
+            data_root=data_root,
+            storage=new_storage,
+            rewire=not no_rewire,
+            recreate_containers=not no_recreate,
+        )
+    except (ValueError, OSError) as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(1) from exc
+    console.print(
+        f"[green]✓[/green] DATA_ROOT={res['data_root']} · "
+        f"{len(res['created_dirs'])} dossier(s) cree(s)"
+    )
+    for w in res["warnings"]:
+        console.print(f"  [yellow]![/yellow] {w}")
 
 
 @app.command("templates", help=t("Liste les profils de qualite TRaSH proposables a Recyclarr."))

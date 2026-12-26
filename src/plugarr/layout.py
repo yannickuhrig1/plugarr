@@ -111,6 +111,101 @@ CONTAINER_PATHS = {
 
 
 @dataclass(frozen=True)
+class ResolvedLibrary:
+    """A library resolved with optional `StackConfig.storage` overrides."""
+
+    id: str
+    nom: str
+    arr: str | None
+    media: bool
+    subdir: str
+    category: str
+    manual_category: str
+    torrents: str
+    usenet: str
+    mediatheque: str
+
+
+def resolve_libraries(
+    cfg=None,
+    *,
+    ui_lang: str | None = None,
+) -> tuple[ResolvedLibrary, ...]:
+    """Resolve all libraries against `cfg.storage` while keeping everything under `/data`."""
+    from .i18n import langue
+    from .models import StorageConfig
+
+    storage = getattr(cfg, "storage", None) or StorageConfig()
+    lang = ui_lang or (getattr(cfg, "ui_language", None) if cfg is not None else None) or langue()
+    resolved: list[ResolvedLibrary] = []
+    for b in BIBLIOTHEQUES:
+        override = storage.libraries.get(b.id)
+        subdir = (override.subdir if override else "") or b.id
+        category = (override.category if override else "") or subdir
+        if b.media:
+            default_manual = (
+                f"{b.nom.lower().replace(' ', '-')}-manuel"
+                if lang == "fr"
+                else f"{b.id}-manual"
+            )
+            manual_category = (override.manual_category if override else "") or default_manual
+        else:
+            manual_category = ""
+        resolved.append(
+            ResolvedLibrary(
+                id=b.id,
+                nom=b.nom,
+                arr=b.arr,
+                media=b.media,
+                subdir=subdir,
+                category=category,
+                manual_category=manual_category,
+                torrents=f"/data/{storage.torrents_dir}/{subdir}",
+                usenet=f"/data/{storage.usenet_dir}/{subdir}",
+                mediatheque=f"/data/{storage.media_dir}/{subdir}",
+            )
+        )
+    return tuple(resolved)
+
+
+def data_subdirs_for(cfg=None) -> tuple[str, ...]:
+    """Subdirectories to create under `DATA_ROOT` for `cfg.storage`."""
+    from .models import StorageConfig
+
+    storage = getattr(cfg, "storage", None) or StorageConfig()
+    libs = resolve_libraries(cfg)
+    return (
+        storage.torrents_dir,
+        f"{storage.torrents_dir}/.incomplete",
+        f"{storage.torrents_dir}/cross-seed",
+        *(f"{storage.torrents_dir}/{lib.subdir}" for lib in libs),
+        storage.usenet_dir,
+        f"{storage.usenet_dir}/.incomplete",
+        *(f"{storage.usenet_dir}/{lib.subdir}" for lib in libs),
+        storage.media_dir,
+        *(f"{storage.media_dir}/{lib.subdir}" for lib in libs if lib.media),
+    )
+
+
+def container_paths_for(cfg=None) -> dict[str, str]:
+    """Container-visible `/data/...` paths resolved against `cfg.storage`."""
+    from .models import StorageConfig
+
+    storage = getattr(cfg, "storage", None) or StorageConfig()
+    libs = resolve_libraries(cfg)
+    return {
+        "torrents_root": f"/data/{storage.torrents_dir}",
+        "torrents_incomplete": f"/data/{storage.torrents_dir}/.incomplete",
+        "torrents_cross_seed": f"/data/{storage.torrents_dir}/cross-seed",
+        **{f"torrents_{lib.id}": lib.torrents for lib in libs},
+        "usenet_root": f"/data/{storage.usenet_dir}",
+        "usenet_incomplete": f"/data/{storage.usenet_dir}/.incomplete",
+        **{f"usenet_{lib.id}": lib.usenet for lib in libs},
+        **{f"media_{lib.id}": lib.mediatheque for lib in libs if lib.media},
+    }
+
+
+@dataclass(frozen=True)
 class ProfileDefaults:
     config_root: str
     data_root: str
@@ -388,6 +483,7 @@ def create_tree(
     service_ids: list[str],
     *,
     owner: tuple[int, int] | None = None,
+    subdirs: tuple[str, ...] | None = None,
 ) -> list[Path]:
     """Cree l'arborescence. Idempotent.
 
@@ -417,7 +513,7 @@ def create_tree(
     data_root.mkdir(parents=True, exist_ok=True)
     if owner is not None:
         _reparer_dossier_donnees(data_root, owner)
-    for sub in DATA_SUBDIRS:
+    for sub in subdirs if subdirs is not None else DATA_SUBDIRS:
         p = data_root / sub
         if not p.exists():
             p.mkdir(parents=True, exist_ok=True)

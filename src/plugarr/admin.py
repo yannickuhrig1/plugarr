@@ -53,6 +53,7 @@ from . import (
     journal,
     mcp_http,
     orchestrator,
+    storage_manager,
     update_operation,
     updates,
     vpncheck,
@@ -838,6 +839,8 @@ class _Handler(BaseHTTPRequestHandler):
                     "read_only": False,
                 }
             )
+        elif route == "/api/storage":
+            self._json(storage_manager.snapshot(self.cfg))
         elif route == "/api/indexers":
             self._json(self.indexer_session.overview(self.cfg))
         elif route in ai_http.GET_ROUTES:
@@ -1021,7 +1024,7 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _post_authorised(self):
         route = urlparse(self.path).path
-        if route not in ({"/api/action", "/api/update", "/api/rotate", "/api/add", "/api/backup", "/api/mcp/config"} | admin_extensions.POST_ROUTES):
+        if route not in ({"/api/action", "/api/update", "/api/rotate", "/api/add", "/api/backup", "/api/mcp/config", "/api/storage"} | admin_extensions.POST_ROUTES):
             self._json({"error": "route inconnue"}, HTTPStatus.NOT_FOUND)
             vider_corps_requete(self)
             return
@@ -1042,6 +1045,23 @@ class _Handler(BaseHTTPRequestHandler):
             admin_extensions.post(self, route, payload)
             return
         service = str(payload.get("service", ""))
+        if route == "/api/storage":
+            try:
+                result = storage_manager.apply_changes(
+                    self.cfg,
+                    self.project_dir,
+                    self.compose,
+                    data_root=payload.get("data_root"),
+                    storage=payload.get("storage"),
+                    rewire=bool(payload.get("rewire", True)),
+                    recreate_containers=bool(payload.get("recreate_containers", True)),
+                )
+            except (ValueError, TypeError) as exc:
+                self._json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+            self.maintenance.event("repertoires et categories", result["ok"])
+            self._json(result)
+            return
         if route == "/api/mcp/config":
             response = {}
             changed = False

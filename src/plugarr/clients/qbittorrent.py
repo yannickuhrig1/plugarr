@@ -114,14 +114,38 @@ class QBittorrentClient:
                 t("les identifiants sont probablement refuses"),
             ) from exc
 
-    def ensure_category(self, name: str, save_path: str) -> bool:
-        """Cree la categorie si absente. Renvoie True si creee.
+    def edit_category(self, name: str, save_path: str) -> None:
+        """Met a jour le chemin de sauvegarde d'une categorie existante."""
+        resp = self._call(
+            "POST",
+            "/api/v2/torrents/editCategory",
+            data={"category": name, "savePath": save_path},
+        )
+        if resp.status_code >= 400:
+            raise WiringError(
+                t(
+                    "{service} : mise a jour de la categorie {categorie} refusee",
+                    service=self.name,
+                    categorie=repr(name),
+                ),
+                f"HTTP {resp.status_code} - {resp.text[:200]}",
+                t("la session est-elle bien authentifiee ?"),
+            )
+
+    def ensure_category(
+        self, name: str, save_path: str, *, update_path: bool = False
+    ) -> bool:
+        """Cree la categorie si absente (ou met a jour son chemin si demande).
 
         La categorie porte son chemin de sauvegarde : c'est ainsi que les
         telechargements de Sonarr atterrissent dans /data/torrents/tv sans que les
         *arr aient besoin de poser un repertoire explicite.
         """
-        if name in self.categories():
+        existing = self.categories().get(name)
+        if existing is not None:
+            if update_path and isinstance(existing, dict) and existing.get("savePath") != save_path:
+                self.edit_category(name, save_path)
+                return True
             return False
         resp = self._call(
             "POST",

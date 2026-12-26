@@ -30,7 +30,7 @@ from pathlib import Path
 
 from . import __version__, catalog, i18n
 from .i18n import t
-from .layout import CONTAINER_PATHS
+from .layout import container_paths_for, resolve_libraries
 from .models import Category, StackConfig
 
 FILENAME = "acces-plugarr.html"
@@ -333,19 +333,24 @@ def _has_torrent_client(cfg: StackConfig) -> bool:
 
 
 def _paths(cfg: StackConfig) -> str:
+    paths = container_paths_for(cfg)
+    libs = {lib.id: lib for lib in resolve_libraries(cfg)}
+    movies_sub = f"{cfg.storage.media_dir}/{libs['movies'].subdir}"
+    tv_sub = f"{cfg.storage.media_dir}/{libs['tv'].subdir}"
+    music_sub = f"{cfg.storage.media_dir}/{libs['music'].subdir}"
     entries = [
-        (t("Films"), f"{cfg.data_root}/media/movies", CONTAINER_PATHS["media_movies"]),
-        (t("Series"), f"{cfg.data_root}/media/tv", CONTAINER_PATHS["media_tv"]),
+        (t("Films"), f"{cfg.data_root}/{movies_sub}", paths["media_movies"]),
+        (t("Series"), f"{cfg.data_root}/{tv_sub}", paths["media_tv"]),
         (
             t("Telechargements"),
-            f"{cfg.data_root}/torrents",
-            CONTAINER_PATHS["torrents_root"],
+            f"{cfg.data_root}/{cfg.storage.torrents_dir}",
+            paths["torrents_root"],
         ),
         (t("Configurations"), cfg.config_root, "—"),
     ]
     if cfg.enabled("lidarr"):
         entries.insert(
-            2, (t("Musique"), f"{cfg.data_root}/media/music", "/data/media/music")
+            2, (t("Musique"), f"{cfg.data_root}/{music_sub}", paths["media_music"])
         )
 
     rows = ""

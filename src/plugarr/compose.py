@@ -472,6 +472,11 @@ def render_port_sync(cfg: StackConfig) -> str:
     return "\n".join(lignes)
 
 
+def _lib_subdir(cfg: StackConfig, lib_id: str) -> str:
+    override = cfg.storage.libraries.get(lib_id)
+    return (override.subdir if override else "") or lib_id
+
+
 def _service_block(cfg: StackConfig, service_id: str) -> dict:
     spec = catalog.get(service_id)
     inst = cfg.services[service_id]
@@ -604,8 +609,8 @@ def _service_block(cfg: StackConfig, service_id: str) -> dict:
             # Les deux bibliotheques qu'il pilote, montees a l'endroit ou le
             # cablage ira les declarer. En LECTURE SEULE : Audiobookshelf lit,
             # il n'organise pas.
-            "${DATA_ROOT}/media/books:/books:ro",
-            "${DATA_ROOT}/media/audiobooks:/audiobooks:ro",
+            f"${{DATA_ROOT}}/{cfg.storage.media_dir}/{_lib_subdir(cfg, 'books')}:/books:ro",
+            f"${{DATA_ROOT}}/{cfg.storage.media_dir}/{_lib_subdir(cfg, 'audiobooks')}:/audiobooks:ro",
         ]
     elif service_id == "shelfarr-libation":
         # Compagnon officiel Shelfarr pour la sauvegarde Audible. Il ne publie
@@ -657,8 +662,8 @@ def _service_block(cfg: StackConfig, service_id: str) -> dict:
             # Alias du compose amont : les installations ou reglages importes
             # qui attendent /downloads continuent de fonctionner.
             "${DATA_ROOT}:/downloads",
-            "${DATA_ROOT}/media/books:/ebooks",
-            "${DATA_ROOT}/media/audiobooks:/audiobooks",
+            f"${{DATA_ROOT}}/{cfg.storage.media_dir}/{_lib_subdir(cfg, 'books')}:/ebooks",
+            f"${{DATA_ROOT}}/{cfg.storage.media_dir}/{_lib_subdir(cfg, 'audiobooks')}:/audiobooks",
             "shelfarr-libation-books:/imports/libation:ro",
             "shelfarr-libation-control:/run/shelfarr-libation:ro",
         ]
@@ -750,7 +755,7 @@ def _service_block(cfg: StackConfig, service_id: str) -> dict:
             # LECTURE SEULE. Silo lit les medias, il ne les organise pas : ce
             # sont les *arr qui ecrivent. Le montage en lecture seule rend la
             # cohabitation sure plutot que simplement probable.
-            "${DATA_ROOT}/media:/mnt/media:ro",
+            f"${{DATA_ROOT}}/{cfg.storage.media_dir}:/mnt/media:ro",
         ]
     elif service_id == "qbittorrent" and cfg.qbittorrent_ui == "vuetorrent":
         # Le mod est telecharge par le conteneur a chaque creation. `/modcache`

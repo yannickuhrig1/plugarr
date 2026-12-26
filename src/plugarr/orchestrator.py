@@ -21,8 +21,9 @@ from .clients import cross_seed as cross_seed_mod
 from .clients.arr import ArrClient
 from .i18n import t
 from .layout import (
-    CONTAINER_PATHS,
+    container_paths_for,
     create_tree,
+    data_subdirs_for,
     ouvrir_donnees,
     profile_defaults,
     resolve_ids,
@@ -839,6 +840,7 @@ def seed_all(cfg: StackConfig) -> list[str]:
     alignees sur le compose pour que le service reste joignable.
     """
     actions: list[str] = []
+    paths = container_paths_for(cfg)
     for sid in seeded_services(cfg):
         spec, inst = catalog.get(sid), cfg.services[sid]
         cfg_dir = Path(cfg.config_path(sid))
@@ -864,6 +866,8 @@ def seed_all(cfg: StackConfig) -> list[str]:
                 password=inst.password or "",
                 port=spec.internal_port,
                 interface=cfg.qbittorrent_ui,
+                save_path=paths["torrents_root"],
+                temp_path=paths["torrents_incomplete"],
             )
             actions.append(f"{sid} : {message}")
         elif spec.api_family == "sabnzbd":
@@ -882,8 +886,8 @@ def seed_all(cfg: StackConfig) -> list[str]:
                 api_key=inst.password or "",
                 port=spec.internal_port,
                 hotes_autorises=hotes,
-                incomplet=CONTAINER_PATHS["usenet_incomplete"],
-                complet=CONTAINER_PATHS["usenet_root"],
+                incomplet=paths["usenet_incomplete"],
+                complet=paths["usenet_root"],
             )
             actions.append(f"{sid} : {message}")
         elif spec.api_family == "transmission":
@@ -891,6 +895,8 @@ def seed_all(cfg: StackConfig) -> list[str]:
                 cfg_dir,
                 rpc_username=inst.username or "plugarr",
                 rpc_password=inst.password or "",
+                download_dir=paths["torrents_root"],
+                incomplete_dir=paths["torrents_incomplete"],
             )
             actions.append(f"{sid} : {message}")
         elif spec.api_family == "cross-seed":
@@ -1168,7 +1174,11 @@ def install(
         raise InstallAborted("\n".join(f"{c.name} : {c.detail}" for c in refus))
     cfg.project_dir = project_dir
     created = create_tree(
-        cfg.data_root, cfg.config_root, list(cfg.services), owner=(cfg.puid, cfg.pgid)
+        cfg.data_root,
+        cfg.config_root,
+        list(cfg.services),
+        owner=(cfg.puid, cfg.pgid),
+        subdirs=data_subdirs_for(cfg),
     )
     on_progress(Progress("arborescence", f"{len(created)} dossiers crees"))
 
@@ -1775,7 +1785,13 @@ def add_service(
     cfg.services.update(instances)
     on_progress(Progress("ajout", ", ".join(catalog.get(s).display_name for s in nouveaux)))
 
-    create_tree(cfg.data_root, cfg.config_root, nouveaux, owner=(cfg.puid, cfg.pgid))
+    create_tree(
+        cfg.data_root,
+        cfg.config_root,
+        nouveaux,
+        owner=(cfg.puid, cfg.pgid),
+        subdirs=data_subdirs_for(cfg),
+    )
     compose.write_artifacts(cfg, project_dir)
 
     # Pre-semis limite aux nouveaux : les anciens tournent, et reecrire la

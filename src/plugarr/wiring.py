@@ -26,7 +26,7 @@ from .clients.qbittorrent import QBittorrentClient
 from .clients.qui import QuiClient
 from .downloadclients import priorites, profile_for
 from .i18n import langue, t
-from .layout import BIBLIOTHEQUES, CONTAINER_PATHS
+from .layout import BIBLIOTHEQUES, container_paths_for, resolve_libraries
 from .models import StackConfig
 
 #: Categories d'indexeurs Prowlarr poussees vers chaque application (conventions Newznab).
@@ -59,6 +59,18 @@ ROOT_FOLDERS = {
     for b in BIBLIOTHEQUES
     if b.arr
 }
+
+
+def root_folders_for(cfg: StackConfig | None = None) -> dict[str, list[str]]:
+    """Resolve *arr root folders against `cfg.storage`."""
+    if cfg is None:
+        return dict(ROOT_FOLDERS)
+    libs = resolve_libraries(cfg)
+    result: dict[str, list[str]] = {}
+    for lib in libs:
+        if lib.arr and lib.media:
+            result.setdefault(lib.arr, []).append(lib.mediatheque)
+    return result
 
 
 def _autobrr_targets(cfg: StackConfig) -> list[str]:
@@ -457,6 +469,7 @@ class Wirer:
             username=dl.username or "",
             password=dl.password or "",
             arr_id=arr_id,
+            cfg=self.cfg,
         )
         if dl.adopted:
             # Ne pas imposer notre arborescence a une stack existante : on laisse
@@ -589,30 +602,30 @@ class Wirer:
             # sert des le premier telechargement manuel, et elle sera deja la le
             # jour ou Shelfarr ou Audiobookshelf entrent au catalogue. Sans elle,
             # tout finit en vrac a la racine des torrents.
+            libs = resolve_libraries(self.cfg, ui_lang=langue())
+            paths = container_paths_for(self.cfg)
             wanted = {
-                b.id: b.torrents
-                for b in BIBLIOTHEQUES
-                if b.arr is None or self.cfg.enabled(b.arr)
+                lib.category: lib.torrents
+                for lib in libs
+                if lib.arr is None or self.cfg.enabled(lib.arr)
             }
             # Categories manuelles qui telechargent directement dans la mediatheque
             # (`/data/media/<id>`) pour une detection immediate par Jellyfin/Plex,
             # sans modifier les categories *arr (qui restent sous `/data/torrents/`
             # afin de preserver les hardlinks et ne pas melanger les fichiers bruts).
-            for b in BIBLIOTHEQUES:
-                if b.media and (b.arr is None or self.cfg.enabled(b.arr)):
-                    if langue() == "fr":
-                        nom_manuel = f"{b.nom.lower().replace(' ', '-')}-manuel"
-                    else:
-                        nom_manuel = f"{b.id}-manual"
-                    wanted[nom_manuel] = b.mediatheque
+            for lib in libs:
+                if lib.media and (lib.arr is None or self.cfg.enabled(lib.arr)):
+                    wanted[lib.manual_category] = lib.mediatheque
             if self.cfg.enabled("prowlarr"):
                 # Prowlarr cree sinon lui-meme une categorie "prowlarr" SANS chemin
                 # de sauvegarde. On la pose d'abord, avec le bon chemin : nos etapes
                 # Prowlarr passent apres celle-ci dans le plan.
-                wanted["prowlarr"] = CONTAINER_PATHS["torrents_root"]
+                wanted["prowlarr"] = paths["torrents_root"]
             if self.cfg.enabled("cross-seed"):
-                wanted[cross_seed_mod.LINK_CATEGORY] = CONTAINER_PATHS["torrents_cross_seed"]
-            made = [c for c, path in wanted.items() if qb.ensure_category(c, path)]
+                wanted[cross_seed_mod.LINK_CATEGORY] = paths["torrents_cross_seed"]
+            made = [
+                c for c, path in wanted.items() if qb.ensure_category(c, path, update_path=True)
+            ]
             qb.ensure_auto_tmm()
             present = set(qb.categories())
         expected = set(wanted)
@@ -865,12 +878,13 @@ class Wirer:
             # qui refusent un apiKey vide. Elle est reinjectee dans la config
             # pour etre persistee dans .env et stack.yml.
             inst.api_key = jf.ensure_api_key("plugarr")
+            paths = container_paths_for(self.cfg)
             wanted = [
                 (arr_id, name, ctype, path)
                 for arr_id, name, ctype, path in (
-                    ("radarr", "Films", "movies", CONTAINER_PATHS["media_movies"]),
-                    ("sonarr", "Series", "tvshows", CONTAINER_PATHS["media_tv"]),
-                    ("lidarr", "Musique", "music", CONTAINER_PATHS["media_music"]),
+                    ("radarr", "Films", "movies", paths["media_movies"]),
+                    ("sonarr", "Series", "tvshows", paths["media_tv"]),
+                    ("lidarr", "Musique", "music", paths["media_music"]),
                 )
                 if self.cfg.enabled(arr_id)
             ]
@@ -985,9 +999,10 @@ class Wirer:
                 port=port_jf,
             )
 
+            paths = container_paths_for(self.cfg)
             for arr_id, genre, dossier, anime in (
-                ("sonarr", "sonarr", CONTAINER_PATHS["media_tv"], CONTAINER_PATHS["media_anime"]),
-                ("radarr", "radarr", CONTAINER_PATHS["media_movies"], None),
+                ("sonarr", "sonarr", paths["media_tv"], paths["media_anime"]),
+                ("radarr", "radarr", paths["media_movies"], None),
             ):
                 if not self.cfg.enabled(arr_id):
                     continue
@@ -1058,17 +1073,19 @@ class Wirer:
         url = f"http://{self.cfg.host}:{inst.host_port}"
         with SabnzbdClient(url, inst.password or "") as sab:
             sab.wait_ready()
+            libs = resolve_libraries(self.cfg)
+            paths = container_paths_for(self.cfg)
             voulues = {
-                b.id: b.usenet
-                for b in BIBLIOTHEQUES
-                if b.arr is None or self.cfg.enabled(b.arr)
+                lib.category: lib.usenet
+                for lib in libs
+                if lib.arr is None or self.cfg.enabled(lib.arr)
             }
             if self.cfg.enabled("prowlarr"):
                 # Prowlarr envoie sa propre categorie et REFUSE de se declarer
                 # si elle n'existe pas cote client : « The category you entered
                 # doesn't exist in Sabnzbd. Go to Sabnzbd to create it. » Meme
                 # exigence que pour qBittorrent, et meme remede.
-                voulues["prowlarr"] = CONTAINER_PATHS["usenet_root"]
+                voulues["prowlarr"] = paths["usenet_root"]
 
             posees = [nom for nom, chemin in voulues.items() if sab.ensure_category(nom, chemin)]
 
@@ -1156,7 +1173,7 @@ class Wirer:
                 categorie="music",
                 # Les deux conteneurs montent ${DATA_ROOT} sur /data : rien a
                 # remapper, et l'import lie au lieu de recopier.
-                montage=CONTAINER_PATHS["usenet_root"],
+                montage=container_paths_for(self.cfg)["usenet_root"],
             ):
                 faits.append("SABnzbd")
 
@@ -1262,12 +1279,13 @@ class Wirer:
             # profile before you can enter the app » et bloque l'entree.
             profil = silo.ensure_profile(identifiant)
 
+            silo_libs = {lib.id: lib for lib in resolve_libraries(self.cfg)}
             voulues = [
                 (nom, genre, chemin)
                 for nom, genre, chemin in (
-                    ("Films", "movie", SILO_MEDIA["movies"]),
-                    ("Series", "show", SILO_MEDIA["tv"]),
-                    ("Musique", "music", SILO_MEDIA["music"]),
+                    ("Films", "movie", f"/mnt/media/{silo_libs['movies'].subdir}"),
+                    ("Series", "show", f"/mnt/media/{silo_libs['tv'].subdir}"),
+                    ("Musique", "music", f"/mnt/media/{silo_libs['music'].subdir}"),
                 )
             ]
             faites = [
@@ -1714,8 +1732,9 @@ class Wirer:
             for arr_id in (a for a in catalog.STARTUP_ORDER if cfg.enabled(a) and _is_arr(a)):
                 steps.append(WiringStep(f"{arr_id}/langue", lambda a=arr_id: self.step_langue(a)))
 
+        roots = root_folders_for(cfg)
         for arr_id in arrs:
-            for chemin in ROOT_FOLDERS.get(arr_id, []):
+            for chemin in roots.get(arr_id, []):
                 steps.append(
                     WiringStep(
                         f"{arr_id}/rootfolder/{chemin.rsplit('/', 1)[1]}",

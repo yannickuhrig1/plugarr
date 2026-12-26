@@ -411,6 +411,23 @@ PANELS = connection_map.MARKUP + '''
     <p><button type="submit">Enregistrer les préférences</button></p>
     <p id="settings-status" class="note" role="status"></p>
   </form>
+  <form id="storage-form">
+    <h3>Répertoires de téléchargement et catégories</h3>
+    <p class="note">Tous les dossiers restent sous le même montage <code>/data</code> pour préserver les hardlinks. Aucun fichier existant n’est supprimé.</p>
+    <label>DATA_ROOT <input id="storage-data-root" type="text" required></label>
+    <div class="actions">
+      <label>Dossier torrents <input id="storage-torrents-dir" type="text" required></label>
+      <label>Dossier usenet <input id="storage-usenet-dir" type="text" required></label>
+      <label>Dossier médias <input id="storage-media-dir" type="text" required></label>
+    </div>
+    <table class="idx-table">
+      <thead><tr><th>Bibliothèque</th><th>Sous-dossier</th><th>Catégorie</th><th>Catégorie manuelle</th><th>Chemin /data</th></tr></thead>
+      <tbody id="storage-libraries-body"></tbody>
+    </table>
+    <label><input id="storage-apply-live" type="checkbox" checked>Recréer les conteneurs si DATA_ROOT change et recâbler les services</label>
+    <p><button type="submit">Appliquer les répertoires</button></p>
+    <p id="storage-status" class="note" role="status"></p>
+  </form>
 </section>'''
 
 SCRIPT = r'''<script>
@@ -468,6 +485,7 @@ function showView(name){
     ids.forEach(id=>{const node=$(id);if(node)node.classList.toggle('pa-hidden',v!==target);});
   });
   if(target==='indexers'&&!indexersLoaded){loadIndexers();}
+  if(target==='preferences'&&!storageLoaded){loadStorage();}
   if(target==='connections'&&window.PlugArrMap&&typeof window.PlugArrMap.updateStatus==='function'){
     setTimeout(()=>window.dispatchEvent(new Event('resize')),40);
   }
@@ -820,6 +838,74 @@ if(idxBackupBtn)idxBackupBtn.onclick=async()=>{
   }catch(err){
     status.textContent=err.message||'Analyse impossible.';
   }finally{idxBackupBtn.disabled=false;}
+};
+
+let storageLoaded=false;
+let storageSnapshot=null;
+function renderStorage(snap){
+  storageSnapshot=snap;
+  const dr=$('storage-data-root'),td=$('storage-torrents-dir'),ud=$('storage-usenet-dir'),md=$('storage-media-dir');
+  if(!dr||!td||!ud||!md)return;
+  dr.value=snap.data_root||'';
+  td.value=(snap.storage&&snap.storage.torrents_dir)||'torrents';
+  ud.value=(snap.storage&&snap.storage.usenet_dir)||'usenet';
+  md.value=(snap.storage&&snap.storage.media_dir)||'media';
+  const body=$('storage-libraries-body');
+  if(!body)return;
+  body.replaceChildren();
+  (snap.libraries||[]).forEach(lib=>{
+    const tr=el('tr');
+    const inSub=el('input');inSub.type='text';inSub.value=lib.subdir||lib.id;inSub.dataset.field='subdir';inSub.dataset.lib=lib.id;
+    const inCat=el('input');inCat.type='text';inCat.value=lib.category||lib.subdir||lib.id;inCat.dataset.field='category';inCat.dataset.lib=lib.id;
+    const inMan=el('input');inMan.type='text';inMan.value=lib.manual_category||'';inMan.dataset.field='manual_category';inMan.dataset.lib=lib.id;inMan.disabled=!lib.media;
+    const tdSub=el('td');tdSub.append(inSub);
+    const tdCat=el('td');tdCat.append(inCat);
+    const tdMan=el('td');tdMan.append(inMan);
+    tr.append(el('td',lib.nom||lib.id),tdSub,tdCat,tdMan,el('td',lib.torrents||''));
+    body.append(tr);
+  });
+}
+async function loadStorage(){
+  storageLoaded=true;
+  const status=$('storage-status');
+  try{
+    const d=await api('storage');
+    renderStorage(d);
+    if(status)status.textContent='';
+  }catch(err){
+    if(status)status.textContent=err.message||'Impossible de lire la configuration stockage.';
+  }
+}
+const storageForm=$('storage-form');
+if(storageForm)storageForm.onsubmit=async e=>{
+  e.preventDefault();
+  const status=$('storage-status');
+  const libraries={};
+  storageForm.querySelectorAll('tbody input[data-lib]').forEach(inp=>{
+    const id=inp.dataset.lib,field=inp.dataset.field;
+    if(!libraries[id])libraries[id]={subdir:'',category:'',manual_category:''};
+    libraries[id][field]=(inp.value||'').trim();
+  });
+  const applyLive=$('storage-apply-live')?$('storage-apply-live').checked:true;
+  if(status)status.textContent='Application en cours…';
+  try{
+    const res=await api('storage',{
+      data_root:($('storage-data-root').value||'').trim(),
+      storage:{
+        torrents_dir:($('storage-torrents-dir').value||'').trim(),
+        usenet_dir:($('storage-usenet-dir').value||'').trim(),
+        media_dir:($('storage-media-dir').value||'').trim(),
+        libraries
+      },
+      rewire:applyLive,
+      recreate_containers:applyLive
+    });
+    if(res.snapshot)renderStorage(res.snapshot);
+    const warn=res.warnings&&res.warnings.length?' · Avertissements : '+res.warnings.join(' | '):'';
+    if(status)status.textContent='Enregistré ('+(res.created_dirs||[]).length+' dossier(s) créé(s))'+warn;
+  }catch(err){
+    if(status)status.textContent='× '+(err.message||'Échec');
+  }
 };
 
 showView((location.hash||'#overview').slice(1));

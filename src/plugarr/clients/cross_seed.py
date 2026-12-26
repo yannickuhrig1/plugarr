@@ -19,7 +19,7 @@ from urllib.parse import quote, urlsplit, urlunsplit
 
 import httpx
 
-from .. import catalog
+from .. import catalog, layout
 from ..models import StackConfig
 
 LINK_CATEGORY = "cross-seed-link"
@@ -92,6 +92,7 @@ def render_config(cfg: StackConfig, *, torznab_urls: list[str] | None = None) ->
     """Genere un `config.js` CommonJS deterministe et valide pour cross-seed v6."""
     inst = cfg.services["cross-seed"]
     api_key = inst.api_key or ""
+    link_dir = layout.container_paths_for(cfg)["torrents_cross_seed"]
     options = {
         "apiKey": api_key,
         "torznab": list(torznab_urls or ()),
@@ -102,7 +103,7 @@ def render_config(cfg: StackConfig, *, torznab_urls: list[str] | None = None) ->
         "torrentClients": build_torrent_client_urls(cfg),
         "useClientTorrents": True,
         "linkCategory": LINK_CATEGORY,
-        "linkDirs": [LINK_DIR],
+        "linkDirs": [link_dir],
         "linkType": "hardlink",
         "flatLinking": False,
         "matchMode": "flexible",

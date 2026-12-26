@@ -18,7 +18,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .i18n import t
-from .layout import CONTAINER_PATHS
+from .layout import CONTAINER_PATHS, resolve_libraries
 
 #: Prefixe des champs de categorie/repertoire selon l'application.
 #: Sonarr expose tvCategory/tvDirectory, Radarr movieCategory/movieDirectory, etc.
@@ -31,6 +31,19 @@ ARR_ROUTING = {
     "lidarr": ("music", CONTAINER_PATHS["torrents_music"]),
 }
 
+_ARR_LIBRARY_ID = {"sonarr": "tv", "radarr": "movies", "lidarr": "music"}
+
+
+def arr_routing(cfg=None) -> dict[str, tuple[str, str]]:
+    """Resolve `(category, torrents_dir)` per *arr app using `cfg.storage`."""
+    if cfg is None:
+        return dict(ARR_ROUTING)
+    libs = {lib.id: lib for lib in resolve_libraries(cfg)}
+    return {
+        arr_id: (libs[lib_id].category, libs[lib_id].torrents)
+        for arr_id, lib_id in _ARR_LIBRARY_ID.items()
+    }
+
 
 @dataclass(frozen=True)
 class DownloadClientProfile:
@@ -41,14 +54,23 @@ class DownloadClientProfile:
     #: True = router par categorie native, False = router par repertoire explicite.
     routes_by_category: bool
 
-    def arr_values(self, *, host: str, port: int, username: str, password: str, arr_id: str) -> dict:
+    def arr_values(
+        self,
+        *,
+        host: str,
+        port: int,
+        username: str,
+        password: str,
+        arr_id: str,
+        cfg=None,
+    ) -> dict:
         """Valeurs a poser dans le gabarit du *arr `arr_id`.
 
         On ne pousse que le prefixe pertinent : envoyer `movieDirectory` a Sonarr
         genererait un avertissement de champ inconnu a chaque passage.
         """
         prefix = ARR_FIELD_PREFIX[arr_id]
-        category, directory = ARR_ROUTING[arr_id]
+        category, directory = arr_routing(cfg)[arr_id]
         values: dict[str, object] = {
             "host": host,
             "port": port,

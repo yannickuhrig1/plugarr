@@ -101,6 +101,7 @@ a = Analysis(
         "plugarr.mcp_http",
         "plugarr.admin_indexers",
         "plugarr.clients.cross_seed",
+        "plugarr.storage_manager",
     ],
     hookspath=[],
     runtime_hooks=([] if os.environ.get("PLUGARR_RELEASE_BUILD") == "1"

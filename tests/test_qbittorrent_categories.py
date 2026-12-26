@@ -26,8 +26,13 @@ class _FakeQbt:
     def categories(self) -> dict[str, dict[str, str]]:
         return dict(self.cats)
 
-    def ensure_category(self, name: str, save_path: str) -> bool:
+    def ensure_category(
+        self, name: str, save_path: str, *, update_path: bool = False
+    ) -> bool:
         if name in self.cats:
+            if update_path and self.cats[name]["savePath"] != save_path:
+                self.cats[name] = {"name": name, "savePath": save_path}
+                return True
             return False
         self.cats[name] = {"name": name, "savePath": save_path}
         return True

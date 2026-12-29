@@ -96,7 +96,7 @@ class ArrClient:
         try:
             resp = self._http.post(
                 "/login",
-                data={"username": username, "password": password, "rememberMe": "on"},
+                data={"username": username, "password": password},
                 follow_redirects=False,
             )
         except httpx.HTTPError:

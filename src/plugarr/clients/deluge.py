@@ -189,10 +189,24 @@ class DelugeClient:
                 t("les identifiants annonces sont-ils bien ceux du compte ?"),
             )
 
+    def connect_daemon(self) -> None:
+        """Relie `deluge-web` au daemon `deluged` local si ce n'est pas encore fait."""
+        if self._rpc("web.connected"):
+            return
+        hosts = self._rpc("web.get_hosts") or []
+        if not hosts:
+            raise WiringError(
+                f"{self.name}: aucun daemon deluged disponible",
+                "web.get_hosts a renvoye une liste vide",
+                "inspectez `docker logs plugarr-deluge`",
+            )
+        self._rpc("web.connect", [hosts[0][0]])
+
     def wait_ready(self, password: str, *, timeout: float = 120.0) -> None:
         def probe() -> bool:
             try:
                 self.login(password)
+                self.connect_daemon()
                 return True
             except WiringError:
                 return False

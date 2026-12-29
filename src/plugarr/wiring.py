@@ -742,12 +742,12 @@ class Wirer:
                 etat = t("realigne ({champs})", champs=", ".join(modifies))
         result = StepResult(
             f"prowlarr -> {arr_id} (Application, fullSync)",
-            ok=prowlarr.find_by_name("applications", implementation) is not None,
+            ok=prowlarr.find_by_name("applications", app_name) is not None,
             detail=etat + f" (id={obj.get('id', '?')})",
             created=created,
             warnings=warnings,
         )
-        return self._verify(prowlarr, "applications", implementation, result)
+        return self._verify(prowlarr, "applications", app_name, result)
 
     def step_prowlarr_download_client(self, dl_id: str) -> StepResult:
         prowlarr = self.arr("prowlarr")

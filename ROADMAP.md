@@ -5,9 +5,9 @@
 Où en est PlugArr, ce qui vient ensuite, et pourquoi. Tenue à jour à chaque
 séance de travail.
 
-**Dernière mise à jour : 29 décembre 2026** — version publiée : **0.18.1**
+**Dernière mise à jour : 29 décembre 2026** — version publiée : **0.19.0**
 
-> **État courant (`main`)** : **Radarr `7.1.2`**, **DroppedNeedle `v3.5.0`** (client migré vers `/api/v3` + Bearer avec bascule `/api/v1`) et **Silo `build-4006`** (image *omnibus* en mode split `DATABASE_URL` + `REDIS_URL`, `PUID`/`PGID` et volumes `artwork`/`download-artifacts`) sont épinglés au catalogue. Côté mobile, **Arr Control** (devenu Dasharr, payant) est remplacé par **Dashboarr** (open-source, 11 services, bascule Wi-Fi SSID et envoi QR code `.json`), et la configuration mobile est désormais directement accessible depuis l'onglet **Téléphone (`#mobile`)** de la console d'administration.
+> **État courant (`main`)** : **Notifiarr `0.11.0`** (pré-semis `notifiarr.conf` avec tous les `*arr`), **Jellystat `1.1.12`** (+ PostgreSQL `15.20-alpine`), **Tracearr `supervised-3.5.0`** (tout-en-un TimescaleDB + Redis), **pilotage Gluetun dans la console** (carte dédiée, reconnexion rapide `PUT /v1/vpn/status`, changement de serveur, mises à jour) et **console intégralement traduite en anglais** sont livrés et vérifiés. Côté mobile, **Dashboarr** (open-source, 11 services, onglet **Téléphone (`#mobile`)**) a été validé en conditions réelles sur Android.
 
 ---
 

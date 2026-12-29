@@ -306,3 +306,22 @@ def test_le_bouton_de_l_identifiant_est_celui_des_autres():
 
     assert page.count('class="copy" data-value=') >= 2, "identifiant ET secrets"
     assert "button.copy" in page, "le script qui anime les boutons"
+
+
+def test_live_dashboard_script_is_translated_in_english():
+    """Le script vivant de la console ne doit plus porter de libelles francais en dur."""
+    from plugarr import i18n
+
+    precedente = i18n.langue()
+    try:
+        i18n.utiliser("en")
+        page = dashboard.render(make(services=("sonarr", "qbittorrent")), live=True)
+    finally:
+        i18n.utiliser(precedente)
+
+    assert "Credentials and API keys" in page
+    assert "Identifiants et clés API" not in page
+    assert '"running": "running"' in page
+    assert '"all_ok": "everything is OK"' in page
+    assert "'en marche'" not in page
+    assert "'tout est en ordre'" not in page

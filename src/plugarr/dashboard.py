@@ -306,7 +306,7 @@ def _cards(cfg: StackConfig, host: str, live: bool = False) -> str:
             rows += (
                 f'<div class="row"><span class="k">{t("Cle API")}</span>'
                 f'<span class="v" data-secret="{spec.id}:api_key">'
-                f'{_secret(inst.api_key, "la cle API")}'
+                f'{_secret(inst.api_key, t("la cle API"))}'
                 f'{_bouton_rotation(spec, "api_key", live)}</span></div>'
             )
         controls = _controls(spec.id) if live else ""
@@ -333,7 +333,7 @@ def _cards(cfg: StackConfig, host: str, live: bool = False) -> str:
             f"""      <article class="card" style="--accent:{accent}">
         {title}
         <p class="note">{html.escape(t(spec.notes))}</p>
-{controls}        <details><summary>Identifiants et clés API</summary><div class="creds">{rows}</div></details>
+{controls}        <details><summary>{html.escape(t("Identifiants et clés API"))}</summary><div class="creds">{rows}</div></details>
       </article>"""
         )
     return "\n".join(blocks)
@@ -881,8 +881,8 @@ _LIVE_SCRIPT = """<script>
   // Sert uniquement quand la page vient de `plugarr serve` : c'est ce serveur
   // qui expose /api/status et /api/action. Le jeton voyage en cookie HttpOnly,
   // pose lors du chargement de la page.
-  var LIBELLES = {running: 'en marche', exited: 'arrete', created: 'cree',
-                  paused: 'en pause', absent: 'conteneur absent', unknown: 'etat inconnu'};
+  var L = __LIVE_I18N__;
+  var LIBELLES = L.states;
 
   function peindre(services) {
     services.forEach(function (s) {
@@ -892,7 +892,7 @@ _LIVE_SCRIPT = """<script>
       dot.className = 'dot ' + (s.up ? 'up' : 'down');
       dot.title = s.status;
       bloc.querySelector('.label').textContent =
-        (s.intentional_stop && !s.up ? 'arret volontaire' : (LIBELLES[s.state] || s.state))
+        (s.intentional_stop && !s.up ? L.intentional_stop : (LIBELLES[s.state] || s.state))
         + (s.status ? ' — ' + s.status : '');
       bloc.querySelectorAll('button.act').forEach(function (b) {
         b.disabled = (b.dataset.action === 'start') ? s.up : !s.up;
@@ -915,20 +915,13 @@ _LIVE_SCRIPT = """<script>
     btn.addEventListener('click', function () {
       var cellule = btn.closest('[data-secret]');
       var quoi = btn.dataset.what;
-      var nom = (quoi === 'api_key') ? 'la cle API' : 'le mot de passe';
-      // Une cle API redemarre le service : le dire, c'est eviter que quelqu'un
-      // se demande pourquoi sa serie s'est arretee de telecharger.
-      var suite = (quoi === 'api_key')
-        ? 'Le service va REDEMARRER, puis toutes les liaisons seront recablees.'
-        : 'Le nouveau sera applique puis toutes les liaisons seront recablees.';
-      if (!window.confirm(
-            'Renouveler ' + nom + ' de ce service ?\\n\\n' + suite + ' '
-            + 'Toute application exterieure utilisant l\\'ancien devra etre mise a jour.')) {
+      var question = (quoi === 'api_key') ? L.rotate_confirm_api : L.rotate_confirm_pass;
+      if (!window.confirm(question)) {
         return;
       }
       var avant = btn.textContent;
       btn.disabled = true;
-      btn.textContent = 'en cours…';
+      btn.textContent = L.in_progress;
       fetch('/api/rotate', {
         method: 'POST', credentials: 'same-origin',
         headers: {'Content-Type': 'application/json'},
@@ -967,15 +960,11 @@ _LIVE_SCRIPT = """<script>
   document.querySelectorAll('button.install').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var carte = btn.closest('.card');
-      if (!window.confirm(
-            'Installer ce service et le cabler ?\\n\\n'
-            + 'Son image sera telechargee, ce qui peut prendre plusieurs minutes. '
-            + 'Aucun service en marche n\\'est arrete, et aucun mot de passe existant '
-            + 'n\\'est touche.')) {
+      if (!window.confirm(L.install_confirm)) {
         return;
       }
       btn.disabled = true;
-      btn.textContent = 'installation…';
+      btn.textContent = L.installing;
       fetch('/api/add', {
         method: 'POST', credentials: 'same-origin',
         headers: {'Content-Type': 'application/json'},
@@ -984,19 +973,19 @@ _LIVE_SCRIPT = """<script>
         .then(function (d) {
           if (!d.ok) {
             btn.disabled = false;
-            btn.textContent = 'installer et cabler';
+            btn.textContent = L.install_and_wire;
             carte.insertAdjacentHTML('beforeend', '<p class="echec"></p>');
             carte.querySelector('.echec').textContent = d.message || d.error;
             return;
           }
           // La carte du nouveau service doit apparaitre avec son adresse et ses
           // identifiants : seul un rechargement les connait.
-          btn.textContent = 'installe, rechargement…';
+          btn.textContent = L.installed_reloading;
           window.location.reload();
         })
         .catch(function () {
           btn.disabled = false;
-          btn.textContent = 'installer et cabler';
+          btn.textContent = L.install_and_wire;
         });
     });
   });
@@ -1005,7 +994,7 @@ _LIVE_SCRIPT = """<script>
     btn.addEventListener('click', function () {
       var bloc = btn.closest('.state');
       bloc.querySelector('.dot').className = 'dot busy';
-      bloc.querySelector('.label').textContent = 'en cours…';
+      bloc.querySelector('.label').textContent = L.in_progress;
       bloc.querySelectorAll('button.act').forEach(function (b) { b.disabled = true; });
       fetch('/api/action', {
         method: 'POST', credentials: 'same-origin',
@@ -1013,10 +1002,10 @@ _LIVE_SCRIPT = """<script>
         body: JSON.stringify({service: btn.dataset.service, action: btn.dataset.action})
       }).then(function (r) { return r.json(); })
         .then(function (d) {
-          if (!d.ok) { bloc.querySelector('.label').textContent = 'echec : ' + (d.message || d.error); }
+          if (!d.ok) { bloc.querySelector('.label').textContent = L.fail_prefix + (d.message || d.error); }
           setTimeout(rafraichir, 900);
         })
-        .catch(function () { bloc.querySelector('.label').textContent = 'serveur injoignable'; });
+        .catch(function () { bloc.querySelector('.label').textContent = L.server_unreachable; });
     });
   });
 
@@ -1025,11 +1014,11 @@ _LIVE_SCRIPT = """<script>
       var zone = document.querySelector('.upd[data-service="' + s.id + '"]');
       if (!zone) return;
       zone.hidden = false;
-      var actuel = s.current || 'tag inconnu';
-      var cible = s.latest || (s.rebuilt ? actuel + ' (image reconstruite)' : actuel);
+      var actuel = s.current || L.unknown_tag;
+      var cible = s.latest || (s.rebuilt ? actuel + L.rebuilt_suffix : actuel);
       var probleme = (s.problems || []).join(' · ');
-      var libelle = 'installee : ' + actuel + ' · cible : ' + cible;
-      if (!s.available) libelle += probleme ? ' · verification incomplete' : ' · a jour';
+      var libelle = L.installed_prefix + actuel + L.target_mid + cible;
+      if (!s.available) libelle += probleme ? L.check_incomplete : L.up_to_date_suffix;
       zone.replaceChildren();
       var tag = document.createElement('span');
       tag.className = 'tag';
@@ -1039,7 +1028,7 @@ _LIVE_SCRIPT = """<script>
       if (s.available) {
         var bouton = document.createElement('button');
         bouton.className = 'upgrade';
-        bouton.textContent = 'mettre a jour';
+        bouton.textContent = L.update_btn;
         bouton.addEventListener('click', function () { lancerMaj(s, zone); });
         zone.appendChild(bouton);
       }
@@ -1049,7 +1038,7 @@ _LIVE_SCRIPT = """<script>
   function lancerMaj(s, zone) {
     fetch('/api/update-plan?service=' + encodeURIComponent(s.id)
       + '&target=' + encodeURIComponent(s.latest || ''), {credentials: 'same-origin'})
-      .then(function (r) { if (!r.ok) throw new Error('aperçu indisponible'); return r.json(); })
+      .then(function (r) { if (!r.ok) throw new Error('preview'); return r.json(); })
       .then(function (plan) {
         var question = s.name + ' : ' + (s.latest || s.current)
           + '\\n\\n' + plan.impact + '\\n' + plan.recreation_detail
@@ -1057,11 +1046,11 @@ _LIVE_SCRIPT = """<script>
           + '\\n\\n' + plan.backup + '\\n' + plan.checks
           + '\\n\\n' + plan.rollback;
         if (confirm(question)) appliquerMaj(s, zone);
-      }).catch(function () { alert(__UPDATE_PREVIEW_ERROR__); });
+      }).catch(function () { alert(L.update_preview_error); });
   }
 
   function appliquerMaj(s, zone) {
-    zone.innerHTML = '<span class="tag">mise a jour…</span>';
+    zone.innerHTML = '<span class="tag">' + L.updating + '</span>';
     fetch('/api/update', {
       method: 'POST', credentials: 'same-origin',
       headers: {'Content-Type': 'application/json'},
@@ -1076,8 +1065,8 @@ _LIVE_SCRIPT = """<script>
         var resultat = document.createElement('span');
         resultat.className = 'tag';
         resultat.textContent = d.ok
-          ? __UPDATE_SUCCESS__ + d.message
-          : __UPDATE_FAILURE__;
+          ? L.update_success + d.message
+          : L.update_failure;
         zone.appendChild(resultat);
         if (!d.ok) {
           var failures = ((d.validation || {}).checks || []).filter(function (c) { return !c.ok; })
@@ -1086,7 +1075,13 @@ _LIVE_SCRIPT = """<script>
         }
         setTimeout(function () { rafraichir(); verifierMaj(); }, 1500);
       })
-      .catch(function () { zone.innerHTML = '<span class="tag">serveur injoignable</span>'; });
+      .catch(function () {
+        zone.replaceChildren();
+        var err = document.createElement('span');
+        err.className = 'tag';
+        err.textContent = L.server_unreachable;
+        zone.appendChild(err);
+      });
   }
 
   function verifierMaj() {
@@ -1114,7 +1109,7 @@ _LIVE_SCRIPT = """<script>
   if (btnMaj) {
     btnMaj.addEventListener('click', function () {
       btnMaj.disabled = true;
-      etat.textContent = 'interrogation des registres…';
+      etat.textContent = L.querying_registries;
       // La verification tournait deja toutes les 15 minutes, en silence. Ce
       // bouton ne l'ajoute pas : il la rend declenchable et DATEE.
       fetch('/api/updates', {credentials: 'same-origin'})
@@ -1128,11 +1123,11 @@ _LIVE_SCRIPT = """<script>
           // services : on pouvait tout avoir a jour sauf l'outil qui le dit.
           var moi = d.plugarr || {};
           var mien = moi.available
-            ? 'PlugArr ' + moi.latest + ' disponible (vous avez la ' + moi.current + '). '
+            ? L.plugarr_available.replace('{latest}', moi.latest).replace('{current}', moi.current)
             : '';
           etat.textContent = mien
-            + (n ? n + ' mise(s) a jour disponible(s)' : 'tout est a jour')
-            + (soucis ? ', ' + soucis + ' service(s) non verifiable(s)' : '')
+            + (n ? n + L.updates_available_suffix : L.all_up_to_date)
+            + (soucis ? ', ' + soucis + L.unchecked_suffix : '')
             + ' — ' + heure();
           if (moi.available && moi.url) {
             etat.innerHTML = etat.textContent.replace(
@@ -1142,7 +1137,7 @@ _LIVE_SCRIPT = """<script>
             );
           }
         })
-        .catch(function () { etat.textContent = 'serveur injoignable'; })
+        .catch(function () { etat.textContent = L.server_unreachable; })
         .then(function () { btnMaj.disabled = false; });
     });
   }
@@ -1150,20 +1145,18 @@ _LIVE_SCRIPT = """<script>
   var btnSauv = document.getElementById('btn-sauvegarde');
   if (btnSauv) {
     btnSauv.addEventListener('click', function () {
-      if (!confirm('Sauvegarder la configuration complete ?'
-          + '\\n\\nLes conteneurs seront ARRETES le temps de la copie, puis redemarres. '
-          + 'Une base copiee a chaud est corrompue. Vos medias ne sont pas touches.')) return;
+      if (!confirm(L.backup_confirm)) return;
       btnSauv.disabled = true;
-      etat.textContent = 'conteneurs arretes, copie en cours…';
+      etat.textContent = L.backup_running;
       fetch('/api/backup', {method: 'POST', credentials: 'same-origin'})
         .then(function (r) { return r.json(); })
         .then(function (d) {
           etat.textContent = d.ok
-            ? d.fichiers + ' fichiers, ' + d.mega + ' Mo — ' + d.archive
-            : 'echec : ' + (d.error || 'inconnu');
+            ? d.fichiers + L.backup_files_mid + d.mega + L.backup_mb_mid + d.archive
+            : L.fail_prefix + (d.error || L.unknown);
           if (d.ok) { rafraichir(); }
         })
-        .catch(function () { etat.textContent = 'serveur injoignable'; })
+        .catch(function () { etat.textContent = L.server_unreachable; })
         .then(function () { btnSauv.disabled = false; });
     });
   }
@@ -1179,7 +1172,7 @@ _LIVE_SCRIPT = """<script>
         return;
       }
       btnDoc.disabled = true;
-      etat.textContent = 'diagnostic en cours…';
+      etat.textContent = L.doctor_running;
       fetch('/api/doctor', {credentials: 'same-origin'})
         .then(function (r) { return r.json(); })
         .then(function (d) {
@@ -1187,25 +1180,25 @@ _LIVE_SCRIPT = """<script>
             // Trois marques et non deux : un port entrant desynchronise coute
             // du partage, pas de l'exposition. Le ranger sous ECHEC a cote d'un
             // tunnel tombe ferait craindre une fuite la ou il n'y en a aucune.
-            var marque = c.ok ? '  OK    ' : (c.partage ? '  PORT  ' : '  ECHEC ');
+            var marque = c.ok ? L.mark_ok : (c.partage ? L.mark_port : L.mark_fail);
             var action = !c.ok && c.next_step ? '\\n          → ' + c.next_step : '';
             return marque + c.name + ' : ' + c.detail + action;
           });
-          rapport.textContent = lignes.join('\\n') || 'aucun controle';
+          rapport.textContent = lignes.join('\\n') || L.no_checks;
           rapport.hidden = false;
           rapport.dataset.rempli = '1';
           var resume;
           if (d.failed) {
-            resume = d.failed + ' controle(s) en echec';
-            if (d.partage) resume += ', ' + d.partage + ' port(s) entrant(s) a revoir';
+            resume = d.failed + L.checks_failed_suffix;
+            if (d.partage) resume += ', ' + d.partage + L.ports_to_check_suffix;
           } else if (d.partage) {
-            resume = 'protection en ordre, ' + d.partage + ' port(s) entrant(s) a revoir';
+            resume = L.protection_ok_prefix + d.partage + L.ports_to_check_suffix;
           } else {
-            resume = 'tout est en ordre';
+            resume = L.all_ok;
           }
           etat.textContent = resume + ' — ' + heure();
         })
-        .catch(function () { etat.textContent = 'serveur injoignable'; })
+        .catch(function () { etat.textContent = L.server_unreachable; })
         .then(function () { btnDoc.disabled = false; });
     });
   }
@@ -1214,7 +1207,7 @@ _LIVE_SCRIPT = """<script>
     btnVpnReconnect.addEventListener('click', function () {
       var msg = document.getElementById('vpn-msg');
       btnVpnReconnect.disabled = true;
-      if (msg) msg.textContent = __VPN_RECONNECTING__;
+      if (msg) msg.textContent = L.vpn_reconnecting;
       fetch('/api/vpn/reconnect', {
         method: 'POST', credentials: 'same-origin',
         headers: {'Content-Type': 'application/json'},
@@ -1224,7 +1217,7 @@ _LIVE_SCRIPT = """<script>
           if (msg) msg.textContent = d.message || d.error || '';
           setTimeout(rafraichir, 1000);
         })
-        .catch(function () { if (msg) msg.textContent = __SERVER_UNREACHABLE__; })
+        .catch(function () { if (msg) msg.textContent = L.server_unreachable; })
         .then(function () { btnVpnReconnect.disabled = false; });
     });
   }
@@ -1236,10 +1229,10 @@ _LIVE_SCRIPT = """<script>
       var msg = document.getElementById('vpn-msg');
       var cur = document.getElementById('vpn-current-loc');
       var prot = btnVpnLoc.dataset.protected || '';
-      var warn = __VPN_LOC_CONFIRM__ + (prot ? '\\n\\n' + __VPN_LOC_INTERRUPTED__ + prot : '');
+      var warn = L.vpn_loc_confirm + (prot ? '\\n\\n' + L.vpn_loc_interrupted + prot : '');
       if (!window.confirm(warn)) return;
       btnVpnLoc.disabled = true;
-      if (msg) msg.textContent = __VPN_LOC_APPLYING__;
+      if (msg) msg.textContent = L.vpn_loc_applying;
       fetch('/api/vpn/location', {
         method: 'POST', credentials: 'same-origin',
         headers: {'Content-Type': 'application/json'},
@@ -1247,10 +1240,10 @@ _LIVE_SCRIPT = """<script>
       }).then(function (r) { return r.json(); })
         .then(function (d) {
           if (msg) msg.textContent = d.message || d.error || '';
-          if (d.ok && cur) cur.textContent = d.countries || __VPN_AUTO__;
+          if (d.ok && cur) cur.textContent = d.countries || L.vpn_auto;
           setTimeout(rafraichir, 1200);
         })
-        .catch(function () { if (msg) msg.textContent = __SERVER_UNREACHABLE__; })
+        .catch(function () { if (msg) msg.textContent = L.server_unreachable; })
         .then(function () { btnVpnLoc.disabled = false; });
     });
   }
@@ -1258,25 +1251,89 @@ _LIVE_SCRIPT = """<script>
 """
 
 
-def _live_script() -> str:
-    replacements = {
-        "__UPDATE_PREVIEW_ERROR__": t("Pré-rapport indisponible. Mise à jour annulée."),
-        "__UPDATE_SUCCESS__": t("Sauvegarde vérifiée, services et liaisons vérifiés : "),
-        "__UPDATE_FAILURE__": t("Échec ou contrôle après mise à jour en échec."),
-        "__VPN_RECONNECTING__": t("Reconnexion du tunnel VPN…"),
-        "__VPN_LOC_CONFIRM__": t(
+def _live_i18n() -> dict:
+    """Libelles du script de la console, resolus au rendu dans la langue active."""
+    return {
+        "states": {
+            "running": t("en marche"),
+            "exited": t("arrete"),
+            "created": t("cree"),
+            "paused": t("en pause"),
+            "absent": t("conteneur absent"),
+            "unknown": t("etat inconnu"),
+        },
+        "intentional_stop": t("arret volontaire"),
+        "in_progress": t("en cours…"),
+        "fail_prefix": t("echec : "),
+        "unknown": t("inconnu"),
+        "server_unreachable": t("serveur injoignable"),
+        "rotate_confirm_api": t(
+            "Renouveler la cle API de ce service ?\n\n"
+            "Le service va REDEMARRER, puis toutes les liaisons seront recablees. "
+            "Toute application exterieure utilisant l'ancien devra etre mise a jour."
+        ),
+        "rotate_confirm_pass": t(
+            "Renouveler le mot de passe de ce service ?\n\n"
+            "Le nouveau sera applique puis toutes les liaisons seront recablees. "
+            "Toute application exterieure utilisant l'ancien devra etre mise a jour."
+        ),
+        "install_confirm": t(
+            "Installer ce service et le cabler ?\n\n"
+            "Son image sera telechargee, ce qui peut prendre plusieurs minutes. "
+            "Aucun service en marche n'est arrete, et aucun mot de passe existant "
+            "n'est touche."
+        ),
+        "installing": t("installation…"),
+        "install_and_wire": t("installer et cabler"),
+        "installed_reloading": t("installe, rechargement…"),
+        "unknown_tag": t("tag inconnu"),
+        "rebuilt_suffix": t(" (image reconstruite)"),
+        "installed_prefix": t("installee : "),
+        "target_mid": t(" · cible : "),
+        "check_incomplete": t(" · verification incomplete"),
+        "up_to_date_suffix": t(" · a jour"),
+        "update_btn": t("mettre a jour"),
+        "updating": t("mise a jour…"),
+        "update_preview_error": t("Pré-rapport indisponible. Mise à jour annulée."),
+        "update_success": t("Sauvegarde vérifiée, services et liaisons vérifiés : "),
+        "update_failure": t("Échec ou contrôle après mise à jour en échec."),
+        "querying_registries": t("interrogation des registres…"),
+        "plugarr_available": t("PlugArr {latest} disponible (vous avez la {current}). "),
+        "updates_available_suffix": t(" mise(s) a jour disponible(s)"),
+        "all_up_to_date": t("tout est a jour"),
+        "unchecked_suffix": t(" service(s) non verifiable(s)"),
+        "backup_confirm": t(
+            "Sauvegarder la configuration complete ?\n\n"
+            "Les conteneurs seront ARRETES le temps de la copie, puis redemarres. "
+            "Une base copiee a chaud est corrompue. Vos medias ne sont pas touches."
+        ),
+        "backup_running": t("conteneurs arretes, copie en cours…"),
+        "backup_files_mid": t(" fichiers, "),
+        "backup_mb_mid": t(" Mo — "),
+        "doctor_running": t("diagnostic en cours…"),
+        "mark_ok": "  OK    ",
+        "mark_port": "  PORT  ",
+        "mark_fail": t("  ECHEC "),
+        "no_checks": t("aucun controle"),
+        "checks_failed_suffix": t(" controle(s) en echec"),
+        "ports_to_check_suffix": t(" port(s) entrant(s) a revoir"),
+        "protection_ok_prefix": t("protection en ordre, "),
+        "all_ok": t("tout est en ordre"),
+        "vpn_reconnecting": t("Reconnexion du tunnel VPN…"),
+        "vpn_loc_confirm": t(
             "Changer de serveur VPN ? Gluetun et les clients proteges vont etre "
             "recrees : les telechargements en cours seront interrompus."
         ),
-        "__VPN_LOC_INTERRUPTED__": t("Services interrompus : "),
-        "__VPN_LOC_APPLYING__": t("Application de la localisation et recreation…"),
-        "__VPN_AUTO__": t("Automatique"),
-        "__SERVER_UNREACHABLE__": t("serveur injoignable"),
+        "vpn_loc_interrupted": t("Services interrompus : "),
+        "vpn_loc_applying": t("Application de la localisation et recreation…"),
+        "vpn_auto": t("Automatique"),
     }
-    script = _LIVE_SCRIPT
-    for token, label in replacements.items():
-        script = script.replace(token, json.dumps(label, ensure_ascii=False))
-    return script
+
+
+def _live_script() -> str:
+    return _LIVE_SCRIPT.replace(
+        "__LIVE_I18N__", json.dumps(_live_i18n(), ensure_ascii=False)
+    )
 
 
 #: Nom du lanceur ecrit a cote des artefacts, selon la plateforme.

@@ -336,7 +336,7 @@ reste une commande à lancer.
 | Veille dans la console : disques, débits, sortie du VPN | ✅ 0.10.0 |
 | Veille en continu, en conteneur, en lecture seule | ✅ |
 | Gluetun sur la page : état, redémarrage, mise à jour, changement de serveur | ✅ |
-| Console traduite en anglais | ⬜ à faire |
+| Console traduite en anglais | ✅ |
 
 **Gluetun manque à la page, et pas de la même façon selon la fonction.** Demandé
 à l'usage. Le relevé, avant d'écrire quoi que ce soit :

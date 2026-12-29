@@ -26,6 +26,7 @@ ROLES = {
     'audiobookshelf': (3, 'Livres audio et podcasts'), 'silo': (3, 'Serveur multimédia'),
     'silo-postgres': (3, 'Base de Silo'), 'silo-redis': (3, 'Cache de Silo'),
     'shelfarr': (1, 'Livres et livres audio'),
+    'shelfmark': (1, 'Demandes de livres'),
     'shelfarr-libation': (3, 'Sauvegarde Audible interne'),
 }
 
@@ -90,6 +91,7 @@ def topology(cfg, saved=None):
     if shelfarr_client:
         add('shelfarr', shelfarr_client, 'download', 'Téléchargements', 'Shelfarr envoie les livres à ce client après sa configuration dans l’interface.')
     add('shelfarr', 'audiobookshelf', 'library', 'Bibliothèque', 'Shelfarr range les livres dans les dossiers lus par Audiobookshelf.')
+    add('shelfmark', 'audiobookshelf', 'library', 'Bibliothèque', 'Shelfmark dépose les livres dans le dossier partagé lu par Audiobookshelf.', 'Configuration Compose')
     add('shelfarr', 'shelfarr-libation', 'dependency', 'Sauvegarde Audible', 'Compagnon officiel interne, sans port hôte et inactif tant que la fonction bêta reste désactivée.', 'Configuration Compose')
     for sid in catalog.STARTUP_ORDER:
         if not cfg.enabled(sid) or cfg.services[sid].adopted:

@@ -617,6 +617,20 @@ def _service_block(cfg: StackConfig, service_id: str) -> dict:
             f"${{DATA_ROOT}}/{cfg.storage.media_dir}/{_lib_subdir(cfg, 'books')}:/books:ro",
             f"${{DATA_ROOT}}/{cfg.storage.media_dir}/{_lib_subdir(cfg, 'audiobooks')}:/audiobooks:ro",
         ]
+    elif service_id == "shelfmark":
+        # Montage unique /data + INGEST_DIR vers la bibliotheque livres :
+        # Shelfmark voit les telechargements au meme chemin que les clients
+        # et depose directement dans /data/media/books (hardlinks preserves).
+        block["environment"] = {
+            "PUID": str(cfg.puid),
+            "PGID": str(cfg.pgid),
+            "TZ": cfg.timezone,
+            "INGEST_DIR": f"/data/{cfg.storage.media_dir}/{_lib_subdir(cfg, 'books')}",
+        }
+        block["volumes"] = [
+            f"${{CONFIG_ROOT}}/{spec.config_dir}:/config",
+            "${DATA_ROOT}:/data",
+        ]
     elif service_id == "shelfarr-libation":
         # Compagnon officiel Shelfarr pour la sauvegarde Audible. Il ne publie
         # aucun port hote : Shelfarr est son seul client, sur le reseau Compose.

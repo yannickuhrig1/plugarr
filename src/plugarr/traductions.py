@@ -1690,6 +1690,8 @@ EN.update({
     "Client BitTorrent avec greffon Label pre-seme.": "BitTorrent client with Label plugin pre-seeded.",
     "verifiez que le greffon Label est actif dans Deluge": "check that the Label plugin is enabled in Deluge",
     "labels deja a jour": "labels already up to date",
+    # -- shelfmark ------------------------------------------------------------
+    "Recherche et demande de livres. Sources et clients a configurer dans son interface.": "Book search and request UI. Configure sources and clients in its web UI.",
     # -- stockage personnalisable ---------------------------------------------
     "Affiche DATA_ROOT, les sous-dossiers et les categories.": "Show DATA_ROOT, subfolders, and categories.",
     "Bibliotheques": "Libraries",

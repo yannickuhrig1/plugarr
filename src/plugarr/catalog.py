@@ -130,6 +130,12 @@ _DELUGE = (
     "@sha256:be7e2533d8dab5dca054352016393033a333c7162e7a3e5fb2c84104af21dae3"
 )
 
+#: Shelfmark (recherche et demande de livres / livres audio, port 8084).
+_SHELFMARK = (
+    "ghcr.io/calibrain/shelfmark:v1.9.1"
+    "@sha256:6dfa08d02fa72876f3420d39ab482dbe9613a09998d00048dd9ae26b5a297267"
+)
+
 #: Shelfarr et son compagnon Libation doivent toujours avancer ensemble. Les
 #: deux condensats sont ceux des INDEX multi-architecture 2026.09.18.1 publies
 #: par le projet, donc valables sur amd64 comme sur arm64.
@@ -342,6 +348,16 @@ CATALOG: dict[str, ServiceSpec] = {
         api_family="audiobookshelf",
         notes="Livres et livres audio. Remplit les bibliotheques books et audiobooks.",
     ),
+    "shelfmark": ServiceSpec(
+        id="shelfmark",
+        display_name="Shelfmark",
+        category=Category.MEDIA,
+        image=_SHELFMARK,
+        internal_port=8084,
+        default_host_port=8084,
+        config_dir="shelfmark",
+        notes="Recherche et demande de livres. Sources et clients a configurer dans son interface.",
+    ),
     "shelfarr-libation": ServiceSpec(
         id="shelfarr-libation",
         display_name="Libation (Shelfarr)",
@@ -542,6 +558,7 @@ STARTUP_ORDER = (
     # Audiobookshelf ne depend de personne : il lit des dossiers. Sa place ici
     # est celle de l'affichage, a cote des autres serveurs media.
     "audiobookshelf",
+    "shelfmark",
     # Le compagnon officiel reste invisible dans l'assistant mais doit etre
     # genere avant Shelfarr. Il reste inactif tant que l'admin n'active pas
     # explicitement la sauvegarde Audible.

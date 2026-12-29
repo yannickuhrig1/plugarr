@@ -134,7 +134,7 @@ def build_config(
 #: Familles qui recoivent un identifiant et un mot de passe.
 _AVEC_COMPTE = (
     "arr", "transmission", "qbittorrent", "deluge", "jellyfin", "autobrr", "qui", "silo",
-    "audiobookshelf", "droppedneedle", "wizarr",
+    "audiobookshelf", "droppedneedle", "wizarr", "notifiarr",
 )
 
 
@@ -176,7 +176,7 @@ def new_instance(cfg: StackConfig, service_id: str) -> ServiceInstance:
     if spec.needs_secret_key:
         # 48 octets en base64, comme le demande Silo : « openssl rand -base64 48 ».
         inst.secret_key = seed.generate_secret_key()
-    if service_id == "silo-postgres":
+    if service_id in ("silo-postgres", "jellystat-postgres"):
         # Pas de compte a proposer a l'utilisateur — c'est une base interne —
         # mais un mot de passe reste necessaire entre les deux conteneurs. Il
         # vit DANS une URL de connexion : sans ponctuation, donc.
@@ -649,7 +649,7 @@ _HASHED_PASSWORDS = ("qbittorrent", "transmission", "deluge", "jellyfin", "autob
 #: l'IGNORE ensuite ; DroppedNeedle garde son compte administrateur dans la
 #: sienne. Dans les deux cas, reinstaller par-dessus un volume survivant
 #: produit des identifiants annonces que l'application refuse.
-_SECRET_ILLISIBLE = ("silo-postgres", "droppedneedle")
+_SECRET_ILLISIBLE = ("silo-postgres", "jellystat-postgres", "tracearr", "droppedneedle")
 
 
 def unusable_configs(cfg: StackConfig) -> list[str]:
@@ -910,6 +910,23 @@ def seed_all(cfg: StackConfig) -> list[str]:
         elif spec.api_family == "deluge":
             _written, message = deluge_mod.seed_config(
                 cfg_dir, cfg, password=inst.password or "", overwrite=False
+            )
+            actions.append(f"{sid} : {message}")
+        elif spec.api_family == "notifiarr":
+            arr_apps = []
+            for arr_id in ("sonarr", "radarr", "lidarr", "prowlarr"):
+                if cfg.enabled(arr_id) and cfg.services[arr_id].api_key:
+                    arr_spec = catalog.get(arr_id)
+                    arr_apps.append(
+                        (
+                            arr_id,
+                            arr_spec.display_name,
+                            f"http://{arr_id}:{arr_spec.internal_port}",
+                            cfg.services[arr_id].api_key or "",
+                        )
+                    )
+            _written, message = seed.seed_notifiarr(
+                cfg_dir, arr_apps=arr_apps, port=spec.internal_port
             )
             actions.append(f"{sid} : {message}")
     if cfg.vpn_enabled:
@@ -1474,7 +1491,7 @@ _FIXED_EVENTS = 7
 #:
 #: Ce qui n'y figure pas n'a rien a pre-semer : Jellyfin s'accueille par son
 #: API, Recyclarr lit un fichier que PlugArr ecrit plus tard.
-FAMILLES_PRE_SEMEES = ("arr", "qbittorrent", "transmission", "deluge", "sabnzbd", "cross-seed", "bazarr")
+FAMILLES_PRE_SEMEES = ("arr", "qbittorrent", "transmission", "deluge", "sabnzbd", "cross-seed", "bazarr", "notifiarr")
 
 
 def seeded_services(cfg: StackConfig) -> list[str]:

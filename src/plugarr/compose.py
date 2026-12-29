@@ -694,6 +694,50 @@ def _service_block(cfg: StackConfig, service_id: str) -> dict:
             "retries": 3,
             "start_period": "40s",
         }
+    elif service_id == "notifiarr":
+        block["hostname"] = "notifiarr"
+        block["environment"] = {
+            "TZ": cfg.timezone,
+            "DN_BIND_ADDR": f"0.0.0.0:{spec.internal_port}",
+            "DN_UI_PASSWORD": "${NOTIFIARR_USER}:${NOTIFIARR_PASS}",
+        }
+        block["volumes"] = [f"${{CONFIG_ROOT}}/{spec.config_dir}:/config"]
+    elif service_id == "jellystat-postgres":
+        block["environment"] = {
+            "POSTGRES_USER": "jellystat",
+            "POSTGRES_PASSWORD": "${JELLYSTAT_POSTGRES_PASS}",
+            "POSTGRES_DB": "jellystat",
+            "TZ": cfg.timezone,
+        }
+        block["volumes"] = []
+        block["shm_size"] = "512mb"
+        block["healthcheck"] = {
+            "test": ["CMD-SHELL", "pg_isready -U jellystat -d jellystat"],
+            "interval": "5s",
+            "timeout": "3s",
+            "retries": 5,
+            "start_period": "60s",
+        }
+    elif service_id == "jellystat":
+        block["environment"] = {
+            "POSTGRES_USER": "jellystat",
+            "POSTGRES_PASSWORD": "${JELLYSTAT_POSTGRES_PASS}",
+            "POSTGRES_IP": "jellystat-postgres",
+            "POSTGRES_PORT": "5432",
+            "POSTGRES_DB": "jellystat",
+            "JWT_SECRET": "${JELLYSTAT_SECRET_KEY}",
+            "TZ": cfg.timezone,
+        }
+        block["volumes"] = [f"${{CONFIG_ROOT}}/{spec.config_dir}:/app/backend/backup-data"]
+    elif service_id == "tracearr":
+        block["shm_size"] = "512mb"
+        block["ulimits"] = {"nofile": {"soft": 65536, "hard": 65536}}
+        block["environment"] = {
+            "TZ": cfg.timezone,
+            "LOG_LEVEL": "info",
+            "JWT_SECRET": "${TRACEARR_SECRET_KEY}",
+        }
+        block["volumes"] = []
     elif service_id == "silo-postgres":
         # `POSTGRES_PASSWORD` vient du .env comme tout secret genere. Le
         # healthcheck n'est pas decoratif : Silo refuse de demarrer si sa base

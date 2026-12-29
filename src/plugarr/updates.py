@@ -38,6 +38,7 @@ _UNSTABLE = ("develop", "nightly", "beta", "alpha", "rc", "master", "latest", "e
 
 _VERSION = re.compile(r"^v?(\d+(?:\.\d+)*)$")
 _BUILD = re.compile(r"^build-(\d+)$")
+_SUPERVISED = re.compile(r"^supervised-(\d+(?:\.\d+)*)$")
 #: Tags LinuxServer quand ils portent leur base et leur construction :
 #: `12.1ubu2604-ls50`. Releve le 26/09/2026 : Jellyfin 12 n'est publie par
 #: LinuxServer QUE sous cette forme, sans tag `12.1` nu.
@@ -71,6 +72,9 @@ def parse_version(tag: str) -> tuple[int, ...] | None:
     build = _BUILD.match(propre)
     if build is not None:
         return (int(build.group(1)),)
+    sup = _SUPERVISED.match(propre)
+    if sup is not None:
+        return tuple(int(part) for part in sup.group(1).split("."))
     lsio = _LSIO.match(propre)
     if lsio is not None:
         # Version completee a quatre rangs AVANT le numero de construction :
@@ -93,6 +97,10 @@ def _same_shape(candidate: str, current: str) -> bool:
     current_build = _BUILD.fullmatch(current) is not None
     if candidate_build or current_build:
         return candidate_build and current_build
+    candidate_sup = _SUPERVISED.fullmatch(candidate) is not None
+    current_sup = _SUPERVISED.fullmatch(current) is not None
+    if candidate_sup or current_sup:
+        return candidate_sup and current_sup
     candidate_lsio = _LSIO.fullmatch(candidate) is not None
     current_lsio = _LSIO.fullmatch(current) is not None
     if candidate_lsio or current_lsio:

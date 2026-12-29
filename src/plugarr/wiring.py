@@ -1826,6 +1826,35 @@ class Wirer:
 
     # -- graphe --------------------------------------------------------------
 
+    def step_http_ready(self, service_id: str, *, timeout: float = 90.0) -> StepResult:
+        """Verifie qu'un service web repond bien sur son port HTTP."""
+        import time
+
+        import httpx
+
+        inst = self.cfg.services[service_id]
+        url = inst.url(self.cfg.host)
+        deadline = time.monotonic() + timeout
+        last_err = ""
+        while time.monotonic() < deadline:
+            try:
+                resp = httpx.get(url, timeout=5.0, follow_redirects=True)
+                if resp.status_code < 500:
+                    return StepResult(
+                        f"{service_id}/ready",
+                        ok=True,
+                        detail=t("interface joignable (HTTP {code})", code=resp.status_code),
+                    )
+                last_err = f"HTTP {resp.status_code}"
+            except httpx.HTTPError as exc:
+                last_err = str(exc)
+            time.sleep(2.0)
+        return StepResult(
+            f"{service_id}/ready",
+            ok=False,
+            detail=t("injoignable apres {secondes}s ({detail})", secondes=int(timeout), detail=last_err[:120]),
+        )
+
     def build_plan(self) -> list[WiringStep]:
         """Construit le graphe a partir de la selection, sans liste codee en dur.
 
@@ -1947,6 +1976,12 @@ class Wirer:
             steps.append(WiringStep("seerr/setup", self.step_seerr_setup))
         if cfg.enabled("wizarr"):
             steps.append(WiringStep("wizarr/setup", self.step_wizarr_setup))
+        if cfg.enabled("notifiarr"):
+            steps.append(WiringStep("notifiarr/ready", lambda: self.step_http_ready("notifiarr", timeout=60.0)))
+        if cfg.enabled("jellystat"):
+            steps.append(WiringStep("jellystat/ready", lambda: self.step_http_ready("jellystat", timeout=90.0)))
+        if cfg.enabled("tracearr"):
+            steps.append(WiringStep("tracearr/ready", lambda: self.step_http_ready("tracearr", timeout=150.0)))
         return steps
 
     def execute(

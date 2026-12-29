@@ -1785,4 +1785,11 @@ EN.update({
     " port(s) entrant(s) a revoir": " forwarded port(s) to review",
     "protection en ordre, ": "protection OK, ",
     "tout est en ordre": "everything is OK",
+    # -- Notifiarr, Jellystat, Tracearr ---------------------------------------
+    "Base de donnees interne de Jellystat.": "Internal database for Jellystat.",
+    "Notifications centralisees pour vos applications *arr (cle API notifiarr.com a saisir dans l'interface).": "Centralized notifications for your *arr apps (enter your notifiarr.com API key in the web UI).",
+    "Statistiques de lecture et historique pour Jellyfin.": "Playback statistics and history for Jellyfin.",
+    "Suivi des lectures et detection de partage de comptes (image supervised tout-en-un).": "Playback tracking and account-sharing detection (all-in-one supervised image).",
+    "injoignable apres {secondes}s ({detail})": "unreachable after {secondes}s ({detail})",
+    "interface joignable (HTTP {code})": "web UI reachable (HTTP {code})",
 })

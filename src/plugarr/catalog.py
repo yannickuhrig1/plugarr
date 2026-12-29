@@ -147,6 +147,31 @@ _WHISPARR_V3 = (
     "@sha256:73ac17e4e9e996260818e41121c82402e85a68789b74f318559c75e4e8d37c10"
 )
 
+#: Notifiarr (notifications centralisees Discord/Telegram/etc. pour les *arr, port 5454).
+_NOTIFIARR = (
+    "golift/notifiarr:0.11.0"
+    "@sha256:bcf321334dd59581d8343b5423ae7b5006fe2f2dee41f7d272652313767c8fca"
+)
+
+#: Jellystat (statistiques Jellyfin, port 3000) et sa base PostgreSQL 15 dediee.
+_JELLYSTAT = {
+    "jellystat": (
+        "cyfershepard/jellystat:1.1.12"
+        "@sha256:e61c759ec706da378bc8374e797da1dfd298ab30f804cefd82d192c301a888c7"
+    ),
+    "postgres": (
+        "postgres:15.20-alpine"
+        "@sha256:9b8a3e9df409af98166c2faa940273f65a7a09fe4d5639c12027106aaaf3f8c1"
+    ),
+}
+
+#: Tracearr (suivi des lectures et detection de partage de comptes, image
+#: supervised tout-en-un avec TimescaleDB + Redis, port 3002 sur l'hote).
+_TRACEARR = (
+    "ghcr.io/connorgallopo/tracearr:supervised-3.5.0"
+    "@sha256:6c240a6e57de1acc1aa8907f9774ea899fbe6a6bb2c3a5424558482346b478a4"
+)
+
 #: Shelfarr et son compagnon Libation doivent toujours avancer ensemble. Les
 #: deux condensats sont ceux des INDEX multi-architecture 2026.09.18.1 publies
 #: par le projet, donc valables sur amd64 comme sur arm64.
@@ -517,6 +542,63 @@ CATALOG: dict[str, ServiceSpec] = {
         api_family="bazarr",
         notes="Sous-titres automatiques pour Sonarr et Radarr.",
     ),
+    "notifiarr": ServiceSpec(
+        id="notifiarr",
+        display_name="Notifiarr",
+        category=Category.ARR,
+        image=_NOTIFIARR,
+        internal_port=5454,
+        default_host_port=5454,
+        config_dir="notifiarr",
+        requires_one_of=("sonarr", "radarr", "lidarr", "prowlarr"),
+        api_family="notifiarr",
+        notes="Notifications centralisees pour vos applications *arr (cle API notifiarr.com a saisir dans l'interface).",
+    ),
+    "jellystat-postgres": ServiceSpec(
+        id="jellystat-postgres",
+        display_name="PostgreSQL (Jellystat)",
+        category=Category.MEDIA,
+        image=_JELLYSTAT["postgres"],
+        internal_port=0,
+        default_host_port=0,
+        config_dir=None,
+        internal=True,
+        named_volumes=(("jellystat-postgres-data", "/var/lib/postgresql/data"),),
+        api_family=None,
+        notes="Base de donnees interne de Jellystat.",
+    ),
+    "jellystat": ServiceSpec(
+        id="jellystat",
+        display_name="Jellystat",
+        category=Category.MEDIA,
+        image=_JELLYSTAT["jellystat"],
+        internal_port=3000,
+        default_host_port=3000,
+        config_dir="jellystat",
+        needs_secret_key=True,
+        requires=("jellystat-postgres", "jellyfin"),
+        depends_on_healthy=("jellystat-postgres",),
+        api_family="jellystat",
+        notes="Statistiques de lecture et historique pour Jellyfin.",
+    ),
+    "tracearr": ServiceSpec(
+        id="tracearr",
+        display_name="Tracearr",
+        category=Category.MEDIA,
+        image=_TRACEARR,
+        internal_port=3000,
+        default_host_port=3002,
+        config_dir=None,
+        needs_secret_key=True,
+        named_volumes=(
+            ("tracearr-postgres", "/data/postgres"),
+            ("tracearr-redis", "/data/redis"),
+            ("tracearr-data", "/data/tracearr"),
+            ("tracearr-backups", "/data/backup"),
+        ),
+        api_family="tracearr",
+        notes="Suivi des lectures et detection de partage de comptes (image supervised tout-en-un).",
+    ),
     "qui": ServiceSpec(
         id="qui",
         display_name="qui",
@@ -585,8 +667,12 @@ STARTUP_ORDER = (
     "autobrr",
     "cross-seed",
     "bazarr",
+    "notifiarr",
     "jellyfin",
     "wizarr",
+    "jellystat-postgres",
+    "jellystat",
+    "tracearr",
     # Les appoints de Silo AVANT lui : `depends_on` exige qu'ils soient sains,
     # et l'ordre de cette liste decide aussi de l'ordre d'affichage.
     "silo-postgres",

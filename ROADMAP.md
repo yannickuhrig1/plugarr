@@ -303,10 +303,7 @@ une instance réelle. L'ordre ci-dessous est celui de l'étude.
 | | Ce qu'il reste à faire |
 |---|---|
 | **Plex** | Second serveur média. Son jeton s'obtient par `plex.tv`, pas par l'API locale : c'est le point à vérifier avant de l'inscrire. |
-| **Notifiarr** | Notifications centralisées. Chaque *arr s'y déclare par une clé API. |
 | **Tautulli** | Suivi et statistiques **Plex**. Ne peut pas précéder Plex. |
-| **Jellystat** | Statistiques Jellyfin. Exige une base **PostgreSQL** dans un second conteneur, là où tout le catalogue tient en un seul. |
-| **Tracearr** | Suivi des lectures et détection de partage de comptes. L'image `latest` réclame une base et un Redis externes ; le tag `supervised` réunit le tout en un conteneur. |
 
 **Readarr n'est pas au programme** : le projet est archivé depuis le 27 juin 2025.
 

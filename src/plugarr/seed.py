@@ -635,3 +635,51 @@ def seed_sabnzbd(
     except (OSError, NotImplementedError):
         pass
     return True, "sabnzbd.ini pre-seme (cle API et liste d'hotes)"
+
+
+def _toml_str(value: str) -> str:
+    """Chaine TOML protegee contre les guillemets et antislashs."""
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def seed_notifiarr(
+    config_dir: Path,
+    *,
+    arr_apps: list[tuple[str, str, str, str]],
+    port: int = 5454,
+) -> tuple[bool, str]:
+    """Ecrit un notifiarr.conf initial avec les applications *arr deja cablees.
+
+    `arr_apps` contient des tuples `(section, display_name, internal_url, api_key)`
+    ou `section` vaut `sonarr`, `radarr`, `lidarr` ou `prowlarr`.
+    Un fichier deja present est laisse intact pour ne jamais ecraser la cle
+    Notifiarr.com ni les reglages saisis dans l'interface web.
+    """
+    config_dir.mkdir(parents=True, exist_ok=True)
+    conf = config_dir / "notifiarr.conf"
+    if conf.exists():
+        return False, "notifiarr.conf existant, laisse tel quel"
+
+    lines = [
+        "# Genere par PlugArr. Saisissez votre cle API notifiarr.com dans l'interface web.",
+        f"bind_addr = {_toml_str(f'0.0.0.0:{port}')}",
+        "",
+    ]
+    for section, name, url, api_key in arr_apps:
+        lines.extend(
+            [
+                f"[[{section}]]",
+                f"name = {_toml_str(name)}",
+                "enable = true",
+                f"url = {_toml_str(url)}",
+                f"api_key = {_toml_str(api_key)}",
+                "sync = false",
+                "",
+            ]
+        )
+    conf.write_text("\n".join(lines), encoding="utf-8", newline="\n")
+    try:
+        conf.chmod(0o600)
+    except (OSError, NotImplementedError):
+        pass
+    return True, f"notifiarr.conf pre-seme ({len(arr_apps)} application(s) *arr)"

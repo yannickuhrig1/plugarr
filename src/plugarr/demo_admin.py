@@ -102,10 +102,11 @@ class DemoHandler(BaseHTTPRequestHandler):
                 </script></head>''', 1)
                 self.send(page, page=True, cookie=True)
                 return
-            if route == '/remote.js':
-                asset = (Path(__file__).resolve().parent / 'web' / 'remote.js').read_bytes()
+            if route in ('/remote.js', '/ai-panel.js', '/ai-panel.css'):
+                asset = (Path(__file__).resolve().parent / 'web' / route.lstrip('/')).read_bytes()
+                mime = 'text/css; charset=utf-8' if route.endswith('.css') else 'text/javascript; charset=utf-8'
                 self.send_response(200)
-                self.send_header('Content-Type', 'text/javascript; charset=utf-8')
+                self.send_header('Content-Type', mime)
                 self.send_header('Content-Length', str(len(asset)))
                 self.end_headers()
                 self.wfile.write(asset)

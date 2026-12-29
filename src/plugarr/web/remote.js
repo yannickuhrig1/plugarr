@@ -611,7 +611,6 @@ globalThis.PlugArrRemote = (() => {
     // 24.4.1 backup made after configuring them in a second profile. Like
     // SABnzbd, PlugArr gives them no remote access: local profile only.
     // nzb360 has a single torrent slot: qBittorrent keeps it when both exist.
-    const present=value=>typeof value==='string'&&value.length>0&&value!=='-';
     for(const [id,prefix] of [['lidarr','lidarr'],['seerr','overseerr'],['transmission','torrent']]){
       const service=data.services.find(s=>s.id===id);
       if(!service||(id==='transmission'&&groups.qbittorrent))continue;

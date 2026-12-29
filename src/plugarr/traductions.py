@@ -1677,6 +1677,10 @@ EN.update({
     # -- cross-seed -----------------------------------------------------------
     "Cross-seeding automatique via hardlinks sous /data. API locale sans interface web.": "Automatic cross-seeding via hardlinks under /data. Local API without web UI.",
     "service existant, configuration laissee telle quelle": "existing service, configuration left untouched",
+    # -- bazarr ---------------------------------------------------------------
+    "Sous-titres automatiques pour Sonarr et Radarr.": "Automatic subtitles for Sonarr and Radarr.",
+    "verifiez la cle API dans config/config.yaml": "check the API key in config/config.yaml",
+    "redemarrez Bazarr pour recharger config/config.yaml": "restart Bazarr to reload config/config.yaml",
     # -- stockage personnalisable ---------------------------------------------
     "Affiche DATA_ROOT, les sous-dossiers et les categories.": "Show DATA_ROOT, subfolders, and categories.",
     "Bibliotheques": "Libraries",

@@ -62,6 +62,7 @@ from . import (
 )
 from .clients.arr import ArrClient
 from .clients.base import WiringError
+from .clients.bazarr import BazarrClient
 from .clients.cross_seed import CrossSeedClient
 from .clients.sabnzbd import SabnzbdClient
 from .clients.silo import SiloClient
@@ -341,7 +342,7 @@ def doctor_payload(
     api: list[dict] = []
     for sid, inst in orchestrator.iter_selected(cfg):
         spec = catalog.get(sid)
-        if sid in indisponibles or spec.api_family not in ("arr", "sabnzbd", "silo", "cross-seed"):
+        if sid in indisponibles or spec.api_family not in ("arr", "sabnzbd", "silo", "cross-seed", "bazarr"):
             continue
         try:
             if spec.api_family == "arr":
@@ -351,6 +352,9 @@ def doctor_payload(
                     detail = t("repond, version {version}", version=client.version)
             elif spec.api_family == "sabnzbd":
                 with SabnzbdClient(inst.url(cfg.host), inst.api_key or inst.password or "") as client:
+                    detail = t("repond, version {version}", version=client.version)
+            elif spec.api_family == "bazarr":
+                with BazarrClient(inst.url(cfg.host), inst.api_key or "") as client:
                     detail = t("repond, version {version}", version=client.version)
             elif spec.api_family == "cross-seed":
                 with CrossSeedClient(inst.url(cfg.host), inst.api_key or "") as client:

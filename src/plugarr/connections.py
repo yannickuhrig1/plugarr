@@ -16,6 +16,7 @@ LABELS = {
 ROLES = {
     'prowlarr': (0, 'Indexeurs'), 'autobrr': (0, 'Annonces IRC'),
     'cross-seed': (0, 'Cross-seeding'),
+    'bazarr': (0, 'Sous-titres'),
     'seerr': (0, 'Demandes'), 'recyclarr': (0, 'Profils de qualité'),
     'qui': (0, 'Interface torrent'), 'flood': (0, 'Interface torrent'),
     'sonarr': (1, 'Séries et anime'), 'radarr': (1, 'Films'),
@@ -69,6 +70,8 @@ def topology(cfg, saved=None):
     for sid in ('sonarr', 'radarr'):
         add('cross-seed', sid, 'cross_seed_arr', 'Recherche ID', 'Interroge les identifiants IMDb/TMDB pour améliorer les correspondances.')
     add('cross-seed', 'prowlarr', 'cross_seed_indexers', 'Flux Torznab', 'Utilise les flux Torznab des indexeurs torrent actifs.')
+    for sid in ('sonarr', 'radarr'):
+        add('bazarr', sid, 'subtitles', 'Sous-titres', 'Télécharge automatiquement les sous-titres des médias suivis.')
     for sid in ('sonarr', 'radarr'):
         add('seerr', sid, 'request', 'Demandes', 'Envoie les demandes ; le câblage nécessite un profil de qualité disponible.')
         if cfg.recyclarr_templates.get(sid, DEFAULT_TEMPLATES.get(sid, '')):

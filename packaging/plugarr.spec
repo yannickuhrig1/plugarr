@@ -101,6 +101,7 @@ a = Analysis(
         "plugarr.mcp_http",
         "plugarr.admin_indexers",
         "plugarr.clients.cross_seed",
+        "plugarr.clients.bazarr",
         "plugarr.storage_manager",
     ],
     hookspath=[],

@@ -112,6 +112,12 @@ _CROSS_SEED = (
     "@sha256:9485158e070d710118140c5b043b2e9f1217b6e97d5b6455febcef912d54a967"
 )
 
+#: Bazarr (sous-titres automatiques pour Sonarr et Radarr, port 6767).
+_BAZARR = (
+    "lscr.io/linuxserver/bazarr:1.6.3"
+    "@sha256:80949d78aac6b9b1fb7a242b480e74b0370a80be966fc14bdd2133ecd93098fa"
+)
+
 #: Shelfarr et son compagnon Libation doivent toujours avancer ensemble. Les
 #: deux condensats sont ceux des INDEX multi-architecture 2026.09.18.1 publies
 #: par le projet, donc valables sur amd64 comme sur arm64.
@@ -413,6 +419,18 @@ CATALOG: dict[str, ServiceSpec] = {
         api_family="cross-seed",
         notes="Cross-seeding automatique via hardlinks sous /data. API locale sans interface web.",
     ),
+    "bazarr": ServiceSpec(
+        id="bazarr",
+        display_name="Bazarr",
+        category=Category.ARR,
+        image=_BAZARR,
+        internal_port=6767,
+        default_host_port=6767,
+        config_dir="bazarr",
+        requires_one_of=("sonarr", "radarr"),
+        api_family="bazarr",
+        notes="Sous-titres automatiques pour Sonarr et Radarr.",
+    ),
     "qui": ServiceSpec(
         id="qui",
         display_name="qui",
@@ -477,6 +495,7 @@ STARTUP_ORDER = (
     # au meme endpoint, et son test de connexion les contacte reellement.
     "autobrr",
     "cross-seed",
+    "bazarr",
     "jellyfin",
     # Les appoints de Silo AVANT lui : `depends_on` exige qu'ils soient sains,
     # et l'ordre de cette liste decide aussi de l'ordre d'affichage.

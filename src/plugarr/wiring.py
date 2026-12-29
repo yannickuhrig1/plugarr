@@ -16,6 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from . import catalog, journal, langues, reprise
+from .clients import bazarr as bazarr_mod
 from .clients import cross_seed as cross_seed_mod
 from .clients import recyclarr as recyclarr_cfg
 from .clients.arr import ArrClient
@@ -1652,6 +1653,43 @@ class Wirer:
             warnings=[] if ok_api else ["redemarrez cross-seed pour recharger config.js"],
         )
 
+    def step_bazarr(self) -> StepResult:
+        """Configure Bazarr (`config/config.yaml` + API) vers Sonarr et Radarr."""
+        from pathlib import Path
+
+        inst = self.cfg.services["bazarr"]
+        if inst.adopted:
+            return StepResult(
+                "bazarr/setup",
+                ok=True,
+                detail=t("service existant, configuration laissee telle quelle"),
+            )
+        written, message = bazarr_mod.seed_config(
+            Path(self.cfg.config_path("bazarr")),
+            self.cfg,
+            overwrite=True,
+        )
+        synced = False
+        ok_api = False
+        try:
+            with bazarr_mod.BazarrClient(inst.url(self.cfg.host), inst.api_key or "") as client:
+                client.wait_ready(timeout=60.0)
+                synced = client.sync_arr_settings(self.cfg)
+                ok_api = True
+        except (WiringError, OSError):
+            ok_api = False
+        cibles = [sid for sid in ("sonarr", "radarr") if self.cfg.enabled(sid)]
+        detail = f"{message} ({', '.join(cibles) or 'aucun *arr'})"
+        if ok_api:
+            detail += " (API synchronisee)" if synced else " (API verifiee)"
+        return StepResult(
+            "bazarr/setup",
+            ok=True,
+            detail=detail,
+            created=written or synced,
+            warnings=[] if ok_api else [t("redemarrez Bazarr pour recharger config/config.yaml")],
+        )
+
     def step_qui(self) -> StepResult:
         """Relie l'interface qui a l'instance qBittorrent de la stack.
 
@@ -1786,6 +1824,9 @@ class Wirer:
 
         if cfg.enabled("cross-seed"):
             steps.append(WiringStep("cross-seed/setup", self.step_cross_seed))
+
+        if cfg.enabled("bazarr"):
+            steps.append(WiringStep("bazarr/setup", self.step_bazarr))
 
         # qui n'a d'interet que reliee a une instance. Sans cette etape, elle etait
         # installee puis laissee vide : l'utilisateur ouvrait une interface qui lui

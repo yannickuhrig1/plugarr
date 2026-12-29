@@ -248,6 +248,20 @@ h2{margin:28px 0 12px;color:var(--muted);font-size:.75rem;font-weight:700;letter
 .idx-table tr:last-child td{border-bottom:0}
 /* Tableaux Dossiers & pied de page */
 table{border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+/* Section Telephone */
+#mobile label{display:grid;gap:6px;margin:10px 0;width:100%}
+#mobile label.inline-choice{display:flex;align-items:center;gap:10px;width:auto}
+#mobile select,#mobile input:not([type=checkbox]){width:100%;max-width:560px}
+#mobile .mobile-export{margin:18px 0 0;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--canvas);display:grid;gap:10px}
+#mobile .mobile-export[hidden]{display:none!important}
+#mobile .mobile-export .primary{background:var(--brand-grad);color:#fff;border:0}
+#mobile .mobile-field{display:flex;align-items:end;gap:8px;margin:10px 0;flex-wrap:wrap}
+#mobile .mobile-field label{flex:1 1 260px;margin:0}
+#mobile .phone-qr{margin-top:10px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);display:grid;gap:10px;justify-items:start}
+#mobile .phone-qr[hidden]{display:none!important}
+#mobile .phone-qr svg{width:220px;max-width:100%;height:auto;border-radius:8px}
+#mobile .phone-qr code{font-size:.8rem;color:var(--muted);word-break:break-all}
+#mobile .notice{margin:6px 0;color:var(--muted);font-size:.86rem}
 th{font-size:.72rem;letter-spacing:.08em}
 footer{margin:28px 0 40px;padding-top:18px;border-top:1px solid var(--line);font-size:.82rem;color:var(--muted)}
 #connections #wiring-graph{--primaire:#8b36c9;--secondaire:#e4638a;--accent:#f79b45;--scene:#0d0f18;--disque:#131520;--ligne:#262a3e;--texte:#f1f2f7;--attenue:#8e92a8}
@@ -288,6 +302,7 @@ MARKUP = (
     '<a href="#indexers" data-view="indexers">Indexeurs <span class="nav-badge" id="nav-indexers-count">—</span></a>'
     '<a href="#connections" data-view="connections">Connexions</a>'
     '<a href="#veille" data-view="veille">Veille &amp; Métriques</a>'
+    '<a href="#mobile" data-view="mobile">Téléphone</a>'
     '<a href="#maintenance" data-view="maintenance">Maintenance</a>'
     '<a href="#preferences" data-view="preferences">Paramètres</a>'
     '<p class="console-local">Console locale · les identifiants restent sur cette machine.</p>'
@@ -306,6 +321,7 @@ OVERVIEW = '''<section id="overview" class="console-panel">
     <a class="shortcut-card" href="#indexers"><strong>Indexeurs</strong><span>Rechercher, ajouter et importer dans Prowlarr</span></a>
     <a class="shortcut-card" href="#connections"><strong>Connexions</strong><span>Inspecter et tester le graphe de câblage</span></a>
     <a class="shortcut-card" href="#veille"><strong>Veille &amp; Métriques</strong><span>Débits, VPN, disques et conteneurs</span></a>
+    <a class="shortcut-card" href="#mobile"><strong>Téléphone</strong><span>Configurer Dashboarr, nzb360 et qbRemote</span></a>
     <a class="shortcut-card" href="#maintenance"><strong>Maintenance</strong><span>Sauvegarde, diagnostic et mises à jour</span></a>
   </div>
   <div id="alerts" aria-live="polite"></div>
@@ -360,6 +376,32 @@ PANELS = connection_map.MARKUP + '''
       <div id="idx-backup-preview"></div>
     </div>
   </div>
+</section>
+<section class="console-panel" id="mobile">
+  <div class="idx-item-head">
+    <h2 style="margin:0">Configurer mon téléphone</h2>
+    <button type="button" id="mobile-refresh">Actualiser les accès</button>
+  </div>
+  <p class="note">Générez un fichier de configuration prêt à importer dans <strong>Dashboarr</strong>, <strong>nzb360</strong> ou <strong>qbRemote</strong>, ou envoyez-le directement au téléphone par QR code. Les secrets actuels de votre stack sont utilisés.</p>
+  <label>Application mobile
+    <select id="mobile-client">
+      <option value="nzb360">nzb360</option>
+      <option value="qbremote">qbRemote (Android)</option>
+      <option value="other">Autre</option>
+    </select>
+  </label>
+  <label>Application
+    <select id="mobile-service"></select>
+  </label>
+  <label>Connexion
+    <select id="mobile-network">
+      <option value="local">Local</option>
+      <option value="remote">Remote</option>
+    </select>
+  </label>
+  <p id="mobile-help" class="note"></p>
+  <div id="mobile-fields"></div>
+  <p id="mobile-copy-status" class="note" role="status"></p>
 </section>
 <section class="console-panel" id="maintenance">
   <h2>Maintenance</h2>
@@ -447,7 +489,7 @@ if(servicesTitle){
   toolbar.innerHTML='<input id="pa-service-search" class="pa-search" type="search" placeholder="Rechercher un service…" aria-label="Rechercher un service"><div class="pa-pills" id="pa-service-filters"><button type="button" class="pa-pill active" data-filter="all">Tous</button><button type="button" class="pa-pill" data-filter="up">En marche</button><button type="button" class="pa-pill" data-filter="down">Arrêtés</button><button type="button" class="pa-pill" data-filter="add">À ajouter</button></div>';
   servicesView.append(servicesTitle,toolbar);
   let node=servicesView.nextSibling;
-  while(node&&!(node.nodeType===1&&(node.id==='indexers'||node.id==='connections'||node.id==='maintenance'||node.id==='preferences'||node.tagName==='FOOTER'))){
+  while(node&&!(node.nodeType===1&&(node.id==='indexers'||node.id==='connections'||node.id==='mobile'||node.id==='maintenance'||node.id==='preferences'||node.tagName==='FOOTER'))){
     const next=node.nextSibling;
     servicesView.append(node);
     node=next;
@@ -468,6 +510,7 @@ const VIEWS={
   indexers:['indexers'],
   connections:['connections'],
   veille:['veille'],
+  mobile:['mobile'],
   maintenance:['maintenance'],
   preferences:['preferences']
 };
@@ -485,12 +528,38 @@ function showView(name){
     ids.forEach(id=>{const node=$(id);if(node)node.classList.toggle('pa-hidden',v!==target);});
   });
   if(target==='indexers'&&!indexersLoaded){loadIndexers();}
+  if(target==='mobile'){loadMobile();}
   if(target==='preferences'&&!storageLoaded){loadStorage();}
   if(target==='connections'&&window.PlugArrMap&&typeof window.PlugArrMap.updateStatus==='function'){
     setTimeout(()=>window.dispatchEvent(new Event('resize')),40);
   }
 }
-window.addEventListener('hashchange',()=>{showView((location.hash||'#overview').slice(1));});
+window.addEventListener('hashchange',()=>{let mobileLoaded=false;
+async function phoneShareRequest(url,body){
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body});
+  const d=await r.json();
+  if(!r.ok||d.error)throw new Error(d.error||'Envoi au téléphone impossible');
+  return d;
+}
+async function loadMobile(){
+  try{
+    const d=await api('mobile');
+    if(window.PlugArrRemote&&typeof window.PlugArrRemote.mountMobile==='function'){
+      window.PlugArrRemote.mountMobile(d,{request:phoneShareRequest});
+      if(!mobileLoaded){
+        const sel=$('mobile-client');
+        if(sel&&[...sel.options].some(o=>o.value==='dashboarr')){sel.value='dashboarr';sel.dispatchEvent(new Event('change'));}
+      }
+      mobileLoaded=true;
+    }
+  }catch(err){
+    const h=$('mobile-help');if(h)h.textContent=err.message||'Impossible de charger les accès mobiles.';
+  }
+}
+const mobileRefresh=$('mobile-refresh');
+if(mobileRefresh)mobileRefresh.onclick=()=>loadMobile();
+
+showView((location.hash||'#overview').slice(1));});
 document.querySelectorAll('.console-nav a[data-view],.shortcut-card').forEach(a=>{
   a.addEventListener('click',()=>{
     const h=(a.getAttribute('href')||'').slice(1);
@@ -907,6 +976,31 @@ if(storageForm)storageForm.onsubmit=async e=>{
     if(status)status.textContent='× '+(err.message||'Échec');
   }
 };
+
+let mobileLoaded=false;
+async function phoneShareRequest(url,body){
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body});
+  const d=await r.json();
+  if(!r.ok||d.error)throw new Error(d.error||'Envoi au téléphone impossible');
+  return d;
+}
+async function loadMobile(){
+  try{
+    const d=await api('mobile');
+    if(window.PlugArrRemote&&typeof window.PlugArrRemote.mountMobile==='function'){
+      window.PlugArrRemote.mountMobile(d,{request:phoneShareRequest});
+      if(!mobileLoaded){
+        const sel=$('mobile-client');
+        if(sel&&[...sel.options].some(o=>o.value==='dashboarr')){sel.value='dashboarr';sel.dispatchEvent(new Event('change'));}
+      }
+      mobileLoaded=true;
+    }
+  }catch(err){
+    const h=$('mobile-help');if(h)h.textContent=err.message||'Impossible de charger les accès mobiles.';
+  }
+}
+const mobileRefresh=$('mobile-refresh');
+if(mobileRefresh)mobileRefresh.onclick=()=>loadMobile();
 
 showView((location.hash||'#overview').slice(1));
 refresh();graph();veille();setInterval(refresh,15000);setInterval(veille,5000);document.addEventListener('visibilitychange',veille);api('status').catch(()=>{});

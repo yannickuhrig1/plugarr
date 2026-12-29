@@ -29,7 +29,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 DUREE = 600
 TAILLE_MAX = 1024 * 1024
-NOM_FICHIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,118}\.zip")
+NOM_FICHIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,118}\.(?:zip|json)")
 
 
 class PartageTelephone:
@@ -140,8 +140,9 @@ class _Gestionnaire(BaseHTTPRequestHandler):
             self.end_headers()
             return
         contenu, nom = resultat
+        ctype = "application/json; charset=utf-8" if nom.endswith(".json") else "application/zip"
         self.send_response(200)
-        self.send_header("Content-Type", "application/zip")
+        self.send_header("Content-Type", ctype)
         self.send_header("Content-Disposition", f'attachment; filename="{nom}"')
         self.send_header("Content-Length", str(len(contenu)))
         self.send_header("Cache-Control", "no-store")

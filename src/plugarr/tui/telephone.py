@@ -1,7 +1,7 @@
 """Ecran « Configurer mon telephone » : parite avec l'assistant web.
 
-Demande du 26/09/2026. Memes fichiers que la page web (nzb360, qbRemote, Arr
-Control), fabriques par `plugarr.telephone`, dont les sorties sont comparees a
+Demande du 26/09/2026. Memes fichiers que la page web (Dashboarr, nzb360,
+qbRemote), fabriques par `plugarr.telephone`, dont les sorties sont comparees a
 celles de la page. Le fichier s'enregistre dans le dossier du projet, ou part
 vers le telephone par un lien a usage unique, affiche en QR code dans le
 terminal.
@@ -52,7 +52,7 @@ class PhoneScreen(WizardScreen):
             )
             with Horizontal(classes="ph-row"):
                 yield Select(
-                    [("nzb360", "nzb360"), ("qbRemote (Android)", "qbremote"), ("Arr Control", "arrcontrol"),
+                    [("nzb360", "nzb360"), ("qbRemote (Android)", "qbremote"), ("Dashboarr", "dashboarr"),
                      (t("Autre (champs a recopier)"), "other")],
                     value="nzb360", allow_blank=False, id="ph-client",
                 )
@@ -128,11 +128,11 @@ class PhoneScreen(WizardScreen):
         if reseau == "remote" and not distant_possible:
             self.query_one("#ph-network", Select).value = "local"
             reseau = "local"
-        fichier = client in ("nzb360", "qbremote", "arrcontrol")
+        fichier = client in ("nzb360", "qbremote", "dashboarr")
         self._visible("#ph-service", client == "other")
         self._visible("#ph-fields", client == "other")
         self._visible("#ph-show", client == "other")
-        self._visible("#ph-ssid", client in ("nzb360", "qbremote") and reseau == "remote")
+        self._visible("#ph-ssid", client in ("nzb360", "qbremote", "dashboarr") and reseau == "remote")
         self._visible("#ph-base", client in ("nzb360", "qbremote"))
         self._visible("#ph-target", client == "nzb360" and self._base_nzb is not None)
         self._visible(
@@ -164,13 +164,19 @@ class PhoneScreen(WizardScreen):
 
     def _apercu(self, data: dict, client: str, reseau: str) -> tuple[str, bool]:
         confirme = self.query_one("#ph-confirm", Checkbox).value
-        if client == "arrcontrol":
-            payload, omis = telephone.arr_control(data, reseau)
-            message = t("{nombre} application(s) incluse(s) pour Arr Control.", nombre=len(payload["services"]))
+        if client == "dashboarr":
+            payload, omis, switching = telephone.dashboarr(data, reseau, self._ssid())
+            nb = sum(len(v) for v in payload["services"].values())
+            message = t("{nombre} application(s) incluse(s) pour Dashboarr.", nombre=nb)
+            if switching:
+                message += " " + t(
+                    "Sur le Wi-Fi « {ssid} », {nombre} application(s) basculent sur l'adresse locale.",
+                    ssid=self._ssid(), nombre=switching,
+                )
             if omis:
                 message += " " + t("Non incluses (adresse ou identifiants indisponibles) : {noms}.", noms=", ".join(omis))
-            message += " " + t("Un profil utilise un seul reseau. Ce fichier contient vos secrets : gardez-le prive.")
-            return message, bool(payload["services"])
+            message += " " + t("Dans Dashboarr : Parametres -> Sauvegarde -> Importer. Ce fichier contient vos secrets : gardez-le prive.")
+            return message, nb > 0
         if client == "nzb360":
             resultat = self._resultat_nzb(data, reseau)
             message = t("nzb360 24.4.1 : {nombre} application(s).", nombre=resultat["count"])
@@ -317,9 +323,9 @@ class PhoneScreen(WizardScreen):
     def _fabriquer(self) -> tuple[bytes, str]:
         client, reseau = self._valeur("#ph-client"), self._valeur("#ph-network")
         data = self._donnees()
-        if client == "arrcontrol":
-            payload, _omis = telephone.arr_control(data, reseau)
-            return telephone.arr_control_json(payload), f"plugarr-arr-control-{reseau}.json"
+        if client == "dashboarr":
+            payload, _omis, _switching = telephone.dashboarr(data, reseau, self._ssid())
+            return telephone.dashboarr_json(payload), f"plugarr-dashboarr-{reseau}.json"
         if client == "nzb360":
             resultat = self._resultat_nzb(data, reseau)
             nom = (f"nzb360_backup_plugarr-fusion-{reseau}.zip" if self._base_nzb is not None

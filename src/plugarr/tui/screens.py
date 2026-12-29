@@ -2242,7 +2242,7 @@ class ReportScreen(WizardScreen):
 
     @on(Button.Pressed, "#phone")
     def open_phone(self) -> None:
-        """Parite avec l'assistant web : fichiers nzb360, qbRemote, Arr Control."""
+        """Parite avec l'assistant web : fichiers Dashboarr, nzb360, qbRemote."""
         from .telephone import PhoneScreen
 
         self.app.push_screen(PhoneScreen())

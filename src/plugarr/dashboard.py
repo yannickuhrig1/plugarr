@@ -478,6 +478,7 @@ def render(cfg: StackConfig, *, failed: int = 0, live: bool = False, remote_repo
         ai_head=(
             '<link rel="stylesheet" href="/ai-panel.css">'
             '<script src="/ai-panel.js" defer></script>'
+            '<script src="/remote.js" defer></script>'
             if live
             else ""
         ),

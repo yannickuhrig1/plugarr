@@ -141,17 +141,21 @@ def test_jellyfin_n_est_pas_exige():
 class _Faux(DroppedNeedleClient):
     """Journalise les corps envoyes au lieu de les emettre."""
 
-    def __init__(self, *, requis=True, sabnzbd=None, jellyfin=None):
+    def __init__(self, *, requis=True, sabnzbd=None, jellyfin=None, api_version=3):
         self.name = "faux"
         self._requis = requis
         self._sab = dict(sabnzbd or {})
         self._jf = dict(jellyfin or {})
+        self._token = None
+        self._api_version = api_version
         self.corps: list[tuple[str, dict]] = []
 
     def _request(self, method, path, **kw):
         corps = kw.get("json") or {}
         self.corps.append((f"{method} {path}", corps))
         if path == "/auth/setup/status":
+            if self._api_version >= 3:
+                return {"setup_required": self._requis, "code_required": False}
             return {"required": self._requis}
         if path == "/auth/setup":
             self._requis = False
@@ -335,4 +339,49 @@ def test_une_cle_perimee_est_remplacee_meme_si_le_reste_est_identique():
     assert faux.ensure_sabnzbd(**args) is True
     assert faux._sab["api_key"] == "NOUVELLE"
     assert faux.ensure_sabnzbd(**args) is False
+
+
+def test_client_v3_routes_et_bascule_v1():
+    """DroppedNeedle v3.5.0 utilise /api/v3 + Bearer ; v2.x reste pris en charge via bascule sur 404."""
+    import httpx
+
+    v3_calls: list[tuple[str, str, str | None]] = []
+
+    def handler_v3(request: httpx.Request) -> httpx.Response:
+        v3_calls.append((request.method, request.url.path, request.headers.get("authorization")))
+        if request.url.path == "/api/v3/auth/setup/status":
+            return httpx.Response(200, json={"setup_required": True, "code_required": False})
+        if request.url.path == "/api/v3/auth/setup":
+            return httpx.Response(200, json={"token": "tok-v3"})
+        if request.url.path == "/api/v3/settings/download-clients/sabnzbd":
+            if request.method == "GET":
+                return httpx.Response(200, json={"enabled": False})
+            return httpx.Response(200, json={"enabled": True})
+        return httpx.Response(404)
+
+    client_v3 = DroppedNeedleClient("http://dn.test")
+    client_v3._http = httpx.Client(base_url="http://dn.test", transport=httpx.MockTransport(handler_v3))
+    assert client_v3.setup(username="plugarr", password="SecretPassword123!") is True
+    assert client_v3.ensure_sabnzbd(
+        url="http://sabnzbd:8085", api_key="KEY", categorie="music", montage="/data/usenet"
+    ) is True
+    assert ("PUT", "/api/v3/settings/download-clients/sabnzbd", "Bearer tok-v3") in v3_calls
+
+    v1_calls: list[str] = []
+
+    def handler_v1(request: httpx.Request) -> httpx.Response:
+        v1_calls.append(request.url.path)
+        if request.url.path.startswith("/api/v3/"):
+            return httpx.Response(404)
+        if request.url.path == "/api/v1/auth/setup/status":
+            return httpx.Response(200, json={"required": False})
+        if request.url.path == "/api/v1/download-clients/sabnzbd":
+            return httpx.Response(200, json={"enabled": False})
+        return httpx.Response(404)
+
+    client_v1 = DroppedNeedleClient("http://dn.test")
+    client_v1._http = httpx.Client(base_url="http://dn.test", transport=httpx.MockTransport(handler_v1))
+    assert client_v1.needs_setup is False
+    assert client_v1._api_version == 1
+    assert "/api/v1/auth/setup/status" in v1_calls
 

@@ -731,12 +731,18 @@ def _service_block(cfg: StackConfig, service_id: str) -> dict:
             "start_period": "30s",
         }
     elif service_id == "silo":
+        block["stop_grace_period"] = "2m"
         block["environment"] = {
             "MODE": "integrated",
             # Les ports INTERNES ne bougent jamais. Le decalage se fait cote
             # hote, ce que le projet prevoit explicitement.
             "PORT": "8080",
             "JF_PORT": "8096",
+            # L'image omnibus execute Silo sous PUID:PGID et laisse PostgreSQL
+            # et Redis internes desactives des que DATABASE_URL et REDIS_URL
+            # sont definis (docker-compose.advanced.yml amont).
+            "PUID": str(cfg.puid),
+            "PGID": str(cfg.pgid),
             # Sans elle, le serveur refuse de demarrer. Sa PERTE rend les
             # secrets chiffres irrecuperables : elle est donc generee une fois,
             # conservee dans le .env, et signalee a l'utilisateur.
@@ -750,8 +756,10 @@ def _service_block(cfg: StackConfig, service_id: str) -> dict:
         }
         block["volumes"] = [
             f"${{CONFIG_ROOT}}/{spec.config_dir}/plugins:/var/lib/silo/plugins",
+            f"${{CONFIG_ROOT}}/{spec.config_dir}/artwork:/var/lib/silo/artwork",
             f"${{CONFIG_ROOT}}/{spec.config_dir}/compat:/var/lib/silo/compat",
             f"${{CONFIG_ROOT}}/{spec.config_dir}/transcode:/tmp/silo-transcode",
+            f"${{CONFIG_ROOT}}/{spec.config_dir}/download-artifacts:/tmp/silo-download-artifacts",
             # LECTURE SEULE. Silo lit les medias, il ne les organise pas : ce
             # sont les *arr qui ecrivent. Le montage en lecture seule rend la
             # cohabitation sure plutot que simplement probable.

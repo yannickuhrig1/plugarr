@@ -15,7 +15,7 @@ const plain = value => JSON.parse(JSON.stringify(value, (k, v) => (typeof v === 
   const request = JSON.parse(fs.readFileSync(0, 'utf8'));
   const answer = {};
   const data = request.data;
-  answer.arr = ['local', 'remote'].map(network => plain(R.buildArrControlExport(data, network, 1790000000000)));
+  answer.dashboarr = [['local', ''], ['remote', ''], ['remote', 'Maison']].map(([network, ssid]) => plain(R.buildDashboarrExport(data, network, ssid, 1790000000000)));
   answer.nzb = [['local', ''], ['remote', ''], ['remote', 'Maison']].map(([network, ssid]) => {
     const r = R.buildNzb360Export(data, network, ssid);
     return {bytes: b64(r.bytes), count: r.count, omitted: [...r.omitted], switching: r.switching};

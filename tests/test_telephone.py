@@ -1,7 +1,7 @@
 """Le portage Python des exports du telephone rend la meme chose que web/remote.js.
 
 Demande du 26/09/2026 : le TUI doit offrir la configuration du telephone comme
-l'assistant web. Les formats (Arr Control, nzb360, qbRemote, QR code) sont
+l'assistant web. Les formats (Dashboarr, nzb360, qbRemote, QR code) sont
 compares a la reference JavaScript, octet par octet quand ils sont
 deterministes ; le chiffrement AES, a sel aleatoire, est verifie en relisant
 chaque archive avec l'autre implementation.
@@ -97,10 +97,10 @@ def _b64(octets: bytes) -> str:
     return base64.b64encode(octets).decode()
 
 
-def test_arr_control_identique(reference):
-    for network, attendu in zip(("local", "remote"), reference["arr"], strict=True):
-        payload, omis = telephone.arr_control(DATA, network, 1790000000000)
-        assert {"payload": payload, "omitted": omis} == attendu
+def test_dashboarr_identique(reference):
+    for (network, ssid), attendu in zip((("local", ""), ("remote", ""), ("remote", "Maison")), reference["dashboarr"], strict=True):
+        payload, omis, switching = telephone.dashboarr(DATA, network, ssid, 1790000000000)
+        assert {"payload": payload, "omitted": omis, "switching": switching} == attendu
 
 
 def test_nzb360_identique_octet_par_octet(reference):

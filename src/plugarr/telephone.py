@@ -1,4 +1,4 @@
-"""Configuration du telephone : exports Arr Control, nzb360, qbRemote et QR code.
+"""Configuration du telephone : exports Dashboarr, nzb360, qbRemote et QR code.
 
 Portage fidele de `web/remote.js`, pour que le TUI offre la meme chose que
 l'assistant web (demande du 26/09/2026). Les formats sont ceux releves dans des
@@ -25,15 +25,23 @@ from urllib.parse import urlsplit
 #: Applications dont PlugArr gere l'acces distant.
 IDS = ("sonarr", "radarr", "qbittorrent")
 #: Fiches du telephone : ces applications, plus celles sans acces distant.
-MOBILE_IDS = (*IDS, "sabnzbd", "lidarr", "seerr", "transmission")
+MOBILE_IDS = (*IDS, "prowlarr", "sabnzbd", "lidarr", "bazarr", "seerr", "transmission", "autobrr", "jellyfin")
 
-#: Schema version 1 des exports serveur d'Arr Control (arrServices).
-ARR_SERVICES = {
-    "sonarr": {"category": "library", "notifications": ["onGrab", "onDownload", "onUpgrade", "onHealthIssue"]},
-    "radarr": {"category": "library", "notifications": ["onGrab", "onDownload", "onUpgrade", "onHealthIssue"]},
-    "prowlarr": {"category": "indexers", "notifications": ["onHealthIssue", "onApplicationUpdate"]},
-    "seerr": {"category": "requests", "notifications": ["pending", "approved", "available", "failed"]},
-    "qbittorrent": {"category": "downloads", "notifications": []},
+#: Schema version 22 des sauvegardes Dashboarr (RenzoBeux/Dashboarr, store/config-schema.ts).
+#: Les versions recentes (v65+) migrent automatiquement v22 a l'import.
+DASHBOARR_VERSION = 22
+DASHBOARR_SERVICES = {
+    "sonarr": ("sonarr", "apiKey"),
+    "radarr": ("radarr", "apiKey"),
+    "lidarr": ("lidarr", "apiKey"),
+    "prowlarr": ("prowlarr", "apiKey"),
+    "bazarr": ("bazarr", "apiKey"),
+    "seerr": ("overseerr", "apiKey"),
+    "qbittorrent": ("qbittorrent", "userpass"),
+    "transmission": ("transmission", "userpass"),
+    "sabnzbd": ("sabnzbd", "apiKey"),
+    "autobrr": ("autobrr", "apiKey"),
+    "jellyfin": ("jellyfin", "apiKey"),
 }
 
 
@@ -88,49 +96,95 @@ def _service(data, sid):
     return next((s for s in data.get("services", []) if s.get("id") == sid), None)
 
 
-# -------------------------------------------------------------- Arr Control
+# ---------------------------------------------------------------- Dashboarr
 
 
-def arr_control(data: dict, network: str = "local", now: int | None = None) -> tuple[dict, list[str]]:
-    """buildArrControlExport : profil serveur a restaurer dans Arr Control."""
+def _iso_utc_ms(now_ms: int) -> str:
+    dt = datetime.fromtimestamp(now_ms / 1000, tz=UTC)
+    return dt.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now_ms % 1000:03d}Z"
+
+
+def dashboarr(
+    data: dict, network: str = "local", ssid: str = "", now: int | None = None
+) -> tuple[dict, list[str], int]:
+    """buildDashboarrExport : sauvegarde JSON a importer dans Dashboarr."""
     if network not in ("local", "remote"):
         raise ValueError("Unknown export network")
     now = int(datetime.now(UTC).timestamp() * 1000) if now is None else now
-    services, omis = [], []
+    clean_ssid = ssid.strip()[:64] if network == "remote" else ""
+    services: dict[str, list[dict]] = {}
+    secrets: dict[str, dict] = {}
+    omis: list[str] = []
+    switching = 0
     for service in data.get("services", []):
-        spec = ARR_SERVICES.get(service.get("id"))
+        spec = DASHBOARR_SERVICES.get(service.get("id"))
         if spec is None:
             continue
-        adresse = service.get("remote_url") if network == "remote" else (service.get("local_url") or service.get("url"))
-        if _url(adresse) is None:
-            omis.append(service.get("name"))
-            continue
-        qb = service["id"] == "qbittorrent"
-        if (not _present(service.get("username")) or not _present(service.get("password"))) if qb else not _present(service.get("api_key")):
-            omis.append(service.get("name"))
-            continue
-        champs = (
-            {"username": service["username"], "password": service["password"], "localUrl": adresse}
-            if qb
-            else {"apiKey": service["api_key"], "localUrl": adresse}
-        )
-        services.append({
-            "categoryId": spec["category"],
-            "serviceId": service["id"],
-            "name": service.get("name"),
-            "url": adresse,
-            "apiKey": None if qb else service["api_key"],
-            "config": {
-                "fields": champs, "remoteAccess": False, "remoteUrl": "", "secureHeaders": False,
-                "headerType": "custom", "headers": [], "networkMode": "auto", "retryRemoteOnAuthError": False,
-                "notifications": {cle: True for cle in spec["notifications"]},
-            },
+        dash_id, auth_kind = spec
+        local_url = _href_sans_slash(service.get("local_url") or service.get("url"))
+        remote_url = _href_sans_slash(service.get("remote_url"))
+        if network == "remote":
+            if not remote_url:
+                omis.append(service.get("name"))
+                continue
+        else:
+            if not local_url:
+                omis.append(service.get("name"))
+                continue
+        if auth_kind == "userpass":
+            if not _present(service.get("username")) or not _present(service.get("password")):
+                omis.append(service.get("name"))
+                continue
+            secret = {"username": service["username"], "password": service["password"]}
+        else:
+            if not _present(service.get("api_key")):
+                omis.append(service.get("name"))
+                continue
+            secret = {"apiKey": service["api_key"]}
+        inst_id = f"plugarr-{service['id']}"
+        auto_here = network == "remote" and bool(clean_ssid) and bool(local_url)
+        if auto_here:
+            switching += 1
+        services.setdefault(dash_id, []).append({
+            "id": inst_id,
+            "enabled": True,
+            "name": service.get("name") or dash_id,
+            "localUrl": local_url if (network == "local" or local_url) else "",
+            "remoteUrl": remote_url if network == "remote" else "",
+            "useRemote": network == "remote" and not auto_here,
+            "ignoreCertErrors": False,
         })
-    serveur = f"PlugArr{' DEMO' if data.get('demo') else ''} ({'remote' if network == 'remote' else 'local'})"
-    return {"version": 1, "exportedAt": now, "server": serveur, "services": services}, omis
+        secrets[inst_id] = secret
+    auto_switch = network == "remote" and bool(clean_ssid) and switching > 0
+    home_networks = [{"id": "plugarr-home-wifi", "ssid": clean_ssid, "bssid": ""}] if auto_switch else []
+    dashboard_id = "plugarr-dashboard"
+    payload = {
+        "version": DASHBOARR_VERSION,
+        "exportedAt": _iso_utc_ms(now),
+        "services": services,
+        "secrets": secrets,
+        "autoSwitchNetwork": auto_switch,
+        "homeNetworks": home_networks,
+        "dashboards": [
+            {
+                "id": dashboard_id,
+                "name": "PlugArr DEMO" if data.get("demo") else "Default",
+                "widgets": [
+                    {"id": "plugarr-w-health", "widgetId": "service-health"},
+                    {"id": "plugarr-w-queue", "widgetId": "radarr-queue"},
+                    {"id": "plugarr-w-cal", "widgetId": "calendar"},
+                ],
+                "icon": "LayoutDashboard",
+                "color": "#3b82f6",
+                "pinnedTabs": ["downloads", "calendar", "services"],
+            }
+        ],
+        "activeDashboardId": dashboard_id,
+    }
+    return payload, omis, switching
 
 
-def arr_control_json(payload: dict) -> bytes:
+def dashboarr_json(payload: dict) -> bytes:
     """`JSON.stringify(payload, null, 2)`."""
     return json.dumps(payload, indent=2, ensure_ascii=False).encode("utf-8")
 
@@ -586,38 +640,48 @@ def nzb_slot(sid: str) -> str:
 
 def nzb360_groups(data: dict, network: str = "local", ssid: str = "") -> tuple[dict, list[str], set[str]]:
     """nzb360Groups : cles ecrites par PlugArr, regroupees par application."""
-    payload, omis = arr_control(
-        {**data, "services": [s for s in data.get("services", []) if s.get("id") in IDS]}, network
-    )
+    if network not in ("local", "remote"):
+        raise ValueError("Unknown export network")
     maison = ssid if network == "remote" and ssid else ""
-    groupes, bascule = {}, set()
+    groupes, omis, bascule = {}, [], set()
 
     def adresse_locale(sid):
         service = _service(data, sid) or {}
         return _href_sans_slash(service.get("local_url") or service.get("url"))
 
-    for service in payload["services"]:
-        prefixe = {"sonarr": "nzbdrone", "radarr": "radarr", "qbittorrent": "torrent"}[service["serviceId"]]
-        local = adresse_locale(service["serviceId"]) if maison else ""
+    for service in data.get("services", []):
+        sid = service.get("id")
+        if sid not in IDS:
+            continue
+        adresse = service.get("remote_url") if network == "remote" else (service.get("local_url") or service.get("url"))
+        if _url(adresse) is None:
+            omis.append(service.get("name"))
+            continue
+        qb = sid == "qbittorrent"
+        if (not _present(service.get("username")) or not _present(service.get("password"))) if qb else not _present(service.get("api_key")):
+            omis.append(service.get("name"))
+            continue
+        prefixe = {"sonarr": "nzbdrone", "radarr": "radarr", "qbittorrent": "torrent"}[sid]
+        local = adresse_locale(sid) if maison else ""
         if local:
-            bascule.add(service["serviceId"])
+            bascule.add(sid)
         groupe = {
             f"{prefixe}_server_enabled_preference": True,
-            f"{prefixe}_server_primary_connectionstring_preference": service["url"],
+            f"{prefixe}_server_primary_connectionstring_preference": adresse,
             f"{prefixe}_server_local_connectionstring_preference": local,
             f"{prefixe}_server_SSID_preference": maison if local else "",
             f"{prefixe}_localconnectionswitch_preference": bool(local),
         }
-        if service["serviceId"] == "qbittorrent":
+        if qb:
             groupe.update({
                 "torrent_client_preference": "qbittorrent",
-                "torrent_username": service["config"]["fields"]["username"],
-                "torrent_password": service["config"]["fields"]["password"],
+                "torrent_username": service["username"],
+                "torrent_password": service["password"],
                 "torrent_rpc_path": "",
             })
         else:
-            groupe[f"{prefixe}_apikey_preference"] = service["apiKey"]
-        groupes[service["serviceId"]] = groupe
+            groupe[f"{prefixe}_apikey_preference"] = service["api_key"]
+        groupes[sid] = groupe
 
     sab = _service(data, "sabnzbd")
     if sab:

@@ -102,6 +102,18 @@ class DemoHandler(BaseHTTPRequestHandler):
                 </script></head>''', 1)
                 self.send(page, page=True, cookie=True)
                 return
+            if route == '/remote.js':
+                asset = (Path(__file__).resolve().parent / 'web' / 'remote.js').read_bytes()
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/javascript; charset=utf-8')
+                self.send_header('Content-Length', str(len(asset)))
+                self.end_headers()
+                self.wfile.write(asset)
+                return
+            if route == '/api/mobile':
+                from . import telephone
+                self.send(telephone.donnees_rapport(srv.cfg, demo=True))
+                return
             if route == '/api/status':
                 data = {'engine_available': True, 'services': [
                     {'id': sid, 'name': ('Gluetun' if sid == 'gluetun' else catalog.get(sid).display_name),
@@ -171,6 +183,15 @@ class DemoHandler(BaseHTTPRequestHandler):
         if not self.allowed():
             return
         srv, route = self.server, urlsplit(self.path).path
+        if route == '/api/phone-share':
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                if 0 < size <= 1024 * 1024:
+                    self.rfile.read(size)
+            except ValueError:
+                pass
+            self.send({'url': 'http://192.0.2.50:49152/t/demonstration', 'expires_in': 600, 'demo': True})
+            return
         try:
             size = int(self.headers.get('Content-Length', 0))
             if not 0 <= size <= 16384 or self.headers.get('Transfer-Encoding'):

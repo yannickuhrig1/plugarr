@@ -337,7 +337,7 @@ def test_silo_is_backed_up_before_its_update(server, cfg, monkeypatch):
     status, body, _headers = call(
         base + "/api/update",
         method="POST",
-        payload={"service": "silo", "target": "build-523", "backup_first": False},
+        payload={"service": "silo", "target": "build-99999", "backup_first": False},
     )
 
     assert status == 200

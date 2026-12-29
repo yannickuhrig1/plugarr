@@ -53,7 +53,9 @@ from . import (
     journal,
     mcp_http,
     orchestrator,
+    phone_share,
     storage_manager,
+    telephone,
     update_operation,
     updates,
     vpncheck,
@@ -825,10 +827,12 @@ class _Handler(BaseHTTPRequestHandler):
         route = urlparse(self.path).path
         if route == "/":
             self._send_dashboard()
-        elif route in ("/ai-panel.css", "/ai-panel.js"):
+        elif route in ("/ai-panel.css", "/ai-panel.js", "/remote.js"):
             asset_path = Path(__file__).resolve().parent / "web" / route.lstrip("/")
             mime = "text/css; charset=utf-8" if route.endswith(".css") else "text/javascript; charset=utf-8"
             self._send(HTTPStatus.OK, asset_path.read_bytes(), mime)
+        elif route == "/api/mobile":
+            self._json(telephone.donnees_rapport(self.cfg))
         elif route == "/api/mcp/config":
             self._json(
                 {
@@ -921,6 +925,9 @@ class _Handler(BaseHTTPRequestHandler):
             # inside /api/ai/approve acquires maintenance.operation via ToolContext.
             self._post_ai_route(route_brute)
             return
+        if route_brute == "/api/phone-share":
+            self._post_phone_share()
+            return
         if route_brute in admin_indexers.POST_ROUTES:
             # Execute indexer searches, live tracker validations, and backup uploads
             # OUTSIDE self.maintenance.operation so slow tracker timeouts never freeze
@@ -931,6 +938,32 @@ class _Handler(BaseHTTPRequestHandler):
         # mais sous le verrou d'OPERATION : les lectures d'etat passent.
         with self.maintenance.operation:
             self._post_authorised()
+
+    def _post_phone_share(self) -> None:
+        try:
+            ctype = self.headers.get("Content-Type", "").split(";")[0].strip().lower()
+            if ctype != "application/octet-stream" or self.headers.get("Transfer-Encoding"):
+                raise ValueError("Fichier de configuration attendu.")
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= phone_share.TAILLE_MAX:
+                raise ValueError("Taille de fichier refusee (1 Mo au plus).")
+            nom = parse_qs(urlparse(self.path).query).get("name", [""])[0]
+            contenu = self.rfile.read(length)
+            if len(contenu) != length:
+                raise ValueError("Televersement interrompu.")
+            with self.phone_share_lock:
+                hote = dashboard.resolve_host(self.cfg)[0]
+                partage = self.phone_share_holder[0]
+                if partage is None or partage.hote != hote:
+                    if partage is not None:
+                        partage.arreter()
+                    partage = phone_share.PartageTelephone(hote)
+                    self.phone_share_holder[0] = partage
+                result = partage.publier(contenu, nom)
+            self._json(result)
+        except (ValueError, TypeError) as exc:
+            vider_corps_requete(self)
+            self._json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
 
     def _post_indexer_route(self, route: str) -> None:
         if route == "/api/indexers/backup":
@@ -1310,6 +1343,8 @@ def build_server(
             "maintenance": Maintenance(cfg, project_dir),
             "ai_service": ai_client.AssistantService(),
             "indexer_session": admin_indexers.AdminIndexerSession(),
+            "phone_share_lock": threading.Lock(),
+            "phone_share_holder": [None],
             "enable_mcp": enable_mcp,
             "listening_host": host,
         },
@@ -1351,6 +1386,9 @@ def serve(
     except KeyboardInterrupt:
         pass
     finally:
+        partage = server.RequestHandlerClass.phone_share_holder[0]
+        if partage is not None:
+            partage.arreter()
         server.RequestHandlerClass.maintenance.stop.set()
         server.shutdown()
         server.server_close()

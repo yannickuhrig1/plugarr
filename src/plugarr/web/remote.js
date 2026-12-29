@@ -5,15 +5,22 @@ globalThis.PlugArrRemote = (() => {
   const el = (tag, text) => { const n=document.createElement(tag); if(text!==undefined)n.textContent=text; return n; };
   const ids=['sonarr','radarr','qbittorrent'];
   // Fiches du telephone : services sans acces distant gere par PlugArr en plus.
-  const mobileIds=[...ids,'sabnzbd','lidarr','seerr','transmission'];
-  // Version 1 server-export schema observed in the user's Arr Control export.
-  // Only service identifiers present in that sample are supported here.
-  const arrServices={
-    sonarr:{category:'library',notifications:['onGrab','onDownload','onUpgrade','onHealthIssue']},
-    radarr:{category:'library',notifications:['onGrab','onDownload','onUpgrade','onHealthIssue']},
-    prowlarr:{category:'indexers',notifications:['onHealthIssue','onApplicationUpdate']},
-    seerr:{category:'requests',notifications:['pending','approved','available','failed']},
-    qbittorrent:{category:'downloads',notifications:[]},
+  const mobileIds=[...ids,'prowlarr','sabnzbd','lidarr','bazarr','seerr','transmission','autobrr','jellyfin'];
+  // Dashboarr backup schema v22 (RenzoBeux/Dashboarr, store/config-schema.ts).
+  // Newer Dashboarr releases (v65+) migrate v22 automatically on import.
+  const DASHBOARR_VERSION=22;
+  const dashboarrServices={
+    sonarr:{id:'sonarr',auth:'apiKey'},
+    radarr:{id:'radarr',auth:'apiKey'},
+    lidarr:{id:'lidarr',auth:'apiKey'},
+    prowlarr:{id:'prowlarr',auth:'apiKey'},
+    bazarr:{id:'bazarr',auth:'apiKey'},
+    seerr:{id:'overseerr',auth:'apiKey'},
+    qbittorrent:{id:'qbittorrent',auth:'userpass'},
+    transmission:{id:'transmission',auth:'userpass'},
+    sabnzbd:{id:'sabnzbd',auth:'apiKey'},
+    autobrr:{id:'autobrr',auth:'apiKey'},
+    jellyfin:{id:'jellyfin',auth:'apiKey'},
   };
   // Sous-domaines proposes, et modes qui publient une adresse sur le domaine.
   const defaults={sonarr:'sonarr',radarr:'radarr',qbittorrent:'qb'}, domainModes=['https','cloudflare'];
@@ -238,18 +245,23 @@ globalThis.PlugArrRemote = (() => {
     if(secret){const show=el('button',text('Afficher','Show'));show.type='button';show.className='secondary';show.addEventListener('click',()=>{input.type=input.type==='password'?'text':'password';show.textContent=input.type==='password'?text('Afficher','Show'):text('Masquer','Hide');});row.append(show);}
     const button=el('button',text('Copier','Copy'));button.type='button';button.className='secondary';button.addEventListener('click',()=>copy(value));row.append(button);return row;
   }
-  function mountMobile(data){
+  function mountMobile(data,options){
+    if(options&&typeof options.request==='function')request=options.request;
     if(!mounted){
-      const option=el('option','Arr Control');option.value='arrcontrol';$('mobile-client').append(option);
-      const box=el('section');box.id='arr-export';box.className='mobile-export';box.hidden=true;
-      const label=el('label',text('Profil à restaurer dans Arr Control','Profile to restore in Arr Control'));
-      const select=el('select');select.id='arr-export-network';
+      const option=el('option','Dashboarr');option.value='dashboarr';$('mobile-client').append(option);
+      const box=el('section');box.id='dashboarr-export';box.className='mobile-export';box.hidden=true;
+      const label=el('label',text('Profil à importer dans Dashboarr','Profile to import in Dashboarr'));
+      const select=el('select');select.id='dashboarr-export-network';
       for(const [value,fr,en] of [['local','Réseau local','Local network'],['remote','À distance','Remote']]){const o=el('option',text(fr,en));o.value=value;select.append(o);}
       label.append(select);box.append(label);
-      const notice=el('p');notice.id='arr-export-notice';notice.className='notice';box.append(notice);
-      const button=el('button',text('Télécharger pour Arr Control','Download for Arr Control'));button.id='arr-export-download';button.type='button';button.className='primary';
-      button.addEventListener('click',downloadArrControl);select.addEventListener('change',renderArrExport);box.append(button);
-      const help=el('p',text('Dans Arr Control, utilisez l’import/restauration de serveur avec ce JSON. Sauvegardez vos réglages actuels avant l’import. Ce fichier contient vos secrets : gardez-le privé. Compatibilité à confirmer sur téléphone.','In Arr Control, import/restore this JSON server file. Back up existing settings first. This file contains your secrets: keep it private. Compatibility still needs phone validation.'));box.append(help);
+      const dashSsidLabel=el('label',text('Nom du Wi-Fi de la maison (facultatif) : Dashboarr bascule alors automatiquement sur les adresses locales','Home Wi-Fi name (optional): Dashboarr then switches automatically to local addresses'));
+      dashSsidLabel.id='dashboarr-export-ssid-label';const dashSsid=el('input');dashSsid.id='dashboarr-export-ssid';dashSsid.maxLength=64;dashSsid.autocomplete='off';dashSsid.spellcheck=false;
+      dashSsid.addEventListener('input',renderDashboarrExport);dashSsidLabel.append(dashSsid);box.append(dashSsidLabel);
+      const notice=el('p');notice.id='dashboarr-export-notice';notice.className='notice';box.append(notice);
+      const button=el('button',text('Télécharger pour Dashboarr','Download for Dashboarr'));button.id='dashboarr-export-download';button.type='button';button.className='primary';
+      button.addEventListener('click',()=>downloadDashboarr());select.addEventListener('change',renderDashboarrExport);box.append(button);
+      phoneButton(box,'dashboarr',()=>downloadDashboarr(true));
+      const help=el('p',text('Dans Dashboarr (Paramètres → Sauvegarde → Importer), sélectionnez ce fichier JSON. L’import remplace la configuration actuelle de Dashboarr : sauvegardez-la d’abord si besoin. Ce fichier contient vos secrets en clair : gardez-le privé.','In Dashboarr (Settings → Backup → Import), select this JSON file. Importing replaces your current Dashboarr configuration: back it up first if needed. This file contains unencrypted secrets: keep it private.'));box.append(help);
       $('mobile-fields').after(box);
       const nzbBox=el('section');nzbBox.id='nzb-export';nzbBox.className='mobile-export';
       const nzbLabel=el('label',text('Profil nzb360 24.4.1','nzb360 24.4.1 profile'));
@@ -298,45 +310,93 @@ globalThis.PlugArrRemote = (() => {
     }
     if(data){current=data;mobile();}
   }
-  function buildArrControlExport(data,network='local',now=Date.now()){
+  function buildDashboarrExport(data,network='local',ssid='',now=Date.now()){
     if(!['local','remote'].includes(network))throw new Error('Unknown export network');
-    const services=[], omitted=[];
+    const cleanSsid=network==='remote'?String(ssid||'').trim().slice(0,64):'';
+    const services={}, secrets={}, omitted=[];
+    let switching=0;
     const present=value=>typeof value==='string'&&value.length>0&&value!=='-';
+    const cleanUrl=address=>{
+      if(typeof address!=='string'||!address)return '';
+      try{const u=new URL(address);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)return '';return u.href.replace(/\/$/,'');}catch{return '';}
+    };
     for(const service of data.services){
-      const spec=Object.hasOwn(arrServices,service.id)?arrServices[service.id]:null;if(!spec)continue;
-      const address=network==='remote'?service.remote_url:(service.local_url||service.url);
-      let url;try{url=new URL(address);if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw Error();}catch{omitted.push(service.name);continue;}
-      const qb=service.id==='qbittorrent';
-      if(qb?(!present(service.username)||!present(service.password)):!present(service.api_key)){omitted.push(service.name);continue;}
-      const fields=qb?{username:service.username,password:service.password,localUrl:address}:{apiKey:service.api_key,localUrl:address};
-      services.push({categoryId:spec.category,serviceId:service.id,name:service.name,url:address,
-        apiKey:qb?null:service.api_key,
-        // A fixed-network profile uses the sample's proven localUrl schema.
-        // No guess about Arr Control's unverified remote-switching behaviour.
-        config:{fields,remoteAccess:false,remoteUrl:'',secureHeaders:false,headerType:'custom',headers:[],networkMode:'auto',retryRemoteOnAuthError:false,
-          notifications:Object.fromEntries(spec.notifications.map(key=>[key,true]))}});
+      const spec=Object.hasOwn(dashboarrServices,service.id)?dashboarrServices[service.id]:null;if(!spec)continue;
+      const localUrl=cleanUrl(service.local_url||service.url);
+      const remoteUrl=cleanUrl(service.remote_url);
+      if(network==='remote'?!remoteUrl:!localUrl){omitted.push(service.name);continue;}
+      let secret;
+      if(spec.auth==='userpass'){
+        if(!present(service.username)||!present(service.password)){omitted.push(service.name);continue;}
+        secret={username:service.username,password:service.password};
+      }else{
+        if(!present(service.api_key)){omitted.push(service.name);continue;}
+        secret={apiKey:service.api_key};
+      }
+      const instId=`plugarr-${service.id}`;
+      const autoHere=network==='remote'&&!!cleanSsid&&!!localUrl;
+      if(autoHere)switching++;
+      if(!services[spec.id])services[spec.id]=[];
+      services[spec.id].push({
+        id:instId,enabled:true,name:service.name||spec.id,
+        localUrl:(network==='local'||localUrl)?localUrl:'',
+        remoteUrl:network==='remote'?remoteUrl:'',
+        useRemote:network==='remote'&&!autoHere,
+        ignoreCertErrors:false,
+      });
+      secrets[instId]=secret;
     }
-    return {payload:{version:1,exportedAt:now,server:`PlugArr${data.demo?' DEMO':''} (${network==='remote'?'remote':'local'})`,services},omitted};
+    const autoSwitch=network==='remote'&&!!cleanSsid&&switching>0;
+    const homeNetworks=autoSwitch?[{id:'plugarr-home-wifi',ssid:cleanSsid,bssid:''}]:[];
+    const dashboardId='plugarr-dashboard';
+    const payload={
+      version:DASHBOARR_VERSION,
+      exportedAt:new Date(now).toISOString(),
+      services,secrets,
+      autoSwitchNetwork:autoSwitch,
+      homeNetworks,
+      dashboards:[{
+        id:dashboardId,
+        name:data.demo?'PlugArr DEMO':'Default',
+        widgets:[
+          {id:'plugarr-w-health',widgetId:'service-health'},
+          {id:'plugarr-w-queue',widgetId:'radarr-queue'},
+          {id:'plugarr-w-cal',widgetId:'calendar'},
+        ],
+        icon:'LayoutDashboard',
+        color:'#3b82f6',
+        pinnedTabs:['downloads','calendar','services'],
+      }],
+      activeDashboardId:dashboardId,
+    };
+    return {payload,omitted,switching};
   }
-  function renderArrExport(){
-    const box=$('arr-export');if(!box)return;
-    box.hidden=$('mobile-client').value!=='arrcontrol';if(box.hidden||!current)return;
-    const {payload,omitted}=buildArrControlExport(current,$('arr-export-network').value);
-    $('arr-export-download').disabled=payload.services.length===0;
-    let message=text(`${payload.services.length} application(s) incluse(s). Le fichier contient toutes les applications compatibles de ce profil, pas seulement la fiche affichée.`,`${payload.services.length} service(s) included. The file includes all compatible services in this profile, not just the displayed form.`);
+  function renderDashboarrExport(){
+    const box=$('dashboarr-export');if(!box)return;
+    box.hidden=$('mobile-client').value!=='dashboarr';if(box.hidden||!current)return;
+    const network=$('dashboarr-export-network').value;
+    const ssid=$('dashboarr-export-ssid').value.trim();
+    $('dashboarr-export-ssid-label').hidden=network!=='remote';
+    const {payload,omitted,switching}=buildDashboarrExport(current,network,ssid);
+    const count=Object.values(payload.services).reduce((n,list)=>n+list.length,0);
+    $('dashboarr-export-download').disabled=count===0;
+    if($('dashboarr-export-phone'))$('dashboarr-export-phone').disabled=count===0;
+    let message=text(`${count} application(s) incluse(s) pour Dashboarr. Le fichier contient toutes les applications compatibles de ce profil.`,`${count} service(s) included for Dashboarr. The file includes all compatible services in this profile.`);
+    if(switching)message+=' '+text(`Sur le Wi-Fi « ${ssid} », ${switching} application(s) basculent automatiquement sur l’adresse locale.`,`On Wi-Fi "${ssid}", ${switching} service(s) automatically switch to the local address.`);
     if(omitted.length)message+=' '+text('Non incluses (adresse ou identifiants indisponibles) : ','Not included (address or credentials unavailable): ')+omitted.join(', ')+'.';
-    message+=' '+text('Un profil utilise un seul réseau, sans bascule automatique.','A profile uses one network, without automatic switching.');
     if(current.demo)message+=' '+text('DÉMONSTRATION : accès fictifs uniquement.','DEMO: fictitious connections only.');
-    if($('arr-export-network').value==='remote')message+=' '+text('Vérifiez l’accès distant sur le téléphone. Avec Tailscale, connectez aussi le téléphone.','Verify remote access on your phone. With Tailscale, connect the phone too.');
-    $('arr-export-notice').textContent=message;
+    if(network==='remote')message+=' '+text('Vérifiez l’accès distant sur le téléphone. Avec Tailscale, connectez aussi le téléphone.','Verify remote access on your phone. With Tailscale, connect the phone too.');
+    $('dashboarr-export-notice').textContent=message;
   }
-  function downloadArrControl(){
+  async function downloadDashboarr(toPhone=false){
     if(!current)return;
-    const network=$('arr-export-network').value,{payload}=buildArrControlExport(current,network);
-    if(!payload.services.length)return;
-    const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'}));
-    const link=el('a');link.href=url;link.download=`plugarr${current.demo?'-demo':''}-arr-control-${network}.json`;document.body.append(link);link.click();link.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    const network=$('dashboarr-export-network').value;
+    const ssid=$('dashboarr-export-ssid').value.trim();
+    const {payload}=buildDashboarrExport(current,network,ssid);
+    const count=Object.values(payload.services).reduce((n,list)=>n+list.length,0);
+    if(!count)return;
+    const bytes=new TextEncoder().encode(JSON.stringify(payload,null,2));
+    await deliver(bytes,`plugarr${current.demo?'-demo':''}-dashboarr-${network}.json`,toPhone&&'dashboarr');
   }
   // Java Object Serialization stream: bounded HashMap writer for the value
   // types seen in nzb360 backups. UIDs read from the JDK (ObjectStreamClass);
@@ -504,30 +564,36 @@ globalThis.PlugArrRemote = (() => {
   // Keys PlugArr writes, grouped by service, so a merge can add or replace a
   // whole service and leave every other key of the user's backup untouched.
   function nzb360Groups(data,network='local',ssid=''){
-    const {payload,omitted}=buildArrControlExport({...data,services:data.services.filter(s=>ids.includes(s.id))},network);
+    if(!['local','remote'].includes(network))throw new Error('Unknown export network');
     const home=network==='remote'&&ssid?ssid:'';
+    const present=value=>typeof value==='string'&&value.length>0&&value!=='-';
     const localAddress=id=>{
       const service=data.services.find(s=>s.id===id);
       try{const url=new URL(service.local_url||service.url);return ['http:','https:'].includes(url.protocol)&&!url.username&&!url.password?url.href.replace(/\/$/,''):'';}catch{return '';}
     };
-    const groups={},switching=new Set();
-    for(const service of payload.services){
-      const prefix={sonarr:'nzbdrone',radarr:'radarr',qbittorrent:'torrent'}[service.serviceId];
-      const local=home?localAddress(service.serviceId):'';
-      if(local)switching.add(service.serviceId);
+    const groups={},omitted=[],switching=new Set();
+    for(const service of data.services){
+      if(!ids.includes(service.id))continue;
+      const address=network==='remote'?service.remote_url:(service.local_url||service.url);
+      let url;try{url=new URL(address);if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw Error();}catch{omitted.push(service.name);continue;}
+      const qb=service.id==='qbittorrent';
+      if(qb?(!present(service.username)||!present(service.password)):!present(service.api_key)){omitted.push(service.name);continue;}
+      const prefix={sonarr:'nzbdrone',radarr:'radarr',qbittorrent:'torrent'}[service.id];
+      const local=home?localAddress(service.id):'';
+      if(local)switching.add(service.id);
       const group={
         [`${prefix}_server_enabled_preference`]:true,
-        [`${prefix}_server_primary_connectionstring_preference`]:service.url,
+        [`${prefix}_server_primary_connectionstring_preference`]:address,
         [`${prefix}_server_local_connectionstring_preference`]:local,
         [`${prefix}_server_SSID_preference`]:local?home:'',
         // Without this switch nzb360 keeps the addresses but never uses the local
         // one. Key names read from a 24.4.1 backup made with the switch enabled.
         [`${prefix}_localconnectionswitch_preference`]:Boolean(local),
       };
-      if(service.serviceId==='qbittorrent')Object.assign(group,{torrent_client_preference:'qbittorrent',
-        torrent_username:service.config.fields.username,torrent_password:service.config.fields.password,torrent_rpc_path:''});
-      else group[`${prefix}_apikey_preference`]=service.apiKey;
-      groups[service.serviceId]=group;
+      if(qb)Object.assign(group,{torrent_client_preference:'qbittorrent',
+        torrent_username:service.username,torrent_password:service.password,torrent_rpc_path:''});
+      else group[`${prefix}_apikey_preference`]=service.api_key;
+      groups[service.id]=group;
     }
     const sab=data.services.find(s=>s.id==='sabnzbd');
     if(sab){
@@ -724,7 +790,8 @@ globalThis.PlugArrRemote = (() => {
     }catch{renderNzbExport();}
   }
   function saveFile(bytes,name){
-    const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));
+    const type=name.endsWith('.json')?'application/json;charset=utf-8':'application/zip';
+    const url=URL.createObjectURL(new Blob([bytes],{type}));
     const link=el('a');link.href=url;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   // The file goes to the PC, or to the phone through a one-time link on the
@@ -1039,10 +1106,10 @@ globalThis.PlugArrRemote = (() => {
   function mobile(){
     if(!current||!$('mobile-service'))return;
     const client=$('mobile-client').value;
-    renderArrExport();
+    renderDashboarrExport();
     renderNzbExport();
     renderQbExport();
-    const services=current.services.filter(s=>(client==='arrcontrol'?Object.hasOwn(arrServices,s.id):mobileIds.includes(s.id))&&(client!=='qbremote'||s.id==='qbittorrent'));
+    const services=current.services.filter(s=>(client==='dashboarr'?Object.hasOwn(dashboarrServices,s.id):mobileIds.includes(s.id))&&(client!=='qbremote'||s.id==='qbittorrent'));
     const chosen=$('mobile-service').value;
     $('mobile-service').replaceChildren(...services.map(s=>{const o=el('option',s.name);o.value=s.id;return o;}));
     if(services.some(s=>s.id===chosen))$('mobile-service').value=chosen;
@@ -1071,6 +1138,6 @@ globalThis.PlugArrRemote = (() => {
     rows.forEach(([label,value,secret])=>$('mobile-fields').append(field(label,value||'',secret)));
     $('mobile-copy-status').textContent='';
   }
-  return {english,init,load,refresh,read,valid,report,mountMobile,buildArrControlExport,buildNzb360Export,buildQbRemoteServer,buildQbRemoteExport,
+  return {english,init,load,refresh,read,valid,report,mountMobile,buildDashboarrExport,buildNzb360Export,buildQbRemoteServer,buildQbRemoteExport,
     javaPreferences,readJavaPreferences,zipStored,zipAes,readZipFiles,inspectNzb360Backup,mergeNzb360,mergeQbRemote,ZipPasswordError,qrMatrix,mergeNzb360Profile};
 })();

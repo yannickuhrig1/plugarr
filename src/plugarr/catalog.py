@@ -12,7 +12,7 @@ from .models import Category, ServiceSpec
 # Tags epingles. A remonter via une PR dediee + un passage de la CI d'integration.
 _TAGS = {
     "sonarr": "4.0.20",
-    "radarr": "6.4.4",
+    "radarr": "7.1.2",
     "prowlarr": "3.2.1",
     "transmission": "4.1.5",
     "qbittorrent": "5.3.1",
@@ -81,10 +81,10 @@ SOCKET_PROXY_IMAGE = (
 #: Ses deux appoints sont epingles de la meme facon : `redis:alpine` et
 #: `pgvector:pg18` sont des tags FLOTTANTS, qui designent un nom et non un
 #: contenu. Sans digest, deux installations du meme jour peuvent differer.
-#: DroppedNeedle, anciennement MusicSeerr.
+#: DroppedNeedle, anciennement MusicSeerr. API /api/v3 depuis v3.5.0.
 _DROPPEDNEEDLE = (
-    "ghcr.io/droppedneedle/droppedneedle:v2.15.0"
-    "@sha256:6d58d829cc5aa29e5de95933ba1ce46f249ccf7ef3ed437c643231b771d711c5"
+    "ghcr.io/droppedneedle/droppedneedle:v3.5.0"
+    "@sha256:c72e1043697c1653382a71cd54fd55ca8f2b6d6e496bcd2baa3913eb2b184eae"
 )
 
 #: SABnzbd. Image LinuxServer : nos conventions exactes.
@@ -134,8 +134,8 @@ _SHELFARR_AVERTISSEMENT = (
 
 _SILO = {
     "silo": (
-        "ghcr.io/silo-server/silo-server:build-522"
-        "@sha256:d3cb4ad9df66c727506c562ea3a9263b8938352d66ac5c247425d654b585b5df"
+        "ghcr.io/silo-server/silo-server:build-4006"
+        "@sha256:bb493e4bc0cbead257898e0a53b5ef0eb4b27b6143895e58c7fe62fc4ce090ff"
     ),
     "postgres": (
         "pgvector/pgvector:pg18"

@@ -22,13 +22,21 @@ from .layout import CONTAINER_PATHS, resolve_libraries
 
 #: Prefixe des champs de categorie/repertoire selon l'application.
 #: Sonarr expose tvCategory/tvDirectory, Radarr movieCategory/movieDirectory, etc.
-ARR_FIELD_PREFIX = {"sonarr": "tv", "radarr": "movie", "lidarr": "music"}
+ARR_FIELD_PREFIX = {
+    "sonarr": "tv",
+    "radarr": "movie",
+    "lidarr": "music",
+    "whisparr": "tv",
+    "whisparr-v3": "movie",
+}
 
 #: Nom de la categorie et chemin de telechargement associes a chaque application.
 ARR_ROUTING = {
     "sonarr": ("tv", CONTAINER_PATHS["torrents_tv"]),
     "radarr": ("movies", CONTAINER_PATHS["torrents_movies"]),
     "lidarr": ("music", CONTAINER_PATHS["torrents_music"]),
+    "whisparr": ("whisparr-v2", "/data/torrents/whisparr-v2"),
+    "whisparr-v3": ("whisparr-v3", "/data/torrents/whisparr-v3"),
 }
 
 _ARR_LIBRARY_ID = {"sonarr": "tv", "radarr": "movies", "lidarr": "music"}
@@ -39,10 +47,14 @@ def arr_routing(cfg=None) -> dict[str, tuple[str, str]]:
     if cfg is None:
         return dict(ARR_ROUTING)
     libs = {lib.id: lib for lib in resolve_libraries(cfg)}
-    return {
+    out = {
         arr_id: (libs[lib_id].category, libs[lib_id].torrents)
         for arr_id, lib_id in _ARR_LIBRARY_ID.items()
     }
+    torrents_dir = cfg.storage.torrents_dir
+    out["whisparr"] = ("whisparr-v2", f"/data/{torrents_dir}/whisparr-v2")
+    out["whisparr-v3"] = ("whisparr-v3", f"/data/{torrents_dir}/whisparr-v3")
+    return out
 
 
 @dataclass(frozen=True)

@@ -1692,6 +1692,9 @@ EN.update({
     "labels deja a jour": "labels already up to date",
     # -- shelfmark ------------------------------------------------------------
     "Recherche et demande de livres. Sources et clients a configurer dans son interface.": "Book search and request UI. Configure sources and clients in its web UI.",
+    # -- whisparr -------------------------------------------------------------
+    "Gestion de scenes adultes (branche v2 derivee de Sonarr, opt-in).": "Adult scene manager (v2 Sonarr branch, opt-in).",
+    "Gestion de scenes adultes (branche v3 Eros derivee de Radarr, port 6970, opt-in).": "Adult scene manager (v3 Eros Radarr branch, port 6970, opt-in).",
     # -- stockage personnalisable ---------------------------------------------
     "Affiche DATA_ROOT, les sous-dossiers et les categories.": "Show DATA_ROOT, subfolders, and categories.",
     "Bibliotheques": "Libraries",

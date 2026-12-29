@@ -38,6 +38,8 @@ SYNC_CATEGORIES = {
     "sonarr": [5000, 5010, 5020, 5030, 5040, 5045, 5050],
     "radarr": [2000, 2010, 2020, 2030, 2040, 2045, 2050],
     "lidarr": [3000, 3010, 3030, 3040, 3050, 3060],
+    "whisparr": [6000],
+    "whisparr-v3": [6000],
 }
 
 #: Chemins des medias VUS PAR SILO. Il monte `${DATA_ROOT}/media` sur
@@ -73,6 +75,10 @@ def root_folders_for(cfg: StackConfig | None = None) -> dict[str, list[str]]:
     for lib in libs:
         if lib.arr and lib.media:
             result.setdefault(lib.arr, []).append(lib.mediatheque)
+    if cfg.enabled("whisparr"):
+        result["whisparr"] = [f"/data/{cfg.storage.media_dir}/whisparr-v2"]
+    if cfg.enabled("whisparr-v3"):
+        result["whisparr-v3"] = [f"/data/{cfg.storage.media_dir}/whisparr-v3"]
     return result
 
 
@@ -626,6 +632,10 @@ class Wirer:
                 wanted["prowlarr"] = paths["torrents_root"]
             if self.cfg.enabled("cross-seed"):
                 wanted[cross_seed_mod.LINK_CATEGORY] = paths["torrents_cross_seed"]
+            if self.cfg.enabled("whisparr"):
+                wanted["whisparr-v2"] = f"/data/{self.cfg.storage.torrents_dir}/whisparr-v2"
+            if self.cfg.enabled("whisparr-v3"):
+                wanted["whisparr-v3"] = f"/data/{self.cfg.storage.torrents_dir}/whisparr-v3"
             made = [
                 c for c, path in wanted.items() if qb.ensure_category(c, path, update_path=True)
             ]
@@ -698,7 +708,8 @@ class Wirer:
         """
         prowlarr = self.arr("prowlarr")
         target = self.cfg.services[arr_id]
-        implementation = catalog.get(arr_id).display_name  # "Sonarr" / "Radarr"
+        app_name = catalog.get(arr_id).display_name
+        implementation = "Whisparr" if arr_id in ("whisparr", "whisparr-v3") else app_name
 
         values = {
             "prowlarrUrl": self.internal_url("prowlarr"),
@@ -708,7 +719,7 @@ class Wirer:
         }
         obj, created, skipped = prowlarr.ensure_resource(
             "applications",
-            name=implementation,
+            name=app_name,
             implementation=implementation,
             values=values,
             extra={"syncLevel": "fullSync"},
@@ -1906,8 +1917,8 @@ class Wirer:
         if cfg.enabled("jellyfin"):
             steps.append(WiringStep("jellyfin/setup", self.step_jellyfin_setup))
             for arr_id in arrs:
-                if arr_id == "lidarr":
-                    continue  # la notification MediaBrowser n'existe pas dans Lidarr
+                if arr_id in ("lidarr", "whisparr", "whisparr-v3"):
+                    continue  # la notification MediaBrowser n'est pas cablee pour Lidarr / Whisparr
                 steps.append(
                     WiringStep(
                         f"{arr_id}/notification/jellyfin",

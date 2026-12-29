@@ -307,7 +307,6 @@ une instance réelle. L'ordre ci-dessous est celui de l'étude.
 | **Tautulli** | Suivi et statistiques **Plex**. Ne peut pas précéder Plex. |
 | **Jellystat** | Statistiques Jellyfin. Exige une base **PostgreSQL** dans un second conteneur, là où tout le catalogue tient en un seul. |
 | **Tracearr** | Suivi des lectures et détection de partage de comptes. L'image `latest` réclame une base et un Redis externes ; le tag `supervised` réunit le tout en un conteneur. |
-| **Whisparr v2 et v3** | Demandé par un utilisateur, en opt-in explicite. **Deux applications distinctes sous un même nom**, pas deux versions : la v2 dérive de Sonarr (un site est une série, une scène un épisode, métadonnées ThePornDB), la v3 « Eros » de Radarr (une scène est un film, métadonnées StashDB). La v3 ne reprend pas une bibliothèque rangée par la v2, d'où l'intérêt d'offrir les deux. Images relevées chez hotio : `ghcr.io/hotio/whisparr`, tags `v2` (2.2.0) et `v3` (3.5.0), **toutes deux sur le port 6969** : il faut en décaler un pour qu'ils cohabitent. Leurs API diffèrent comme celles de Sonarr et Radarr : deux câblages, pas un. À vérifier contre une instance réelle avant d'y croire : que Prowlarr câble les deux (son connecteur vise `/api/v3`, qui est la version de l'API et non celle de Whisparr), que le type `WHISPARR` d'autobrr accepte la v3, et que le pré-semis de `config.xml` tient pour l'une et l'autre. |
 
 **Readarr n'est pas au programme** : le projet est archivé depuis le 27 juin 2025.
 

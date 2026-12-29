@@ -30,9 +30,12 @@ from .base import WiringError, new_client, wait_until
 CLIENT_TYPES = {
     "qbittorrent": "QBITTORRENT",
     "transmission": "TRANSMISSION",
+    "deluge": "DELUGE_V2",
     "sonarr": "SONARR",
     "radarr": "RADARR",
     "lidarr": "LIDARR",
+    "whisparr": "WHISPARR",
+    "whisparr-v3": "WHISPARR",
 }
 
 #: Chemin a ajouter a l'adresse du service, quand autobrr attend un point

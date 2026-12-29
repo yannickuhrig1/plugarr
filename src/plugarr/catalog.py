@@ -136,6 +136,17 @@ _SHELFMARK = (
     "@sha256:6dfa08d02fa72876f3420d39ab482dbe9613a09998d00048dd9ae26b5a297267"
 )
 
+#: Whisparr v2 (derive de Sonarr, port 6969) et v3 « Eros » (derive de Radarr,
+#: port hote decale a 6970 pour cohabiter avec la v2). Opt-in explicite.
+_WHISPARR_V2 = (
+    "ghcr.io/hotio/whisparr:v2"
+    "@sha256:cdd8473f1d101eac95a7b93d307be32026b8c899b7dcd8c71cd57b0b16ce7b61"
+)
+_WHISPARR_V3 = (
+    "ghcr.io/hotio/whisparr:v3"
+    "@sha256:73ac17e4e9e996260818e41121c82402e85a68789b74f318559c75e4e8d37c10"
+)
+
 #: Shelfarr et son compagnon Libation doivent toujours avancer ensemble. Les
 #: deux condensats sont ceux des INDEX multi-architecture 2026.09.18.1 publies
 #: par le projet, donc valables sur amd64 comme sur arm64.
@@ -238,6 +249,30 @@ CATALOG: dict[str, ServiceSpec] = {
         api_family="arr",
         api_version="v1",
         notes="Musique. Son API est en v1, pas en v3.",
+    ),
+    "whisparr": ServiceSpec(
+        id="whisparr",
+        display_name="Whisparr v2",
+        category=Category.ARR,
+        image=_WHISPARR_V2,
+        internal_port=6969,
+        default_host_port=6969,
+        config_dir="whisparr",
+        api_family="arr",
+        api_version="v3",
+        notes="Gestion de scenes adultes (branche v2 derivee de Sonarr, opt-in).",
+    ),
+    "whisparr-v3": ServiceSpec(
+        id="whisparr-v3",
+        display_name="Whisparr v3",
+        category=Category.ARR,
+        image=_WHISPARR_V3,
+        internal_port=6969,
+        default_host_port=6970,
+        config_dir="whisparr-v3",
+        api_family="arr",
+        api_version="v3",
+        notes="Gestion de scenes adultes (branche v3 Eros derivee de Radarr, port 6970, opt-in).",
     ),
     "qbittorrent": ServiceSpec(
         id="qbittorrent",
@@ -540,6 +575,8 @@ STARTUP_ORDER = (
     "sonarr",
     "radarr",
     "lidarr",
+    "whisparr",
+    "whisparr-v3",
     "prowlarr",
     # Recyclarr apres les *arr : il ecrit dans leurs profils de qualite.
     "recyclarr",
@@ -574,7 +611,7 @@ STARTUP_ORDER = (
 )
 
 #: Applications *arr pilotables par Prowlarr et rattachables a un client de download.
-MANAGED_ARRS = ("sonarr", "radarr", "lidarr")
+MANAGED_ARRS = ("sonarr", "radarr", "lidarr", "whisparr", "whisparr-v3")
 
 #: Services jouant le role de client de telechargement.
 #: Les clients de telechargement. SABnzbd y figure alors qu'il parle Usenet et

@@ -869,6 +869,40 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(telephone.donnees_rapport(self.cfg))
         elif route == "/api/vpn":
             self._json(vpn_admin.vpn_info(self.cfg))
+        elif route == "/api/logs":
+            query = parse_qs(urlparse(self.path).query)
+            service = query.get("service", [""])[0]
+            if not (self.cfg.enabled(service) or (service == "gluetun" and self.cfg.vpn_enabled)):
+                self._json(
+                    {"error": t("service inconnu : {service}", service=service)},
+                    HTTPStatus.BAD_REQUEST,
+                )
+                return
+            try:
+                tail = int(query.get("tail", ["100"])[0])
+            except (TypeError, ValueError):
+                tail = 100
+            tail = max(1, min(tail, ai_tools.MAX_LOG_LINES))
+            try:
+                raw = self.compose.logs(service, tail=tail)
+            except OSError as exc:
+                self._json(
+                    {"ok": False, "error": self.maintenance.safe_error(exc)},
+                    HTTPStatus.BAD_GATEWAY,
+                )
+                return
+            redacted = ai_tools.redact_text(raw, self.cfg)
+            content, truncated = ai_tools.truncate_text(
+                redacted, max_lines=tail, max_bytes=ai_tools.MAX_LOG_BYTES
+            )
+            self._json(
+                {
+                    "ok": True,
+                    "service": service,
+                    "content": content,
+                    "truncated": truncated,
+                }
+            )
         elif route == "/api/mcp/config":
             self._json(
                 {

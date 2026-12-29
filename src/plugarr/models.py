@@ -158,7 +158,7 @@ class VpnConfig(BaseModel):
         """
         if not self.enabled:
             return False
-        if service_id in ("qbittorrent", "transmission"):
+        if service_id in ("qbittorrent", "transmission", "deluge"):
             return True
         return service_id == "sabnzbd" and self.protect_sabnzbd
 

@@ -5,9 +5,9 @@
 Où en est PlugArr, ce qui vient ensuite, et pourquoi. Tenue à jour à chaque
 séance de travail.
 
-**Dernière mise à jour : 29 décembre 2026** — version publiée : **0.20.1**
+**Dernière mise à jour : 29 décembre 2026** — version publiée : **0.20.2**
 
-> **État courant (`main`)** : **Plex `1.43.6`** et **Tautulli `2.19.2`** sont désormais **entièrement câblés** (compatible comptes Google/Apple/SSO via `--plex-claim` / `PLEX_CLAIM` et lecture automatique de `PlexOnlineToken` dans `Preferences.xml` : bibliothèques, notifications `PlexServer` sur Sonarr/Radarr/Lidarr, pré-semis Tautulli, Seerr, Notifiarr et export Dashboarr). Ils complètent **Notifiarr `0.11.0`**, **Jellystat `1.1.12`** (+ PostgreSQL `15.20-alpine`), **Tracearr `supervised-3.5.0`**, le **pilotage Gluetun dans la console**, la **console intégralement traduite en anglais** et l'export mobile **Dashboarr** vérifié sur Android.
+> **État courant (`main`)** : **Deluge** passe désormais derrière Gluetun lorsque le VPN est actif, `plex_claim` est caviardé dans tous les journaux/sorties IA, et la console d'administration intègre un **lecteur de journaux caviardés** (`GET /api/logs`, bouton *journaux* sur chaque carte). Ils complètent **Plex `1.43.6`**, **Tautulli `2.19.2`**, **Notifiarr `0.11.0`**, **Jellystat `1.1.12`** (+ PostgreSQL `15.20-alpine`), **Tracearr `supervised-3.5.0`**, le **pilotage Gluetun dans la console**, la **console intégralement traduite en anglais** et l'export mobile **Dashboarr**.
 
 ---
 
@@ -609,8 +609,10 @@ deux voies fragiles. Dozzle, lui, lit les journaux et demande le socket.
       processeur et mémoire, 2,2 s à froid, journal du proxy à 12 statistiques
       et 1 liste sans un seul appel à la route des secrets, et la console de la
       variante `-admin` a redémarré Lidarr à travers le socket.
-- [ ] Journaux des conteneurs dans la veille : à peser à part, un journal peut
-      porter des identifiants (Gluetun écrit sa configuration au démarrage).
+- [x] Journaux des conteneurs dans la console d'administration (`GET /api/logs`,
+      bouton *journaux* sur chaque carte) : double caviardage des secrets via
+      `ai_tools.redact_text` (y compris clés API, mots de passe, clés VPN et
+      `plex_claim`) et bornage lignes/octets.
 - [x] N'exposer la veille qu'authentifiée : même mot de passe que la console
       (`adminauth`), mêmes sessions limitées. Sans mot de passe, elle refuse
       d'écouter ailleurs que sur 127.0.0.1 (vérifié dans le conteneur).

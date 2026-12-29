@@ -248,6 +248,9 @@ def _known_secrets(cfg: StackConfig | None) -> list[str]:
     mcp_hash = getattr(cfg, "mcp_token_hash", None)
     if mcp_hash and len(mcp_hash) >= journal.MIN_SECRET:
         values.append(mcp_hash)
+    plex_claim = getattr(cfg, "plex_claim", None)
+    if plex_claim and len(plex_claim) >= journal.MIN_SECRET:
+        values.append(plex_claim)
     return values
 
 

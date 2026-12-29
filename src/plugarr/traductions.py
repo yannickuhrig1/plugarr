@@ -1804,4 +1804,13 @@ EN.update({
     "Plex pret ; revendiquez-le sur {url}/web (compte Google/Plex) puis relancez `plugarr wire`": "Plex ready; claim it at {url}/web (Google/Plex account) then re-run `plugarr wire`",
     "Plex revendique, jeton recupere": "Plex claimed, token retrieved",
     "en attente de revendication Plex (relancez `plugarr wire` apres connexion sur /web)": "waiting for Plex claim (re-run `plugarr wire` after signing in at /web)",
+    # -- Journaux console -----------------------------------------------------
+    "service inconnu : {service}": "unknown service: {service}",
+    "(tronque aux dernieres lignes / 12 Kio)": "(truncated to last lines / 12 KiB)",
+    "Journaux caviardes : ": "Redacted logs: ",
+    "aucun journal": "no logs",
+    "chargement des journaux…": "loading logs…",
+    "fermer": "close",
+    "journaux": "logs",
+    "rafraichir": "refresh",
 })

@@ -185,6 +185,7 @@ _CONTROLS = """        <div class="state" data-service="{sid}">
             <button class="act" data-service="{sid}" data-action="start">{demarrer}</button>
             <button class="act" data-service="{sid}" data-action="restart">{redemarrer}</button>
             <button class="act danger" data-service="{sid}" data-action="stop">{arreter}</button>
+            <button class="logs" type="button" data-service="{sid}">{journaux}</button>
           </span>
         </div>
 """
@@ -203,6 +204,7 @@ def _controls(sid: str) -> str:
         demarrer=t("demarrer"),
         redemarrer=t("redemarrer"),
         arreter=t("arreter"),
+        journaux=t("journaux"),
     )
 
 
@@ -844,7 +846,15 @@ _OUTILS = """<div class="outils">
       <button class="outil" id="btn-sauvegarde">{sauvegarde}</button>
       <span class="outil-etat" id="outil-etat"></span>
     </div>
-    <pre class="rapport" id="rapport-doctor" hidden></pre>"""
+    <pre class="rapport" id="rapport-doctor" hidden></pre>
+    <div id="logs-panel" hidden>
+      <div class="outils">
+        <strong id="logs-title"></strong>
+        <button class="outil" type="button" id="logs-refresh">{rafraichir}</button>
+        <button class="outil" type="button" id="logs-close">{fermer}</button>
+      </div>
+      <pre class="rapport" id="rapport-logs"></pre>
+    </div>"""
 
 
 def _commentaire_lanceur(marque: str, fin: str) -> str:
@@ -874,6 +884,8 @@ def _outils() -> str:
         diagnostic=t("diagnostic"),
         maj=t("chercher les mises a jour"),
         sauvegarde=t("sauvegarder la configuration"),
+        rafraichir=t("rafraichir"),
+        fermer=t("fermer"),
     )
 
 
@@ -1247,6 +1259,55 @@ _LIVE_SCRIPT = """<script>
         .then(function () { btnVpnLoc.disabled = false; });
     });
   }
+
+  var logsPanel = document.getElementById('logs-panel');
+  var logsTitle = document.getElementById('logs-title');
+  var logsBody = document.getElementById('rapport-logs');
+  var logsRefresh = document.getElementById('logs-refresh');
+  var logsClose = document.getElementById('logs-close');
+  var activeLogService = '';
+
+  function chargerJournaux(service) {
+    if (!logsPanel || !logsBody) return;
+    activeLogService = service;
+    logsPanel.hidden = false;
+    if (logsTitle) logsTitle.textContent = L.logs_title + service;
+    logsBody.textContent = L.logs_loading;
+    if (logsRefresh) logsRefresh.disabled = true;
+    fetch('/api/logs?service=' + encodeURIComponent(service) + '&tail=120', {credentials: 'same-origin'})
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) {
+          logsBody.textContent = L.fail_prefix + (d.error || L.unknown);
+          return;
+        }
+        var txt = d.content || L.logs_empty;
+        if (d.truncated) txt += '\\n' + L.logs_truncated;
+        logsBody.textContent = txt;
+      })
+      .catch(function () { logsBody.textContent = L.server_unreachable; })
+      .then(function () { if (logsRefresh) logsRefresh.disabled = false; });
+  }
+
+  document.querySelectorAll('button.logs').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      chargerJournaux(btn.dataset.service);
+      if (logsPanel && logsPanel.scrollIntoView) {
+        logsPanel.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+      }
+    });
+  });
+  if (logsRefresh) {
+    logsRefresh.addEventListener('click', function () {
+      if (activeLogService) chargerJournaux(activeLogService);
+    });
+  }
+  if (logsClose) {
+    logsClose.addEventListener('click', function () {
+      if (logsPanel) logsPanel.hidden = true;
+      activeLogService = '';
+    });
+  }
 </script>
 """
 
@@ -1327,6 +1388,10 @@ def _live_i18n() -> dict:
         "vpn_loc_interrupted": t("Services interrompus : "),
         "vpn_loc_applying": t("Application de la localisation et recreation…"),
         "vpn_auto": t("Automatique"),
+        "logs_title": t("Journaux caviardes : "),
+        "logs_loading": t("chargement des journaux…"),
+        "logs_empty": t("aucun journal"),
+        "logs_truncated": t("(tronque aux dernieres lignes / 12 Kio)"),
     }
 
 

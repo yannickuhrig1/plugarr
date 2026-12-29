@@ -1826,14 +1826,16 @@ class Wirer:
 
     # -- graphe --------------------------------------------------------------
 
-    def step_http_ready(self, service_id: str, *, timeout: float = 90.0) -> StepResult:
+    def step_http_ready(
+        self, service_id: str, *, timeout: float = 90.0, path: str = "/"
+    ) -> StepResult:
         """Verifie qu'un service web repond bien sur son port HTTP."""
         import time
 
         import httpx
 
         inst = self.cfg.services[service_id]
-        url = inst.url(self.cfg.host)
+        url = inst.url(self.cfg.host).rstrip("/") + "/" + path.lstrip("/")
         deadline = time.monotonic() + timeout
         last_err = ""
         while time.monotonic() < deadline:
@@ -1980,6 +1982,10 @@ class Wirer:
             steps.append(WiringStep("notifiarr/ready", lambda: self.step_http_ready("notifiarr", timeout=60.0)))
         if cfg.enabled("jellystat"):
             steps.append(WiringStep("jellystat/ready", lambda: self.step_http_ready("jellystat", timeout=90.0)))
+        if cfg.enabled("plex"):
+            steps.append(WiringStep("plex/ready", lambda: self.step_http_ready("plex", timeout=90.0, path="/identity")))
+        if cfg.enabled("tautulli"):
+            steps.append(WiringStep("tautulli/ready", lambda: self.step_http_ready("tautulli", timeout=90.0)))
         if cfg.enabled("tracearr"):
             steps.append(WiringStep("tracearr/ready", lambda: self.step_http_ready("tracearr", timeout=150.0)))
         return steps

@@ -729,6 +729,27 @@ def _service_block(cfg: StackConfig, service_id: str) -> dict:
             "TZ": cfg.timezone,
         }
         block["volumes"] = [f"${{CONFIG_ROOT}}/{spec.config_dir}:/app/backend/backup-data"]
+    elif service_id == "plex":
+        block["environment"] = {
+            "PUID": str(cfg.puid),
+            "PGID": str(cfg.pgid),
+            "TZ": cfg.timezone,
+            # VERSION=docker fige Plex sur la version embarquee dans l'image
+            # epinglee au lieu de telecharger une mise a jour au demarrage.
+            "VERSION": "docker",
+            "PLEX_CLAIM": "${PLEX_CLAIM:-}",
+        }
+        block["volumes"] = [
+            f"${{CONFIG_ROOT}}/{spec.config_dir}:/config",
+            f"${{DATA_ROOT}}/{cfg.storage.media_dir}:/data/media:ro",
+        ]
+    elif service_id == "tautulli":
+        block["environment"] = {
+            "PUID": str(cfg.puid),
+            "PGID": str(cfg.pgid),
+            "TZ": cfg.timezone,
+        }
+        block["volumes"] = [f"${{CONFIG_ROOT}}/{spec.config_dir}:/config"]
     elif service_id == "tracearr":
         block["shm_size"] = "512mb"
         block["ulimits"] = {"nofile": {"soft": 65536, "hard": 65536}}

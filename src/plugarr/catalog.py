@@ -172,6 +172,19 @@ _TRACEARR = (
     "@sha256:6c240a6e57de1acc1aa8907f9774ea899fbe6a6bb2c3a5424558482346b478a4"
 )
 
+#: Plex Media Server (image LinuxServer, port 32400). VERSION=docker fige la
+#: version sur l'image epinglee ; la revendication se fait via plex.tv/claim.
+_PLEX = (
+    "lscr.io/linuxserver/plex:1.43.6"
+    "@sha256:61b02a5581f539c418fd3aea890852ca35609ca8f47dba84283586cc168a1292"
+)
+
+#: Tautulli (suivi et statistiques pour Plex, port 8181).
+_TAUTULLI = (
+    "lscr.io/linuxserver/tautulli:2.19.2"
+    "@sha256:c8a800191a2d221642d436673f3bf3d08d39797dc71414e728499f8482cb3ef7"
+)
+
 #: Shelfarr et son compagnon Libation doivent toujours avancer ensemble. Les
 #: deux condensats sont ceux des INDEX multi-architecture 2026.09.18.1 publies
 #: par le projet, donc valables sur amd64 comme sur arm64.
@@ -599,6 +612,29 @@ CATALOG: dict[str, ServiceSpec] = {
         api_family="tracearr",
         notes="Suivi des lectures et detection de partage de comptes (image supervised tout-en-un).",
     ),
+    "plex": ServiceSpec(
+        id="plex",
+        display_name="Plex",
+        category=Category.MEDIA,
+        image=_PLEX,
+        internal_port=32400,
+        default_host_port=32400,
+        config_dir="plex",
+        api_family="plex",
+        notes="Serveur media Plex. Revendiquez votre serveur sur /web avec votre compte plex.tv.",
+    ),
+    "tautulli": ServiceSpec(
+        id="tautulli",
+        display_name="Tautulli",
+        category=Category.MEDIA,
+        image=_TAUTULLI,
+        internal_port=8181,
+        default_host_port=8181,
+        config_dir="tautulli",
+        requires=("plex",),
+        api_family="tautulli",
+        notes="Suivi des lectures et statistiques detaillees pour Plex.",
+    ),
     "qui": ServiceSpec(
         id="qui",
         display_name="qui",
@@ -672,6 +708,8 @@ STARTUP_ORDER = (
     "wizarr",
     "jellystat-postgres",
     "jellystat",
+    "plex",
+    "tautulli",
     "tracearr",
     # Les appoints de Silo AVANT lui : `depends_on` exige qu'ils soient sains,
     # et l'ordre de cette liste decide aussi de l'ordre d'affichage.

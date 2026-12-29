@@ -1792,4 +1792,7 @@ EN.update({
     "Suivi des lectures et detection de partage de comptes (image supervised tout-en-un).": "Playback tracking and account-sharing detection (all-in-one supervised image).",
     "injoignable apres {secondes}s ({detail})": "unreachable after {secondes}s ({detail})",
     "interface joignable (HTTP {code})": "web UI reachable (HTTP {code})",
+    # -- Plex & Tautulli ------------------------------------------------------
+    "Serveur media Plex. Revendiquez votre serveur sur /web avec votre compte plex.tv.": "Plex Media Server. Claim your server at /web with your plex.tv account.",
+    "Suivi des lectures et statistiques detaillees pour Plex.": "Playback tracking and detailed statistics for Plex.",
 })

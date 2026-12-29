@@ -5,9 +5,9 @@
 Où en est PlugArr, ce qui vient ensuite, et pourquoi. Tenue à jour à chaque
 séance de travail.
 
-**Dernière mise à jour : 29 décembre 2026** — version publiée : **0.19.0**
+**Dernière mise à jour : 29 décembre 2026** — version publiée : **0.20.0**
 
-> **État courant (`main`)** : **Notifiarr `0.11.0`** (pré-semis `notifiarr.conf` avec tous les `*arr`), **Jellystat `1.1.12`** (+ PostgreSQL `15.20-alpine`), **Tracearr `supervised-3.5.0`** (tout-en-un TimescaleDB + Redis), **pilotage Gluetun dans la console** (carte dédiée, reconnexion rapide `PUT /v1/vpn/status`, changement de serveur, mises à jour) et **console intégralement traduite en anglais** sont livrés et vérifiés. Côté mobile, **Dashboarr** (open-source, 11 services, onglet **Téléphone (`#mobile`)**) a été validé en conditions réelles sur Android.
+> **État courant (`main`)** : **Plex `1.43.6`** et **Tautulli `2.19.2`** complètent le catalogue des services planifiés, aux côtés de **Notifiarr `0.11.0`**, **Jellystat `1.1.12`** (+ PostgreSQL `15.20-alpine`), **Tracearr `supervised-3.5.0`**, le **pilotage Gluetun dans la console**, la **console intégralement traduite en anglais** et l'export mobile **Dashboarr** vérifié sur Android.
 
 ---
 
@@ -297,13 +297,7 @@ supprime le démarrage automatique livré en 0.1.9. Ce qui protège aujourd'hui 
 
 ## Services à venir
 
-Un service n'entre au catalogue que lorsqu'il est **câblé et vérifié** contre
-une instance réelle. L'ordre ci-dessous est celui de l'étude.
-
-| | Ce qu'il reste à faire |
-|---|---|
-| **Plex** | Second serveur média. Son jeton s'obtient par `plex.tv`, pas par l'API locale : c'est le point à vérifier avant de l'inscrire. |
-| **Tautulli** | Suivi et statistiques **Plex**. Ne peut pas précéder Plex. |
+Tous les services initialement prévus dans cette section (**Bazarr**, **Wizarr**, **Deluge**, **Shelfmark**, **Whisparr v2/v3**, **Notifiarr**, **Jellystat**, **Tracearr**, **Plex** et **Tautulli**) sont désormais intégrés au catalogue et vérifiés en Docker.
 
 **Readarr n'est pas au programme** : le projet est archivé depuis le 27 juin 2025.
 

@@ -5,7 +5,7 @@
 Où en est PlugArr, ce qui vient ensuite, et pourquoi. Tenue à jour à chaque
 séance de travail.
 
-**Dernière mise à jour : 29 décembre 2026** — version publiée : **0.17.0**
+**Dernière mise à jour : 29 décembre 2026** — version publiée : **0.18.0**
 
 > **État courant (`main`)** : **Radarr `7.1.2`**, **DroppedNeedle `v3.5.0`** (client migré vers `/api/v3` + Bearer avec bascule `/api/v1`) et **Silo `build-4006`** (image *omnibus* en mode split `DATABASE_URL` + `REDIS_URL`, `PUID`/`PGID` et volumes `artwork`/`download-artifacts`) sont épinglés au catalogue. Côté mobile, **Arr Control** (devenu Dasharr, payant) est remplacé par **Dashboarr** (open-source, 11 services, bascule Wi-Fi SSID et envoi QR code `.json`), et la configuration mobile est désormais directement accessible depuis l'onglet **Téléphone (`#mobile`)** de la console d'administration.
 

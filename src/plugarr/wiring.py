@@ -61,9 +61,13 @@ SILO_MEDIA = {
 #: seul dossier racine fait renommer les series normales selon des regles anime.
 #: C'est la disposition que recommandent les TRaSH Guides.
 ROOT_FOLDERS = {
-    b.arr: [x.mediatheque for x in BIBLIOTHEQUES if x.arr == b.arr and x.media]
-    for b in BIBLIOTHEQUES
-    if b.arr
+    **{
+        b.arr: [x.mediatheque for x in BIBLIOTHEQUES if x.arr == b.arr and x.media]
+        for b in BIBLIOTHEQUES
+        if b.arr
+    },
+    "whisparr": ["/data/media/whisparr-v2"],
+    "whisparr-v3": ["/data/media/whisparr-v3"],
 }
 
 

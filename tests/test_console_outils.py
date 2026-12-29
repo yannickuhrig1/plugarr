@@ -287,6 +287,8 @@ def test_la_console_affiche_les_trois_marques():
     script rendu : aucun test Python ne voit ce que fait le navigateur."""
     page = dashboard.render(_cfg(), live=True)
 
-    assert "c.partage ? '  PORT  ' : '  ECHEC '" in page
+    assert "c.partage ? L.mark_port : L.mark_fail" in page
+    assert '"mark_port": "  PORT  "' in page
+    assert '"mark_fail": "  ECHEC "' in page
     assert "port(s) entrant(s) a revoir" in page
     assert "protection en ordre" in page

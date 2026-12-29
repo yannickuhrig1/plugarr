@@ -196,4 +196,4 @@ def test_two_download_clients_produce_two_sets_of_links(tmp_path):
 
 def test_unknown_download_client_raises_a_readable_error():
     with pytest.raises(KeyError, match="qbittorrent"):
-        profile_for("deluge")
+        profile_for("rtorrent")

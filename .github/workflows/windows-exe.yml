@@ -157,7 +157,13 @@ jobs:
         # distribues cherchent ce nom exact pour se mettre a jour.
         # `PlugArr-Portable-<version>.exe` rend le choix explicite sur la page release.
         if: startsWith(github.ref, 'refs/tags/v')
-        run: gh release upload "${{ github.ref_name }}" dist/plugarr.exe "dist/PlugArr-Portable-$env:VERSION.exe" "dist/PlugArr-Setup-$env:VERSION.exe" --clobber
+        shell: pwsh
+        run: |
+          gh release view "${{ github.ref_name }}" 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create "${{ github.ref_name }}" --title "${{ github.ref_name }}" --generate-notes
+            if ($LASTEXITCODE -ne 0) { gh release view "${{ github.ref_name }}" | Out-Null }
+          }
+          gh release upload "${{ github.ref_name }}" dist/plugarr.exe "dist/PlugArr-Portable-$env:VERSION.exe" "dist/PlugArr-Setup-$env:VERSION.exe" --clobber
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: pwsh

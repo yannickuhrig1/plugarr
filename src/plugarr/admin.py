@@ -30,7 +30,9 @@ import shutil
 import sys
 import tempfile
 import threading
+import time
 import traceback
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -351,11 +353,26 @@ def doctor_payload(
 
     # La joignabilite reelle des API : un conteneur qui tourne n'est pas un
     # service qui repond, et c'est la distinction que `doctor` apporte.
-    api: list[dict] = []
-    for sid, inst in orchestrator.iter_selected(cfg):
-        spec = catalog.get(sid)
-        if sid in indisponibles or spec.api_family not in ("arr", "sabnzbd", "silo", "cross-seed", "bazarr"):
-            continue
+    http_probe_paths = {
+        "plex": "/identity",
+        "tautulli": "/",
+        "notifiarr": "/",
+        "jellystat": "/",
+        "tracearr": "/",
+        "wizarr": "/",
+    }
+    probe_targets = [
+        (sid, catalog.get(sid), inst)
+        for sid, inst in orchestrator.iter_selected(cfg)
+        if sid not in indisponibles
+        and (
+            catalog.get(sid).api_family in ("arr", "sabnzbd", "silo", "cross-seed", "bazarr")
+            or sid in http_probe_paths
+        )
+    ]
+
+    def _probe_one(target: tuple[str, object, object]) -> dict:
+        sid, spec, inst = target
         try:
             if spec.api_family == "arr":
                 with ArrClient(
@@ -377,45 +394,60 @@ def doctor_payload(
                             "verifier config.js et la cle API",
                         )
                     detail = t("repond")
+            elif sid in http_probe_paths:
+                import httpx
+
+                url = inst.url(cfg.host).rstrip("/") + http_probe_paths[sid]
+                resp = httpx.get(url, timeout=5.0, follow_redirects=True)
+                if resp.status_code >= 500:
+                    raise WiringError(
+                        f"{spec.display_name} HTTP {resp.status_code}",
+                        "service en erreur",
+                        "consulter les journaux du conteneur",
+                    )
+                detail = t("repond (HTTP {code})", code=resp.status_code)
             else:
                 with SiloClient(inst.url(cfg.host)) as client:
                     # Endpoint eprouve contre la version epinglee : il prouve
                     # que l'API applicative repond, pas seulement que le port est ouvert.
                     _ = client.needs_setup
                     detail = t("repond")
-            api.append(
-                {
-                    "name": t("API {service}", service=spec.display_name),
-                    "ok": True,
-                    "detail": detail,
-                    "blocking": False,
-                    "partage": False,
-                    "next_step": t("Aucune action necessaire."),
-                    "service": sid,
-                    "probe": "api",
-                }
-            )
+            return {
+                "name": t("API {service}", service=spec.display_name),
+                "ok": True,
+                "detail": detail,
+                "blocking": False,
+                "partage": False,
+                "next_step": t("Aucune action necessaire."),
+                "service": sid,
+                "probe": "api",
+            }
         except Exception as exc:  # noqa: BLE001
-            api.append(
-                {
-                    "name": t("API {service}", service=spec.display_name),
-                    "ok": False,
-                    "detail": Maintenance(cfg, project_dir, persistent=False).safe_error(exc),
-                    "blocking": False,
-                    "partage": False,
-                    "next_step": (
-                        _silo_next_step(runner)
-                        if sid == "silo" and runner is not None
-                        else t(
-                            "Verifiez que {service} repond sur {adresse}, puis relancez le diagnostic.",
-                            service=spec.display_name,
-                            adresse=inst.url(cfg.host),
-                        )
-                    ),
-                    "service": sid,
-                    "probe": "api",
-                }
-            )
+            return {
+                "name": t("API {service}", service=spec.display_name),
+                "ok": False,
+                "detail": Maintenance(cfg, project_dir, persistent=False).safe_error(exc),
+                "blocking": False,
+                "partage": False,
+                "next_step": (
+                    _silo_next_step(runner)
+                    if sid == "silo" and runner is not None
+                    else t(
+                        "Verifiez que {service} repond sur {adresse}, puis relancez le diagnostic.",
+                        service=spec.display_name,
+                        adresse=inst.url(cfg.host),
+                    )
+                ),
+                "service": sid,
+                "probe": "api",
+            }
+
+    api: list[dict] = []
+    if len(probe_targets) == 1:
+        api.append(_probe_one(probe_targets[0]))
+    elif probe_targets:
+        with ThreadPoolExecutor(max_workers=min(8, len(probe_targets))) as pool:
+            api = list(pool.map(_probe_one, probe_targets))
     controles += api
     liaisons = diagnostics.connection_checks(cfg)
     controles += liaisons
@@ -635,6 +667,8 @@ class _Handler(BaseHTTPRequestHandler):
     project_dir: Path
     sessions: adminauth.Sessions
     maintenance: Maintenance
+    updates_cache_lock: threading.Lock
+    updates_cache: list
 
     server_version = "plugarr"
     sys_version = ""
@@ -943,7 +977,20 @@ class _Handler(BaseHTTPRequestHandler):
                     entry['name'] + ' indisponible')
             self._json(result)
         elif route == "/api/updates":
-            self._json(updates_payload(self.cfg))
+            query = parse_qs(urlparse(self.path).query)
+            force = query.get("force", ["0"])[0].lower() in ("1", "true", "yes")
+            cached = None
+            if not force:
+                with self.updates_cache_lock:
+                    ts, data = self.updates_cache
+                    if data is not None and (time.monotonic() - ts) < UPDATE_CACHE_SECONDS:
+                        cached = data
+            if cached is None:
+                cached = updates_payload(self.cfg)
+                with self.updates_cache_lock:
+                    self.updates_cache[0] = time.monotonic()
+                    self.updates_cache[1] = cached
+            self._json(cached)
         elif route == "/api/update-plan":
             query = parse_qs(urlparse(self.path).query)
             service = query.get("service", [""])[0]
@@ -1246,6 +1293,10 @@ class _Handler(BaseHTTPRequestHandler):
                 )
                 return
             ok, message, ajoutes = orchestrator.add_service(self.cfg, self.project_dir, service)
+            if ok:
+                with self.updates_cache_lock:
+                    self.updates_cache[0] = 0.0
+                    self.updates_cache[1] = None
             self.maintenance.event('ajout service', ok, service)
             self._json(
                 {"ok": ok, "service": service, "message": message, "added": ajoutes},
@@ -1384,6 +1435,10 @@ class _Handler(BaseHTTPRequestHandler):
                 if ok else {"ok": False, "checks": []}
             )
             ok = ok and validation["ok"]
+            if ok:
+                with self.updates_cache_lock:
+                    self.updates_cache[0] = 0.0
+                    self.updates_cache[1] = None
             self.maintenance.event('mise a jour service', ok, service)
             self._json(
                 {
@@ -1499,6 +1554,8 @@ def build_server(
             "indexer_session": admin_indexers.AdminIndexerSession(),
             "phone_share_lock": threading.Lock(),
             "phone_share_holder": [None],
+            "updates_cache_lock": threading.Lock(),
+            "updates_cache": [0.0, None],
             "enable_mcp": enable_mcp,
             "listening_host": host,
         },

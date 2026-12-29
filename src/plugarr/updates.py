@@ -278,6 +278,26 @@ def local_digest(image: str) -> str | None:
     return out.strip().split("@", 1)[1]
 
 
+def local_digests(images: list[str]) -> dict[str, str | None]:
+    """Recupere les digests locaux en un seul appel docker image inspect.
+
+    Si une image manque, docker retourne un code non nul : on retombe alors
+    par image sur `local_digest`.
+    """
+    unique = list(dict.fromkeys(images))
+    if not unique:
+        return {}
+    code, out = _docker("image", "inspect", *unique, "--format", "{{index .RepoDigests 0}}")
+    if code == 0:
+        lines = [line.strip() for line in out.splitlines() if line.strip()]
+        if len(lines) == len(unique):
+            return {
+                img: (line.split("@", 1)[1] if "@" in line else None)
+                for img, line in zip(unique, lines, strict=True)
+            }
+    return {img: local_digest(img) for img in unique}
+
+
 def remote_digest(image: str) -> str | None:
     """Digest publie, sans telecharger l'image.
 
@@ -370,10 +390,12 @@ def check_service(image: str, *, check_tags: bool = True) -> UpdateInfo:
 
 
 def check(cfg: StackConfig, *, check_tags: bool = True) -> list[UpdateInfo]:
-    """Controle chaque service selectionne. Aucune ecriture, aucun telechargement."""
+    """Controle chaque service selectionne en parallele. Aucune ecriture."""
+    from concurrent.futures import ThreadPoolExecutor
+
     from . import compose as _compose
 
-    results: list[UpdateInfo] = []
+    targets: list[tuple[str, str]] = []
     for sid in catalog.STARTUP_ORDER:
         if not cfg.enabled(sid):
             continue
@@ -382,14 +404,23 @@ def check(cfg: StackConfig, *, check_tags: bool = True) -> list[UpdateInfo]:
             # Les conteneurs adoptes ne nous appartiennent pas : proposer de les
             # mettre a jour reviendrait a recreer la stack de quelqu'un d'autre.
             continue
-        info = check_service(inst.image or catalog.get(sid).image, check_tags=check_tags)
-        info.service = sid
-        results.append(info)
+        targets.append((sid, inst.image or catalog.get(sid).image))
     if cfg.vpn_enabled:
-        info = check_service(cfg.vpn.image or _compose.GLUETUN_IMAGE, check_tags=check_tags)
-        info.service = "gluetun"
-        results.append(info)
-    return results
+        targets.append(("gluetun", cfg.vpn.image or _compose.GLUETUN_IMAGE))
+
+    if not targets:
+        return []
+
+    def _inspect(target: tuple[str, str]) -> UpdateInfo:
+        sid, image = target
+        info = check_service(image, check_tags=check_tags)
+        info.service = sid
+        return info
+
+    if len(targets) == 1:
+        return [_inspect(targets[0])]
+    with ThreadPoolExecutor(max_workers=min(8, len(targets))) as pool:
+        return list(pool.map(_inspect, targets))
 
 
 def disponibles(cfg) -> dict:

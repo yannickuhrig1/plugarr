@@ -1813,4 +1813,5 @@ EN.update({
     "fermer": "close",
     "journaux": "logs",
     "rafraichir": "refresh",
+    "repond (HTTP {code})": "responds (HTTP {code})",
 })

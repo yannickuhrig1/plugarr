@@ -1128,7 +1128,7 @@ _LIVE_SCRIPT = """<script>
       etat.textContent = L.querying_registries;
       // La verification tournait deja toutes les 15 minutes, en silence. Ce
       // bouton ne l'ajoute pas : il la rend declenchable et DATEE.
-      fetch('/api/updates', {credentials: 'same-origin'})
+      fetch('/api/updates?force=1', {credentials: 'same-origin'})
         .then(function (r) { return r.json(); })
         .then(function (d) {
           var liste = d.services || [];

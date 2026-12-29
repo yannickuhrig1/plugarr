@@ -2001,6 +2001,7 @@ class Wirer:
         url = inst.url(self.cfg.host).rstrip("/") + "/" + path.lstrip("/")
         deadline = time.monotonic() + timeout
         last_err = ""
+        delay = 0.5
         while time.monotonic() < deadline:
             try:
                 resp = httpx.get(url, timeout=5.0, follow_redirects=True)
@@ -2013,7 +2014,8 @@ class Wirer:
                 last_err = f"HTTP {resp.status_code}"
             except httpx.HTTPError as exc:
                 last_err = str(exc)
-            time.sleep(2.0)
+            time.sleep(delay)
+            delay = min(delay * 1.6, 2.0)
         return StepResult(
             f"{service_id}/ready",
             ok=False,

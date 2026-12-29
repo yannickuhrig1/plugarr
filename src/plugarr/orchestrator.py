@@ -11,8 +11,10 @@ import os
 import shutil
 import socket
 import sys
+import threading
 import time
 from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -1004,8 +1006,19 @@ def _download_client_responds(
     return True
 
 
+def _locked_progress(on_progress: ProgressFn) -> ProgressFn:
+    """Serialise les appels a `on_progress` quand plusieurs sondes tournent en parallele."""
+    lock = threading.Lock()
+
+    def wrapped(event: Progress) -> None:
+        with lock:
+            on_progress(event)
+
+    return wrapped
+
+
 def wait_for_download_clients(cfg: StackConfig, on_progress: ProgressFn = _noop) -> None:
-    """Attend que les clients de telechargement repondent.
+    """Attend en parallele que les clients de telechargement repondent.
 
     On attendait les *arr, pas eux. Or c'est le *arr qui VALIDE la connexion au
     moment d'enregistrer le client : si qBittorrent n'a pas fini de demarrer, il
@@ -1019,11 +1032,19 @@ def wait_for_download_clients(cfg: StackConfig, on_progress: ProgressFn = _noop)
     """
     from .clients.base import wait_until
 
-    for sid in catalog.DOWNLOAD_CLIENTS:
-        if not cfg.enabled(sid) or cfg.services[sid].adopted:
-            continue
+    targets = [
+        sid
+        for sid in catalog.DOWNLOAD_CLIENTS
+        if cfg.enabled(sid) and not cfg.services[sid].adopted
+    ]
+    if not targets:
+        return
+    emit = _locked_progress(on_progress)
+
+    def _wait_one(sid: str) -> None:
         url = cfg.services[sid].url(cfg.host)
-        on_progress(
+        api_key = cfg.services[sid].api_key or cfg.services[sid].password or ""
+        emit(
             Progress(
                 "attente",
                 t(
@@ -1033,15 +1054,11 @@ def wait_for_download_clients(cfg: StackConfig, on_progress: ProgressFn = _noop)
                 started=True,
             )
         )
-
-        def probe(
-            service_id: str = sid,
-            adresse: str = url,
-            api_key: str = cfg.services[sid].api_key or cfg.services[sid].password or "",
-        ) -> bool:
-            return _download_client_responds(service_id, adresse, api_key=api_key)
-
-        resultat = wait_until(probe, label=sid, timeout=180.0)
+        resultat = wait_until(
+            lambda: _download_client_responds(sid, url, api_key=api_key),
+            label=sid,
+            timeout=180.0,
+        )
         message = (
             f"{catalog.get(sid).display_name} pret"
             if resultat.ready
@@ -1055,7 +1072,14 @@ def wait_for_download_clients(cfg: StackConfig, on_progress: ProgressFn = _noop)
             leve = _lift_qbittorrent_ban(cfg)
             if leve:
                 message += ", bannissement leve"
-        on_progress(Progress("attente", message, ok=resultat.ready))
+        emit(Progress("attente", message, ok=resultat.ready))
+
+    if len(targets) == 1:
+        _wait_one(targets[0])
+        return
+    with ThreadPoolExecutor(max_workers=min(8, len(targets))) as pool:
+        for fut in [pool.submit(_wait_one, sid) for sid in targets]:
+            fut.result()
 
 
 def _lift_qbittorrent_ban(cfg: StackConfig) -> bool:
@@ -1172,14 +1196,19 @@ def check_host_reachable(
 
 
 def wait_for_arrs(cfg: StackConfig, on_progress: ProgressFn = _noop) -> None:
-    """Attend que chaque *arr reponde AVEC NOTRE CLE, pas juste qu'il ecoute."""
-    for sid in catalog.STARTUP_ORDER:
-        if not cfg.enabled(sid):
-            continue
-        spec, inst = catalog.get(sid), cfg.services[sid]
-        if spec.api_family != "arr":
-            continue
-        on_progress(
+    """Attend en parallele que chaque *arr reponde AVEC NOTRE CLE."""
+    targets = [
+        (sid, catalog.get(sid), cfg.services[sid])
+        for sid in catalog.STARTUP_ORDER
+        if cfg.enabled(sid) and catalog.get(sid).api_family == "arr"
+    ]
+    if not targets:
+        return
+    emit = _locked_progress(on_progress)
+
+    def _wait_one(item: tuple[str, object, ServiceInstance]) -> None:
+        sid, spec, inst = item
+        emit(
             Progress(
                 "attente",
                 t(
@@ -1193,7 +1222,14 @@ def wait_for_arrs(cfg: StackConfig, on_progress: ProgressFn = _noop) -> None:
             inst.url(cfg.host), inst.api_key or "", api_version=spec.api_version, name=sid
         ) as client:
             client.wait_ready()
-            on_progress(Progress("attente", f"{spec.display_name} {client.version}"))
+            emit(Progress("attente", f"{spec.display_name} {client.version}"))
+
+    if len(targets) == 1:
+        _wait_one(targets[0])
+        return
+    with ThreadPoolExecutor(max_workers=min(8, len(targets))) as pool:
+        for fut in [pool.submit(_wait_one, item) for item in targets]:
+            fut.result()
 
 
 # -------------------------------------------------------------------- pipeline
@@ -1356,8 +1392,12 @@ def install(
     _reparer_piles_orphelines(cfg, runner, on_progress)
 
     check_host_reachable(cfg)
-    wait_for_arrs(cfg, on_progress)
-    wait_for_download_clients(cfg, on_progress)
+    emit_wait = _locked_progress(on_progress)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        fut_arrs = pool.submit(wait_for_arrs, cfg, emit_wait)
+        fut_dls = pool.submit(wait_for_download_clients, cfg, emit_wait)
+        fut_arrs.result()
+        fut_dls.result()
 
     wirer = Wirer(cfg)
     try:

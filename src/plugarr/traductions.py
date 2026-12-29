@@ -1686,6 +1686,10 @@ EN.update({
     "verifiez que Jellyfin est demarre et que sa cle API est valide": "check that Jellyfin is running and its API key is valid",
     "verifiez que le mot de passe respecte les regles Wizarr (8+ car., majuscule, minuscule, chiffre)": "check that the password meets Wizarr rules (8+ chars, uppercase, lowercase, digit)",
     "cle API Jellyfin absente : terminez d'abord jellyfin/setup": "Jellyfin API key missing: complete jellyfin/setup first",
+    # -- deluge ---------------------------------------------------------------
+    "Client BitTorrent avec greffon Label pre-seme.": "BitTorrent client with Label plugin pre-seeded.",
+    "verifiez que le greffon Label est actif dans Deluge": "check that the Label plugin is enabled in Deluge",
+    "labels deja a jour": "labels already up to date",
     # -- stockage personnalisable ---------------------------------------------
     "Affiche DATA_ROOT, les sous-dossiers et les categories.": "Show DATA_ROOT, subfolders, and categories.",
     "Bibliotheques": "Libraries",

@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from . import catalog, journal, langues, reprise
 from .clients import bazarr as bazarr_mod
 from .clients import cross_seed as cross_seed_mod
+from .clients import deluge as deluge_mod
 from .clients import recyclarr as recyclarr_cfg
 from .clients import wizarr as wizarr_mod
 from .clients.arr import ArrClient
@@ -1654,6 +1655,31 @@ class Wirer:
             warnings=[] if ok_api else ["redemarrez cross-seed pour recharger config.js"],
         )
 
+    def step_deluge_labels(self) -> StepResult:
+        """Cree les labels Deluge (un par bibliotheque) avec leur chemin /data/torrents."""
+        inst = self.cfg.services["deluge"]
+        if inst.adopted:
+            return StepResult(
+                "deluge/labels",
+                ok=True,
+                detail=t("service existant, configuration laissee telle quelle"),
+            )
+        from .layout import resolve_libraries
+
+        with deluge_mod.DelugeClient(inst.url(self.cfg.host)) as dl:
+            dl.wait_ready(inst.password or "")
+            created = [
+                lib.category
+                for lib in resolve_libraries(self.cfg)
+                if dl.ensure_label(lib.category, lib.torrents)
+            ]
+        return StepResult(
+            "deluge/labels",
+            ok=True,
+            detail=f"{len(created)} label(s) cree(s)" if created else t("labels deja a jour"),
+            created=bool(created),
+        )
+
     def step_bazarr(self) -> StepResult:
         """Configure Bazarr (`config/config.yaml` + API) vers Sonarr et Radarr."""
         from pathlib import Path
@@ -1831,6 +1857,8 @@ class Wirer:
             # Les categories doivent exister avant que les *arr n'y envoient quoi
             # que ce soit : sinon qBittorrent les cree sans chemin de sauvegarde.
             steps.append(WiringStep("qbittorrent/categories", self.step_qbittorrent_categories))
+        if cfg.enabled("deluge"):
+            steps.append(WiringStep("deluge/labels", self.step_deluge_labels))
 
         for dl_id in clients:
             for arr_id in arrs:

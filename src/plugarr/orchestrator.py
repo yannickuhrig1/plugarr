@@ -19,6 +19,7 @@ from pathlib import Path
 from . import catalog, compose, dashboard, gluetun_auth, seed, veille_config, vpncheck
 from .clients import bazarr as bazarr_mod
 from .clients import cross_seed as cross_seed_mod
+from .clients import deluge as deluge_mod
 from .clients.arr import ArrClient
 from .i18n import t
 from .layout import (
@@ -132,7 +133,7 @@ def build_config(
 
 #: Familles qui recoivent un identifiant et un mot de passe.
 _AVEC_COMPTE = (
-    "arr", "transmission", "qbittorrent", "jellyfin", "autobrr", "qui", "silo",
+    "arr", "transmission", "qbittorrent", "deluge", "jellyfin", "autobrr", "qui", "silo",
     "audiobookshelf", "droppedneedle", "wizarr",
 )
 
@@ -639,7 +640,7 @@ def check_existing_config(cfg: StackConfig) -> Check:
 #: mot de passe, le volume garde l'ancien, et Silo redemarre en boucle sur
 #: « password authentication failed for user "silo" » sans que rien n'explique
 #: pourquoi. Constate en vrai, sur une seconde installation.
-_HASHED_PASSWORDS = ("qbittorrent", "transmission", "jellyfin", "autobrr", "qui", "audiobookshelf", "wizarr")
+_HASHED_PASSWORDS = ("qbittorrent", "transmission", "deluge", "jellyfin", "autobrr", "qui", "audiobookshelf", "wizarr")
 
 #: Services illisibles pour une autre raison que le hachage : leur etat vit
 #: dans un volume Docker, dont le contenu ne se relit pas.
@@ -905,6 +906,11 @@ def seed_all(cfg: StackConfig) -> list[str]:
             actions.append(f"{sid} : {message}")
         elif spec.api_family == "bazarr":
             _written, message = bazarr_mod.seed_config(cfg_dir, cfg, overwrite=False)
+            actions.append(f"{sid} : {message}")
+        elif spec.api_family == "deluge":
+            _written, message = deluge_mod.seed_config(
+                cfg_dir, cfg, password=inst.password or "", overwrite=False
+            )
             actions.append(f"{sid} : {message}")
     if cfg.vpn_enabled:
         # Avant le demarrage de Gluetun : il ne lit ce fichier qu'au lancement.
@@ -1468,7 +1474,7 @@ _FIXED_EVENTS = 7
 #:
 #: Ce qui n'y figure pas n'a rien a pre-semer : Jellyfin s'accueille par son
 #: API, Recyclarr lit un fichier que PlugArr ecrit plus tard.
-FAMILLES_PRE_SEMEES = ("arr", "qbittorrent", "transmission", "sabnzbd", "cross-seed", "bazarr")
+FAMILLES_PRE_SEMEES = ("arr", "qbittorrent", "transmission", "deluge", "sabnzbd", "cross-seed", "bazarr")
 
 
 def seeded_services(cfg: StackConfig) -> list[str]:

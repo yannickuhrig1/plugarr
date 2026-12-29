@@ -80,6 +80,9 @@ class DownloadClientProfile:
         }
         if self.service_id == "transmission":
             values["urlBase"] = "/transmission/"
+        if self.service_id == "deluge":
+            # Deluge WebUI s'authentifie par mot de passe seul, sans identifiant.
+            values["username"] = ""
         if self.service_id == "sabnzbd":
             # SABnzbd s'authentifie par CLE API. Son identifiant et son mot de
             # passe restent vides : les poser ferait echouer le test de
@@ -106,6 +109,9 @@ class DownloadClientProfile:
         }
         if self.service_id == "transmission":
             values["urlBase"] = "/transmission/"
+        if self.service_id == "deluge":
+            # Deluge WebUI s'authentifie par mot de passe seul, sans identifiant.
+            values["username"] = ""
         if self.service_id == "sabnzbd":
             values["apiKey"] = password
             values["username"] = ""
@@ -123,6 +129,12 @@ PROFILES: dict[str, DownloadClientProfile] = {
     "qbittorrent": DownloadClientProfile(
         service_id="qbittorrent",
         implementation="QBittorrent",
+        protocol="torrent",
+        routes_by_category=True,
+    ),
+    "deluge": DownloadClientProfile(
+        service_id="deluge",
+        implementation="Deluge",
         protocol="torrent",
         routes_by_category=True,
     ),
@@ -156,7 +168,7 @@ def profile_for(service_id: str) -> DownloadClientProfile:
 #: Ordre retenu quand plusieurs clients du MEME protocole sont installes et que
 #: personne n'a choisi. qBittorrent d'abord : c'est deja la regle du port
 #: entrant (`compose.port_sync_clients`) et celle de Flood.
-ORDRE_AUTO = ("qbittorrent", "transmission", "sabnzbd")
+ORDRE_AUTO = ("qbittorrent", "transmission", "deluge", "sabnzbd")
 
 
 def _par_protocole(presents) -> dict[str, list[str]]:

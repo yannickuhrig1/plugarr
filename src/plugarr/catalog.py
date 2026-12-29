@@ -124,6 +124,12 @@ _WIZARR = (
     "@sha256:078d754c15b2f0ea64c0930884e7c183da81df7a104d84e2d9029902805dacef"
 )
 
+#: Deluge (client BitTorrent LinuxServer, libtorrent v2, port WebUI 8112).
+_DELUGE = (
+    "lscr.io/linuxserver/deluge:2.2.0"
+    "@sha256:be7e2533d8dab5dca054352016393033a333c7162e7a3e5fb2c84104af21dae3"
+)
+
 #: Shelfarr et son compagnon Libation doivent toujours avancer ensemble. Les
 #: deux condensats sont ceux des INDEX multi-architecture 2026.09.18.1 publies
 #: par le projet, donc valables sur amd64 comme sur arm64.
@@ -237,6 +243,17 @@ CATALOG: dict[str, ServiceSpec] = {
         config_dir="qbittorrent",
         api_family="qbittorrent",
         notes="Categories natives avec chemin dedie.",
+    ),
+    "deluge": ServiceSpec(
+        id="deluge",
+        display_name="Deluge",
+        category=Category.DOWNLOAD,
+        image=_DELUGE,
+        internal_port=8112,
+        default_host_port=8112,
+        config_dir="deluge",
+        api_family="deluge",
+        notes="Client BitTorrent avec greffon Label pre-seme.",
     ),
     "jellyfin": ServiceSpec(
         id="jellyfin",
@@ -501,6 +518,7 @@ CATALOG: dict[str, ServiceSpec] = {
 STARTUP_ORDER = (
     "transmission",
     "qbittorrent",
+    "deluge",
     # SABnzbd avec les autres clients : les *arr le declarent au meme moment.
     "sabnzbd",
     "sonarr",
@@ -550,7 +568,7 @@ MANAGED_ARRS = ("sonarr", "radarr", "lidarr")
 # Les clients BitTorrent et Usenet partagent une categorie d'interface, mais
 # pas le meme besoin reseau. Garder les deux listes evite de refaire l'erreur
 # « tout telechargement est du torrent » dans les avertissements et le VPN.
-TORRENT_CLIENTS = ("transmission", "qbittorrent")
+TORRENT_CLIENTS = ("transmission", "qbittorrent", "deluge")
 DOWNLOAD_CLIENTS = (*TORRENT_CLIENTS, "sabnzbd")
 
 #: Selection par defaut du profil "Debutant tout-en-un" en Phase 1.

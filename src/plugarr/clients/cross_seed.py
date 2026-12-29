@@ -47,7 +47,13 @@ def build_torrent_client_urls(cfg: StackConfig) -> list[str]:
         base = inst.internal_url(spec, cfg.host, behind_vpn=cfg.vpn.protects(sid)).rstrip("/")
         if sid == "transmission":
             base = f"{base}/transmission/rpc"
-        authed = _with_credentials(base, inst.username or "", inst.password or "")
+        elif sid == "deluge":
+            base = f"{base}/json"
+        authed = _with_credentials(
+            base,
+            "" if sid == "deluge" else (inst.username or ""),
+            inst.password or "",
+        )
         urls.append(f"{sid}:{authed}")
     return urls
 

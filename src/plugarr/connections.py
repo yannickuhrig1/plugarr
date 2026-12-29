@@ -21,7 +21,7 @@ ROLES = {
     'qui': (0, 'Interface torrent'), 'flood': (0, 'Interface torrent'),
     'sonarr': (1, 'Séries et anime'), 'radarr': (1, 'Films'),
     'lidarr': (1, 'Musique'), 'droppedneedle': (1, 'Musique Usenet'),
-    'qbittorrent': (2, 'Torrents'), 'transmission': (2, 'Torrents'),
+    'qbittorrent': (2, 'Torrents'), 'transmission': (2, 'Torrents'), 'deluge': (2, 'Torrents'),
     'sabnzbd': (2, 'Usenet'), 'jellyfin': (3, 'Serveur multimédia'),
     'audiobookshelf': (3, 'Livres audio et podcasts'), 'silo': (3, 'Serveur multimédia'),
     'silo-postgres': (3, 'Base de Silo'), 'silo-redis': (3, 'Cache de Silo'),

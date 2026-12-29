@@ -82,6 +82,8 @@ class PlugArrApp(App):
         #: reservee aux hotes sans systemd.
         self.console_enabled: bool | None = None
         self.console_port: int = 7373
+        #: Jeton temporaire plex.tv/claim (facultatif).
+        self.plex_claim: str = ""
         # Le profil de la machine, comme l'ecran Chemins et la ligne de
         # commande. `generic-linux` en dur valait sous Windows des qu'un ecran
         # sautait l'ecran Chemins (essai reel du 26/09/2026).
@@ -179,6 +181,8 @@ class PlugArrApp(App):
         if self.console_enabled is not None:
             cfg.console_enabled = self.console_enabled
             cfg.console_port = self.console_port
+        if self.plex_claim.strip() and "plex" in cfg.services:
+            cfg.plex_claim = self.plex_claim.strip()
         if self.remote_access is not None:
             cfg.remote_access = self.remote_access.model_copy(deep=True)
 

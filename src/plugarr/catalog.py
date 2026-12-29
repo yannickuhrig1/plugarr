@@ -355,7 +355,9 @@ CATALOG: dict[str, ServiceSpec] = {
         config_dir="seerr",
         api_family="seerr",
         # Il ne sert a rien seul : il demande des medias A des applications.
-        requires=("jellyfin",),
+        # Jellyfin en premier pour conserver la resolution historique.
+        requires=(),
+        requires_one_of=("jellyfin", "plex"),
         notes="Demandes de medias. Successeur de Jellyseerr et d'Overseerr.",
     ),
     "wizarr": ServiceSpec(

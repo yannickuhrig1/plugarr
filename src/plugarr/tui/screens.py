@@ -794,6 +794,16 @@ class PathsScreen(WizardScreen):
             )
             yield Label("Port de la console", classes="group-title")
             yield Input(value=str(self.app.console_port), id="console-port")
+            if "plex" in self.app.selection:
+                yield Label(
+                    "Plex Claim (facultatif, plex.tv/claim — compte Google/Plex)",
+                    classes="group-title",
+                )
+                yield Input(
+                    value=self.app.plex_claim,
+                    placeholder="claim-xxxxxxxxxxxxxxxxxxxx",
+                    id="plex-claim",
+                )
 
             yield Rule()
             yield Static(id="paths-check")
@@ -914,6 +924,8 @@ class PathsScreen(WizardScreen):
         self.app.console_enabled = bool(self.query_one("#console-conteneur", Checkbox).value)
         port = self.query_one("#console-port", Input).value.strip()
         self.app.console_port = int(port) if port.isdigit() and 0 < int(port) < 65536 else 7373
+        if "plex" in self.app.selection:
+            self.app.plex_claim = self.query_one("#plex-claim", Input).value.strip()
         self.app.platform = self.platform()
         # Le VPN d'abord, s'il y a un trafic a proteger. Puis les profils de
         # qualite, s'ils ont un sens. Chaque ecran facultatif sait s'effacer.

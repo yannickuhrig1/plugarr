@@ -25,7 +25,7 @@ from urllib.parse import urlsplit
 #: Applications dont PlugArr gere l'acces distant.
 IDS = ("sonarr", "radarr", "qbittorrent")
 #: Fiches du telephone : ces applications, plus celles sans acces distant.
-MOBILE_IDS = (*IDS, "prowlarr", "sabnzbd", "lidarr", "bazarr", "seerr", "transmission", "autobrr", "jellyfin")
+MOBILE_IDS = (*IDS, "prowlarr", "sabnzbd", "lidarr", "bazarr", "seerr", "transmission", "autobrr", "jellyfin", "plex", "tautulli")
 
 #: Schema version 22 des sauvegardes Dashboarr (RenzoBeux/Dashboarr, store/config-schema.ts).
 #: Les versions recentes (v65+) migrent automatiquement v22 a l'import.
@@ -42,6 +42,8 @@ DASHBOARR_SERVICES = {
     "sabnzbd": ("sabnzbd", "apiKey"),
     "autobrr": ("autobrr", "apiKey"),
     "jellyfin": ("jellyfin", "apiKey"),
+    "plex": ("plex", "apiKey"),
+    "tautulli": ("tautulli", "apiKey"),
 }
 
 

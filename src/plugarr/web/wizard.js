@@ -14,6 +14,7 @@ const EN = {
   veilleTitle:'Watch page', veilleHelp:'A read-only page: free space, throughput, VPN exit, container CPU and memory. It runs inside the stack, survives a reboot even when nobody logs in, and can be read from a phone. It can neither stop nor change anything.', veilleEnable:'Install the watch page', veilleNote:'It asks for the console password. Without a password set, it only listens on this machine.', veillePort:'Watch port', veilleShort:'Watch', veilleOn:'Installed',
   veilleDocker:'Also show CPU and memory per container', veilleDockerNote:'The watch gets a read-only view of Docker, through a proxy that refuses every POST, on an internal network it alone can reach. Restarts and out-of-memory kills stay absent: they can only be read through a route that also carries your keys.',
   consoleEnable:'Administer this machine remotely, through a container', consoleWarn:'For machines without systemd only (Unraid, Synology). This container gets the Docker socket: it can do anything on the machine, including creating a privileged container. On an ordinary Linux, prefer the system service, which does the same thing without a socket.', consoleWindowsUnavailable:'Unavailable for a local Windows install: Docker Desktop cannot bind-mount a C:\\... folder at the same path inside a Linux container. Use administration.cmd on this PC.', consolePort:'Console port', consoleShort:'Console in a container',
+  plexClaimTitle:'Plex Claim (optional)', plexClaimHelp:'Works with a Google/Apple account: paste a temporary code from plex.tv/claim to claim Plex on startup (valid 4 minutes). Otherwise sign in at /web later and re-run plugarr wire.', plexClaimLabel:'PLEX_CLAIM token',
   setup:'INSTALLATION', local:'On your computer', localDescription:'Your settings stay in PlugArr.', tui:'Open terminal TUI', quit:'Close wizard', assistant:'Configuration assistant', demoNotice:'Demo mode — no real installation, no Docker calls.', existingNotice:'Existing installation detected: you can resume its settings or start fresh before confirming.', loading:'Loading your assistant…',
   step1:'STEP 01 / 06', step2:'STEP 02 / 06', step3:'STEP 03 / 06', step4:'STEP 04 / 06', step5:'STEP 05 / 06', step6:'STEP 06 / 06',
   servicesTitle:'Your stack, your way.', servicesIntro:'Check Docker, use the backup tools if needed, then choose your applications. PlugArr will add their dependencies.', selectionHelp:'Editable before installation', journeyTitle:'Installation journey', dependencyDetails:'Added automatically (prerequisites): {names}',
@@ -407,6 +408,7 @@ function readFields() {
   form.veille_socket = $('veille-docker').checked;
   form.console_enabled = $('console-enabled').checked;
   form.console_port = Number($('console-port').value) || 7373;
+  form.plex_claim = effective.includes('plex') ? ($('plex-claim')?.value.trim() || '') : '';
   form.client_prefere = competingClients().length
     ? (document.querySelector('input[name="preferred-client"]:checked')?.value || '')
     : '';
@@ -466,6 +468,8 @@ function fillFields() {
   $('veille-docker').checked = !!form.veille_socket;
   $('console-enabled').checked = !!form.console_enabled;
   $('console-port').value = form.console_port || 7373;
+  if ($('plex-claim')) $('plex-claim').value = form.plex_claim || '';
+  if ($('plex-claim-box')) $('plex-claim-box').hidden = !effective.includes('plex');
   updateInstallTarget();
   $('vpn-provider').value = form.vpn.provider;
   $('vpn-type').value = form.vpn.vpn_type;

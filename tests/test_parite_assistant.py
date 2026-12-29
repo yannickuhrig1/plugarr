@@ -50,6 +50,7 @@ COUVERTES = {
     "veille_socket": "PathsScreen",
     "console_conteneur": "PathsScreen",
     "console_port": "PathsScreen",
+    "plex_claim": "PathsScreen",
     "recyclarr_sonarr": "TemplatesScreen",
     "recyclarr_radarr": "TemplatesScreen",
     "reset_config": "ExistingConfigScreen",

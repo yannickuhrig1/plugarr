@@ -110,6 +110,7 @@ class WizardInput(BaseModel):
     veille_socket: bool = False
     console_enabled: bool = False
     console_port: int = 7373
+    plex_claim: str = ""
     #: Valide dans `build_config`, APRES reprise du jeton Cloudflare enregistre :
     #: la page ne le recoit jamais, et un champ vide veut dire « garder l'ancien ».
     remote_access: dict = Field(default_factory=dict)
@@ -370,6 +371,7 @@ class WizardState:
                 "veille_socket": cfg.veille_socket if cfg else False,
                 "console_enabled": cfg.console_enabled if cfg else False,
                 "console_port": cfg.console_port if cfg else 7373,
+                "plex_claim": "",
                 "remote_access": {
                     **cfg.remote_access.model_dump(exclude={"tunnel_token", "dns_token"}),
                     # Les jetons restent ici ; la page sait seulement qu'ils existent.
@@ -606,6 +608,8 @@ class WizardState:
             raise ValueError("La console et la veille ne peuvent pas partager un port.")
         cfg.console_enabled = form.console_enabled
         cfg.console_port = form.console_port
+        if cfg.enabled("plex") and form.plex_claim.strip():
+            cfg.plex_claim = form.plex_claim.strip()
         cfg.recyclarr_templates = form.recyclarr_templates
         if form.recyclarr_templates:
             if self.demo:

@@ -529,6 +529,9 @@ class StackConfig(BaseModel):
     #: VueTorrent, pose par un mod LinuxServer epingle (voir
     #: `catalog.VUETORRENT_MOD` et `compose`).
     qbittorrent_ui: str = ""
+    #: Jeton temporaire plex.tv/claim (facultatif) pour revendiquer Plex au
+    #: premier demarrage (utile pour les comptes Google/Apple/SSO).
+    plex_claim: str = ""
     #: Veille en conteneur : une page en lecture seule, qui survit au
     #: redemarrage sans qu'une session soit ouverte. Sur un NAS, c'est la seule
     #: facon d'avoir une surveillance : `plugarr autostart` ne connait que

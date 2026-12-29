@@ -20,6 +20,7 @@ from . import catalog, compose, dashboard, gluetun_auth, seed, veille_config, vp
 from .clients import bazarr as bazarr_mod
 from .clients import cross_seed as cross_seed_mod
 from .clients import deluge as deluge_mod
+from .clients import plex as plex_mod
 from .clients.arr import ArrClient
 from .i18n import t
 from .layout import (
@@ -102,6 +103,7 @@ def build_config(
     username: str = "plugarr",
     language: str = "en",
     project_name: str = "plugarr",
+    plex_claim: str = "",
 ) -> StackConfig:
     """Construit une StackConfig complete, secrets generes.
 
@@ -124,6 +126,7 @@ def build_config(
         ids_certain=certain,
         username=username,
         language=language,
+        plex_claim=plex_claim.strip(),
     )
     for sid in catalog.resolve_dependencies(services):
         cfg.services[sid] = new_instance(cfg, sid)
@@ -155,7 +158,7 @@ def new_instance(cfg: StackConfig, service_id: str) -> ServiceInstance:
         # au moment ou un conflit apparait, pas ici.
         extra_ports={interne: interne for _libelle, interne in spec.extra_ports},
     )
-    if spec.api_family in ("arr", "cross-seed", "bazarr"):
+    if spec.api_family in ("arr", "cross-seed", "bazarr", "tautulli"):
         inst.api_key = seed.generate_api_key()
     if spec.api_family == "sabnzbd":
         # SABnzbd n'a ni identifiant ni mot de passe : sa CLE API tient lieu des
@@ -925,8 +928,36 @@ def seed_all(cfg: StackConfig) -> list[str]:
                             cfg.services[arr_id].api_key or "",
                         )
                     )
+            plex_pair: tuple[str, str] | None = None
+            if cfg.enabled("plex"):
+                plex_token = cfg.services["plex"].api_key or plex_mod.read_token(
+                    Path(cfg.config_path("plex"))
+                )
+                if plex_token:
+                    plex_pair = (
+                        f"http://plex:{catalog.get('plex').internal_port}",
+                        plex_token,
+                    )
             _written, message = seed.seed_notifiarr(
-                cfg_dir, arr_apps=arr_apps, port=spec.internal_port
+                cfg_dir, arr_apps=arr_apps, port=spec.internal_port, plex=plex_pair
+            )
+            actions.append(f"{sid} : {message}")
+        elif spec.api_family == "tautulli":
+            pms_token = ""
+            pms_id = ""
+            pms_port = 32400
+            if cfg.enabled("plex"):
+                pms_port = catalog.get("plex").internal_port
+                plex_dir = Path(cfg.config_path("plex"))
+                pms_token = cfg.services["plex"].api_key or plex_mod.read_token(plex_dir)
+                pms_id = plex_mod.read_machine_id(plex_dir)
+            _written, message = seed.seed_tautulli(
+                cfg_dir,
+                api_key=inst.api_key or "",
+                pms_ip="plex",
+                pms_port=pms_port,
+                pms_token=pms_token,
+                pms_identifier=pms_id,
             )
             actions.append(f"{sid} : {message}")
     if cfg.vpn_enabled:
@@ -1491,7 +1522,7 @@ _FIXED_EVENTS = 7
 #:
 #: Ce qui n'y figure pas n'a rien a pre-semer : Jellyfin s'accueille par son
 #: API, Recyclarr lit un fichier que PlugArr ecrit plus tard.
-FAMILLES_PRE_SEMEES = ("arr", "qbittorrent", "transmission", "deluge", "sabnzbd", "cross-seed", "bazarr", "notifiarr")
+FAMILLES_PRE_SEMEES = ("arr", "qbittorrent", "transmission", "deluge", "sabnzbd", "cross-seed", "bazarr", "notifiarr", "tautulli")
 
 
 def seeded_services(cfg: StackConfig) -> list[str]:

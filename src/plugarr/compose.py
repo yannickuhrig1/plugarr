@@ -997,6 +997,8 @@ def render_env(cfg: StackConfig, project_dir: str | Path = "") -> str:
         else:
             lines.append(f"VPN_OPENVPN_USER={_env_value(cfg.vpn.openvpn_user)}")
             lines.append(f"VPN_OPENVPN_PASS={_env_value(cfg.vpn.openvpn_password)}")
+    if cfg.plex_claim:
+        lines.append(f"PLEX_CLAIM={_env_value(cfg.plex_claim)}")
     for sid in catalog.STARTUP_ORDER:
         inst = cfg.services.get(sid)
         if inst is None:

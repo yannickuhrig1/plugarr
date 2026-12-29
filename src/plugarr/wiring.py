@@ -19,6 +19,7 @@ from . import catalog, journal, langues, reprise
 from .clients import bazarr as bazarr_mod
 from .clients import cross_seed as cross_seed_mod
 from .clients import deluge as deluge_mod
+from .clients import plex as plex_mod
 from .clients import recyclarr as recyclarr_cfg
 from .clients import wizarr as wizarr_mod
 from .clients.arr import ArrClient
@@ -817,6 +818,144 @@ class Wirer:
             on_auth_failure=None if dl.adopted else lambda: self._unban_download_client(dl_id),
         )
 
+    def step_plex_setup(self) -> StepResult:
+        """Attend Plex, lit PlexOnlineToken et cree les bibliotheques si revendique."""
+        from pathlib import Path
+
+        inst = self.cfg.services["plex"]
+        plex_dir = Path(self.cfg.config_path("plex"))
+        url = inst.url(self.cfg.host)
+        with plex_mod.PlexClient(url) as client:
+            client.wait_ready()
+            if self.cfg.plex_claim:
+                token = plex_mod.wait_for_token(plex_dir, timeout=60.0)
+            else:
+                token = plex_mod.read_token(plex_dir)
+            token = token or (inst.api_key or "")
+            if not token:
+                return StepResult(
+                    "plex/setup",
+                    ok=True,
+                    detail=t(
+                        "Plex pret ; revendiquez-le sur {url}/web (compte Google/Plex) puis relancez `plugarr wire`",
+                        url=url,
+                    ),
+                )
+            inst.api_key = token
+            client.token = token
+            paths = container_paths_for(self.cfg)
+            is_fr = (self.cfg.language or "en").lower().startswith("fr")
+            wanted = [
+                ("Films" if is_fr else "Movies", "movie", paths["media_movies"]),
+                ("Series" if is_fr else "TV Shows", "show", paths["media_tv"]),
+                ("Anime", "show", paths["media_anime"]),
+            ]
+            if self.cfg.enabled("lidarr") or self.cfg.enabled("droppedneedle"):
+                wanted.append(("Musique" if is_fr else "Music", "artist", paths["media_music"]))
+            creees = []
+            for lib_name, lib_type, location in wanted:
+                if client.ensure_library(
+                    name=lib_name,
+                    lib_type=lib_type,
+                    location=location,
+                    language=self.cfg.language or "en",
+                ):
+                    creees.append(lib_name)
+        detail = t("Plex revendique, jeton recupere")
+        if creees:
+            detail += t(", bibliotheques creees : {noms}", noms=", ".join(creees))
+        return StepResult("plex/setup", ok=True, detail=detail, created=bool(creees))
+
+    def step_plex_notification(self, arr_id: str) -> StepResult:
+        """Fait rafraichir la bibliotheque Plex apres chaque import."""
+        plex_token = self.cfg.services["plex"].api_key or ""
+        if not plex_token:
+            return StepResult(
+                f"{arr_id}/notification/plex",
+                ok=True,
+                detail=t(
+                    "en attente de revendication Plex (relancez `plugarr wire` apres connexion sur /web)"
+                ),
+            )
+        client = self.arr(arr_id)
+        hote, port = self._hote_port("plex")
+        values = {
+            "host": hote,
+            "port": port,
+            "useSsl": False,
+            "authToken": plex_token,
+            "updateLibrary": True,
+        }
+        extra = {
+            "onDownload": True,
+            "onUpgrade": True,
+            "onRename": True,
+        }
+        if arr_id == "radarr":
+            extra["onMovieDelete"] = True
+        elif arr_id == "sonarr":
+            extra["onEpisodeFileDelete"] = True
+        elif arr_id == "lidarr":
+            extra["onReleaseImport"] = True
+        obj, created, skipped = client.ensure_resource(
+            "notification",
+            name="Plex",
+            implementation="PlexServer",
+            values=values,
+            extra=extra,
+        )
+        warnings = [f"champs ignores: {', '.join(skipped)}"] if skipped else []
+        etat = t("cree") if created else t("deja present")
+        if not created:
+            modifies = client.sync_fields(
+                "notification",
+                obj,
+                {nom: values[nom] for nom in ("host", "port", "authToken")},
+            )
+            if modifies:
+                etat = t("realigne ({champs})", champs=", ".join(modifies))
+        result = StepResult(
+            f"{arr_id} -> plex (rafraichissement de bibliotheque)",
+            ok=client.find_by_name("notification", "Plex") is not None,
+            detail=etat + f" (id={obj.get('id', '?')})",
+            created=created,
+            warnings=warnings,
+        )
+        return self._verify(client, "notification", "Plex", result)
+
+    def step_tautulli_setup(self) -> StepResult:
+        """Attend Tautulli et complete config.ini des que Plex est revendique."""
+        from pathlib import Path
+
+        from . import seed
+
+        ready = self.step_http_ready("tautulli", timeout=90.0)
+        if not ready.ok:
+            return ready
+        inst = self.cfg.services["tautulli"]
+        if not self.cfg.enabled("plex"):
+            return StepResult("tautulli/setup", ok=True, detail=ready.detail)
+        plex_token = self.cfg.services["plex"].api_key or ""
+        if not plex_token:
+            return StepResult(
+                "tautulli/setup",
+                ok=True,
+                detail=t(
+                    "en attente de revendication Plex (relancez `plugarr wire` apres connexion sur /web)"
+                ),
+            )
+        hote, port = self._hote_port("plex")
+        machine_id = plex_mod.read_machine_id(Path(self.cfg.config_path("plex")))
+        written, msg = seed.seed_tautulli(
+            Path(self.cfg.config_path("tautulli")),
+            api_key=inst.api_key or "",
+            pms_ip=hote,
+            pms_port=port,
+            pms_token=plex_token,
+            pms_identifier=machine_id,
+        )
+        return StepResult("tautulli/setup", ok=True, detail=msg, created=written)
+
     def step_jellyfin_notification(self, arr_id: str) -> StepResult:
         """Fait rafraichir la bibliotheque Jellyfin apres chaque import."""
         client = self.arr(arr_id)
@@ -996,22 +1135,42 @@ class Wirer:
         from .clients.seerr import SeerrClient
 
         inst = self.cfg.services["seerr"]
-        jellyfin = self.cfg.services["jellyfin"]
-        identifiant = jellyfin.username or self.cfg.username
+        use_jellyfin = self.cfg.enabled("jellyfin")
+        use_plex = not use_jellyfin and self.cfg.enabled("plex")
+        if use_plex:
+            plex_token = self.cfg.services["plex"].api_key or ""
+            if not plex_token:
+                return StepResult(
+                    "seerr/setup",
+                    ok=True,
+                    detail=t(
+                        "en attente de revendication Plex (relancez `plugarr wire` apres connexion sur /web)"
+                    ),
+                )
+            identifiant = "Plex"
+        else:
+            jellyfin = self.cfg.services["jellyfin"]
+            identifiant = jellyfin.username or self.cfg.username
 
         declares: list[str] = []
         with SeerrClient(inst.url(self.cfg.host)) as seerr:
             seerr.wait_ready()
             deja = seerr.initialized
-            # L'hote et le port SEPAREMENT : Seerr les recompose lui-meme, et
-            # lui passer une URL complete rend « INVALID_URL ».
-            hote_jf, port_jf = self._hote_port("jellyfin")
-            seerr.login_jellyfin(
-                username=identifiant,
-                password=jellyfin.password or "",
-                hostname=hote_jf,
-                port=port_jf,
-            )
+            if use_plex:
+                seerr.login_plex(auth_token=plex_token)
+                hote_px, port_px = self._hote_port("plex")
+                if not deja:
+                    seerr.configure_plex(hostname=hote_px, port=port_px)
+            else:
+                # L'hote et le port SEPAREMENT : Seerr les recompose lui-meme, et
+                # lui passer une URL complete rend « INVALID_URL ».
+                hote_jf, port_jf = self._hote_port("jellyfin")
+                seerr.login_jellyfin(
+                    username=identifiant,
+                    password=jellyfin.password or "",
+                    hostname=hote_jf,
+                    port=port_jf,
+                )
 
             paths = container_paths_for(self.cfg)
             for arr_id, genre, dossier, anime in (
@@ -1957,6 +2116,18 @@ class Wirer:
                     )
                 )
 
+        if cfg.enabled("plex"):
+            steps.append(WiringStep("plex/setup", self.step_plex_setup))
+            for arr_id in arrs:
+                if arr_id not in ("sonarr", "radarr", "lidarr"):
+                    continue
+                steps.append(
+                    WiringStep(
+                        f"{arr_id}/notification/plex",
+                        lambda a=arr_id: self.step_plex_notification(a),
+                    )
+                )
+
         if cfg.enabled("silo"):
             steps.append(WiringStep("silo/setup", self.step_silo_setup))
 
@@ -1973,7 +2144,7 @@ class Wirer:
             )
 
         # Seerr en DERNIER : il declare les *arr et s'authentifie contre
-        # Jellyfin. Les deux doivent etre cables avant lui.
+        # Jellyfin ou Plex. Les deux doivent etre cables avant lui.
         if cfg.enabled("seerr"):
             steps.append(WiringStep("seerr/setup", self.step_seerr_setup))
         if cfg.enabled("wizarr"):
@@ -1982,10 +2153,8 @@ class Wirer:
             steps.append(WiringStep("notifiarr/ready", lambda: self.step_http_ready("notifiarr", timeout=60.0)))
         if cfg.enabled("jellystat"):
             steps.append(WiringStep("jellystat/ready", lambda: self.step_http_ready("jellystat", timeout=90.0)))
-        if cfg.enabled("plex"):
-            steps.append(WiringStep("plex/ready", lambda: self.step_http_ready("plex", timeout=90.0, path="/identity")))
         if cfg.enabled("tautulli"):
-            steps.append(WiringStep("tautulli/ready", lambda: self.step_http_ready("tautulli", timeout=90.0)))
+            steps.append(WiringStep("tautulli/setup", self.step_tautulli_setup))
         if cfg.enabled("tracearr"):
             steps.append(WiringStep("tracearr/ready", lambda: self.step_http_ready("tracearr", timeout=150.0)))
         return steps

@@ -38,9 +38,9 @@ import httpx
 from ..i18n import t
 from .base import WiringError, new_client, wait_until
 
-#: `MediaServerType.JELLYFIN`, lu dans `dist/constants/server.js` de l'image.
-#: Obligatoire malgre ce que dit la specification : sans lui, l'accueil repond
-#: `NO_ADMIN_USER`, message qui envoie chercher un probleme de droits Jellyfin.
+#: `MediaServerType`, lu dans `dist/constants/server.js` de l'image :
+#: PLEX = 1, JELLYFIN = 2, EMBY = 3, NOT_CONFIGURED = 4.
+SERVEUR_PLEX = 1
 SERVEUR_JELLYFIN = 2
 
 #: `minimumAvailability` de Radarr, transmis tel quel par Seerr. « released »
@@ -170,6 +170,37 @@ class SeerrClient:
         for cle in ("hostname", "port", "useSsl", "urlBase"):
             corps.pop(cle)
         return self._request("POST", "/auth/jellyfin", json=corps) or {}
+
+    def login_plex(self, *, auth_token: str) -> dict:
+        """Ouvre une session Seerr avec un jeton Plex (`PlexOnlineToken`).
+
+        Cree l'administrateur au premier passage (y compris pour un compte Plex
+        connecte via Google/Apple/SSO).
+        """
+        return self._request("POST", "/auth/plex", json={"authToken": auth_token}) or {}
+
+    def configure_plex(
+        self,
+        *,
+        hostname: str,
+        port: int = 32400,
+        use_ssl: bool = False,
+        name: str = "Plex",
+    ) -> dict:
+        """Enregistre l'adresse locale du serveur Plex dans Seerr."""
+        return (
+            self._request(
+                "POST",
+                "/settings/plex",
+                json={
+                    "name": name,
+                    "ip": hostname,
+                    "port": port,
+                    "useSsl": use_ssl,
+                },
+            )
+            or {}
+        )
 
     def api_key(self) -> str:
         """Cle API de Seerr, qu'il cree lui-meme a sa configuration.

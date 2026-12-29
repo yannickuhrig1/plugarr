@@ -489,6 +489,13 @@ def install(
         "--console-port",
         help=t("Port de la console en conteneur sur l'hote. 7373 par defaut."),
     ),
+    plex_claim: str = typer.Option(
+        "",
+        "--plex-claim",
+        help=t(
+            "Jeton temporaire plex.tv/claim pour revendiquer Plex au premier demarrage (facultatif)."
+        ),
+    ),
 ) -> None:
     """Deploie et cable la stack de bout en bout, sans interaction."""
     selection = [s.strip() for s in services.split(",") if s.strip()]
@@ -507,6 +514,7 @@ def install(
         # cas courant, et les deux restent separables.
         language=language or i18n.langue(),
         project_name=project_name,
+        plex_claim=plex_claim,
     )
 
     chosen = {"sonarr": recyclarr_sonarr.strip(), "radarr": recyclarr_radarr.strip()}

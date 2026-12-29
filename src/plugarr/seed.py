@@ -647,8 +647,9 @@ def seed_notifiarr(
     *,
     arr_apps: list[tuple[str, str, str, str]],
     port: int = 5454,
+    plex: tuple[str, str] | None = None,
 ) -> tuple[bool, str]:
-    """Ecrit un notifiarr.conf initial avec les applications *arr deja cablees.
+    """Ecrit un notifiarr.conf initial avec les applications *arr (et Plex) deja cablees.
 
     `arr_apps` contient des tuples `(section, display_name, internal_url, api_key)`
     ou `section` vaut `sonarr`, `radarr`, `lidarr` ou `prowlarr`.
@@ -677,9 +678,127 @@ def seed_notifiarr(
                 "",
             ]
         )
+    if plex and plex[1]:
+        lines.extend(
+            [
+                "[plex]",
+                f"url = {_toml_str(plex[0])}",
+                f"token = {_toml_str(plex[1])}",
+                "",
+            ]
+        )
     conf.write_text("\n".join(lines), encoding="utf-8", newline="\n")
     try:
         conf.chmod(0o600)
     except (OSError, NotImplementedError):
         pass
     return True, f"notifiarr.conf pre-seme ({len(arr_apps)} application(s) *arr)"
+
+
+def seed_tautulli(
+    config_dir: Path,
+    *,
+    api_key: str,
+    pms_ip: str = "plex",
+    pms_port: int = 32400,
+    pms_token: str = "",
+    pms_identifier: str = "",
+) -> tuple[bool, str]:
+    """Pre-seme ou complete config.ini de Tautulli (cle API + serveur Plex).
+
+    Un fichier existant conserve ses reglages : si `pms_token` etait encore
+    absent (Plex non revendique au premier passage) et devient disponible, on
+    complete uniquement les cles Plex vides et `first_run_complete`.
+    """
+    config_dir.mkdir(parents=True, exist_ok=True)
+    ini = config_dir / "config.ini"
+
+    if ini.exists():
+        text = ini.read_text(encoding="utf-8", errors="replace")
+        if not pms_token:
+            return False, "config.ini existant, laisse tel quel"
+        lines = text.splitlines()
+        section = ""
+        updated = False
+        has_plex_section = False
+        seen_keys: set[str] = set()
+        out: list[str] = []
+        desired = {
+            "pms_ip": pms_ip,
+            "pms_port": str(pms_port),
+            "pms_ssl": "0",
+            "pms_token": pms_token,
+            "pms_url": f"http://{pms_ip}:{pms_port}",
+            "pms_url_manual": "1",
+        }
+        if pms_identifier:
+            desired["pms_identifier"] = pms_identifier
+
+        for line in lines:
+            stripped = line.strip()
+            if stripped.startswith("[") and stripped.endswith("]"):
+                if section == "PMS":
+                    for k, v in desired.items():
+                        if k not in seen_keys:
+                            out.append(f"{k} = {v}")
+                            updated = True
+                section = stripped[1:-1].strip()
+                if section == "PMS":
+                    has_plex_section = True
+                out.append(line)
+                continue
+            if section == "General" and stripped.startswith("first_run_complete"):
+                _k, _, cur = line.partition("=")
+                if cur.strip() in ("", "0"):
+                    out.append("first_run_complete = 1")
+                    updated = True
+                    continue
+            if section == "PMS" and "=" in line:
+                k, _, cur = line.partition("=")
+                key = k.strip()
+                if key in desired:
+                    seen_keys.add(key)
+                    if not cur.strip() or cur.strip().strip('"') in ("", "0"):
+                        out.append(f"{key} = {desired[key]}")
+                        updated = True
+                        continue
+            out.append(line)
+        if section == "PMS":
+            for k, v in desired.items():
+                if k not in seen_keys:
+                    out.append(f"{k} = {v}")
+                    updated = True
+        if not has_plex_section:
+            out.append("")
+            out.append("[PMS]")
+            for k, v in desired.items():
+                out.append(f"{k} = {v}")
+            updated = True
+        if not updated:
+            return False, "config.ini Tautulli deja relie a Plex"
+        ini.write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
+        return True, "config.ini Tautulli complete avec PlexOnlineToken"
+
+    lines = [
+        "[General]",
+        "api_enabled = 1",
+        f"api_key = {api_key}",
+        f"first_run_complete = {1 if pms_token else 0}",
+        "",
+        "[PMS]",
+        f"pms_ip = {pms_ip}",
+        f"pms_port = {pms_port}",
+        "pms_ssl = 0",
+        "pms_is_remote = 0",
+        f"pms_url = http://{pms_ip}:{pms_port}",
+        "pms_url_manual = 1",
+        f"pms_token = {pms_token}",
+        f"pms_identifier = {pms_identifier}",
+        "",
+    ]
+    ini.write_text("\n".join(lines), encoding="utf-8", newline="\n")
+    try:
+        ini.chmod(0o600)
+    except (OSError, NotImplementedError):
+        pass
+    return True, "config.ini Tautulli pre-seme (API + Plex)"

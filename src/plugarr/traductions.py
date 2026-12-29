@@ -1795,4 +1795,13 @@ EN.update({
     # -- Plex & Tautulli ------------------------------------------------------
     "Serveur media Plex. Revendiquez votre serveur sur /web avec votre compte plex.tv.": "Plex Media Server. Claim your server at /web with your plex.tv account.",
     "Suivi des lectures et statistiques detaillees pour Plex.": "Playback tracking and detailed statistics for Plex.",
+    "Jeton temporaire plex.tv/claim pour revendiquer Plex au premier demarrage (facultatif).": "Temporary plex.tv/claim token to claim Plex on first start (optional).",
+    "Plex : jeton absent pour creer les bibliotheques": "Plex: missing token to create libraries",
+    "revendiquez Plex sur /web puis relancez `plugarr wire`": "claim Plex at /web then re-run `plugarr wire`",
+    "verifiez que Plex est revendique et que le jeton PlexOnlineToken est valide": "check that Plex is claimed and the PlexOnlineToken is valid",
+    "Plex Claim (facultatif, plex.tv/claim — compte Google/Plex)": "Plex Claim (optional, plex.tv/claim — Google/Plex account)",
+    ", bibliotheques creees : {noms}": ", libraries created: {noms}",
+    "Plex pret ; revendiquez-le sur {url}/web (compte Google/Plex) puis relancez `plugarr wire`": "Plex ready; claim it at {url}/web (Google/Plex account) then re-run `plugarr wire`",
+    "Plex revendique, jeton recupere": "Plex claimed, token retrieved",
+    "en attente de revendication Plex (relancez `plugarr wire` apres connexion sur /web)": "waiting for Plex claim (re-run `plugarr wire` after signing in at /web)",
 })

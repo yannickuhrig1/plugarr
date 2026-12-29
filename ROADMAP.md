@@ -5,9 +5,9 @@
 Où en est PlugArr, ce qui vient ensuite, et pourquoi. Tenue à jour à chaque
 séance de travail.
 
-**Dernière mise à jour : 29 décembre 2026** — version publiée : **0.20.0**
+**Dernière mise à jour : 29 décembre 2026** — version publiée : **0.20.1**
 
-> **État courant (`main`)** : **Plex `1.43.6`** et **Tautulli `2.19.2`** complètent le catalogue des services planifiés, aux côtés de **Notifiarr `0.11.0`**, **Jellystat `1.1.12`** (+ PostgreSQL `15.20-alpine`), **Tracearr `supervised-3.5.0`**, le **pilotage Gluetun dans la console**, la **console intégralement traduite en anglais** et l'export mobile **Dashboarr** vérifié sur Android.
+> **État courant (`main`)** : **Plex `1.43.6`** et **Tautulli `2.19.2`** sont désormais **entièrement câblés** (compatible comptes Google/Apple/SSO via `--plex-claim` / `PLEX_CLAIM` et lecture automatique de `PlexOnlineToken` dans `Preferences.xml` : bibliothèques, notifications `PlexServer` sur Sonarr/Radarr/Lidarr, pré-semis Tautulli, Seerr, Notifiarr et export Dashboarr). Ils complètent **Notifiarr `0.11.0`**, **Jellystat `1.1.12`** (+ PostgreSQL `15.20-alpine`), **Tracearr `supervised-3.5.0`**, le **pilotage Gluetun dans la console**, la **console intégralement traduite en anglais** et l'export mobile **Dashboarr** vérifié sur Android.
 
 ---
 

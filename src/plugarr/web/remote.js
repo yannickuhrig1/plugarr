@@ -5,7 +5,7 @@ globalThis.PlugArrRemote = (() => {
   const el = (tag, text) => { const n=document.createElement(tag); if(text!==undefined)n.textContent=text; return n; };
   const ids=['sonarr','radarr','qbittorrent'];
   // Fiches du telephone : services sans acces distant gere par PlugArr en plus.
-  const mobileIds=[...ids,'prowlarr','sabnzbd','lidarr','bazarr','seerr','transmission','autobrr','jellyfin'];
+  const mobileIds=[...ids,'prowlarr','sabnzbd','lidarr','bazarr','seerr','transmission','autobrr','jellyfin','plex','tautulli'];
   // Dashboarr backup schema v22 (RenzoBeux/Dashboarr, store/config-schema.ts).
   // Newer Dashboarr releases (v65+) migrate v22 automatically on import.
   const DASHBOARR_VERSION=22;
@@ -21,6 +21,8 @@ globalThis.PlugArrRemote = (() => {
     sabnzbd:{id:'sabnzbd',auth:'apiKey'},
     autobrr:{id:'autobrr',auth:'apiKey'},
     jellyfin:{id:'jellyfin',auth:'apiKey'},
+    plex:{id:'plex',auth:'apiKey'},
+    tautulli:{id:'tautulli',auth:'apiKey'},
   };
   // Sous-domaines proposes, et modes qui publient une adresse sur le domaine.
   const defaults={sonarr:'sonarr',radarr:'radarr',qbittorrent:'qb'}, domainModes=['https','cloudflare'];

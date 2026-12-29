@@ -973,12 +973,34 @@ class _Handler(BaseHTTPRequestHandler):
         else:
             self._json({"error": "route inconnue"}, HTTPStatus.NOT_FOUND)
 
+    def _origin_ok(self) -> bool:
+        """Refuse les requetes POST inter-origines (defense en profondeur CSRF / DNS rebinding).
+
+        Un client non navigateur (curl, CLI, tests) n'envoie pas d'en-tete `Origin` :
+        l'absence d'en-tete reste autorisee. Des qu'un navigateur en envoie un, son
+        hote (netloc) doit correspondre a l'en-tete `Host` de la requete.
+        """
+        origin = (self.headers.get("Origin") or "").strip()
+        if not origin:
+            return True
+        host = (self.headers.get("Host") or "").strip().lower()
+        if not host:
+            return False
+        parsed = urlparse(origin)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            return False
+        return parsed.netloc.lower() == host
+
     def do_POST(self) -> None:
         route_brute = urlparse(self.path).path
         if route_brute == "/mcp":
             # Execute OUTSIDE self.maintenance.operation; mutating MCP tools acquire
             # maintenance.operation via ToolContext.operation_lock.
             self._handle_mcp("POST")
+            return
+        if not self._origin_ok():
+            vider_corps_requete(self)
+            self._json({"error": "Origine refusee."}, HTTPStatus.FORBIDDEN)
             return
         if route_brute == "/login":
             self._connexion()

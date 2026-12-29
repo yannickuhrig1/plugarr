@@ -200,7 +200,14 @@ def _known_secrets(cfg: StackConfig) -> list[str]:
     Same threshold as the log: shorter values would mask ordinary words and
     make the report unreadable without protecting anything real.
     """
-    valeurs = {gluetun_auth.cle(cfg), cfg.admin_password_hash}
+    valeurs = {
+        gluetun_auth.cle(cfg),
+        cfg.admin_password_hash,
+        getattr(cfg, "mcp_token_hash", "") or "",
+        getattr(cfg, "plex_claim", "") or "",
+        getattr(cfg.remote_access, "tunnel_token", "") or "",
+        getattr(cfg.remote_access, "dns_token", "") or "",
+    }
     for inst in cfg.services.values():
         valeurs |= {inst.api_key or "", inst.password or "", inst.secret_key}
     valeurs |= {cfg.vpn.wireguard_private_key, cfg.vpn.openvpn_password}

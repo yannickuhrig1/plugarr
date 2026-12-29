@@ -1062,7 +1062,11 @@ _LIVE_SCRIPT = """<script>
   }
 
   function appliquerMaj(s, zone) {
-    zone.innerHTML = '<span class="tag">' + L.updating + '</span>';
+    zone.replaceChildren();
+    var pending = document.createElement('span');
+    pending.className = 'tag';
+    pending.textContent = L.updating;
+    zone.appendChild(pending);
     fetch('/api/update', {
       method: 'POST', credentials: 'same-origin',
       headers: {'Content-Type': 'application/json'},
@@ -1137,16 +1141,26 @@ _LIVE_SCRIPT = """<script>
           var mien = moi.available
             ? L.plugarr_available.replace('{latest}', moi.latest).replace('{current}', moi.current)
             : '';
-          etat.textContent = mien
+          var resumeText = mien
             + (n ? n + L.updates_available_suffix : L.all_up_to_date)
             + (soucis ? ', ' + soucis + L.unchecked_suffix : '')
             + ' — ' + heure();
-          if (moi.available && moi.url) {
-            etat.innerHTML = etat.textContent.replace(
-              'PlugArr ' + moi.latest,
-              '<a href="' + moi.url + '" target="_blank" rel="noopener">PlugArr '
-                + moi.latest + '</a>'
-            );
+          var safeUrl = (moi.available && typeof moi.url === 'string' && /^https:\\/\\//i.test(moi.url))
+            ? moi.url : '';
+          var needle = 'PlugArr ' + moi.latest;
+          if (safeUrl && resumeText.indexOf(needle) !== -1) {
+            var idx = resumeText.indexOf(needle);
+            etat.replaceChildren();
+            if (idx > 0) etat.appendChild(document.createTextNode(resumeText.slice(0, idx)));
+            var link = document.createElement('a');
+            link.href = safeUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = needle;
+            etat.appendChild(link);
+            etat.appendChild(document.createTextNode(resumeText.slice(idx + needle.length)));
+          } else {
+            etat.textContent = resumeText;
           }
         })
         .catch(function () { etat.textContent = L.server_unreachable; })

@@ -58,6 +58,7 @@ from . import (
     telephone,
     update_operation,
     updates,
+    vpn_admin,
     vpncheck,
 )
 from .clients.arr import ArrClient
@@ -153,7 +154,7 @@ def updates_payload(cfg: StackConfig) -> dict:
         entries.append(
             {
                 "id": info.service,
-                "name": catalog.get(info.service).display_name,
+                "name": "Gluetun" if info.service == "gluetun" else catalog.get(info.service).display_name,
                 "current": info.current_tag,
                 "latest": info.latest_tag,
                 "rebuilt": info.rebuilt,
@@ -178,6 +179,17 @@ def updates_payload(cfg: StackConfig) -> dict:
 
 
 def update_target_valid(cfg: StackConfig, service: str, target: str | None) -> bool:
+    if service == "gluetun":
+        if not cfg.vpn_enabled:
+            return False
+        if target is None:
+            return True
+        current = imageref.tag(cfg.vpn.image or compose.GLUETUN_IMAGE)
+        proposed, installed = updates.parse_version(target), updates.parse_version(current)
+        return bool(
+            proposed is not None and installed is not None
+            and updates._same_shape(target, current) and proposed > installed
+        )
     if not cfg.enabled(service) or cfg.services[service].adopted:
         return False
     if target is None:
@@ -461,6 +473,24 @@ def apply_update(
     deploye : `stack.yml` et le compose sont reecrits AVANT le pull, sinon Docker
     retirerait l'ancienne version.
     """
+    if service == "gluetun":
+        previous = cfg.vpn.image or compose.GLUETUN_IMAGE
+        if target:
+            cfg.vpn.image = imageref.with_tag(previous, target)
+            compose.write_artifacts(cfg, project_dir)
+        ok, message = runner.pull("gluetun")
+        if not ok:
+            if target:
+                cfg.vpn.image = previous
+                compose.write_artifacts(cfg, project_dir)
+            return False, f"telechargement echoue, version inchangee : {message[:300]}"
+        targets = ["gluetun", *vpn_admin.managed_protected(cfg)]
+        ok, message = runner.recreate_many(targets)
+        if not ok:
+            return False, f"image a jour mais recreation echouee : {message[:300]}"
+        final = cfg.vpn.image or compose.GLUETUN_IMAGE
+        return True, f"{previous.rpartition(':')[2]} -> {final.rpartition(':')[2]}"
+
     inst = cfg.services[service]
     previous = inst.image or catalog.get(service).image
 
@@ -837,6 +867,8 @@ class _Handler(BaseHTTPRequestHandler):
             self._send(HTTPStatus.OK, asset_path.read_bytes(), mime)
         elif route == "/api/mobile":
             self._json(telephone.donnees_rapport(self.cfg))
+        elif route == "/api/vpn":
+            self._json(vpn_admin.vpn_info(self.cfg))
         elif route == "/api/mcp/config":
             self._json(
                 {
@@ -885,9 +917,14 @@ class _Handler(BaseHTTPRequestHandler):
             if not update_target_valid(self.cfg, service, target or None):
                 self._json({"error": "mise a jour invalide"}, HTTPStatus.BAD_REQUEST)
             else:
+                recreate = (
+                    ["gluetun", *vpn_admin.managed_protected(self.cfg)]
+                    if service == "gluetun"
+                    else [service]
+                )
                 self._json(update_operation.plan(
                     self.cfg, update_operation.affected_services(self.cfg),
-                    wiring=False, recreate=[service],
+                    wiring=False, recreate=recreate,
                 ))
         elif route == "/api/doctor":
             result = doctor_payload(self.cfg, self.project_dir, self.compose)
@@ -1061,7 +1098,20 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _post_authorised(self):
         route = urlparse(self.path).path
-        if route not in ({"/api/action", "/api/update", "/api/rotate", "/api/add", "/api/backup", "/api/mcp/config", "/api/storage"} | admin_extensions.POST_ROUTES):
+        if route not in (
+            {
+                "/api/action",
+                "/api/update",
+                "/api/rotate",
+                "/api/add",
+                "/api/backup",
+                "/api/mcp/config",
+                "/api/storage",
+                "/api/vpn/reconnect",
+                "/api/vpn/location",
+            }
+            | admin_extensions.POST_ROUTES
+        ):
             self._json({"error": "route inconnue"}, HTTPStatus.NOT_FOUND)
             vider_corps_requete(self)
             return
@@ -1187,8 +1237,48 @@ class _Handler(BaseHTTPRequestHandler):
             )
             return
 
+        if route == "/api/vpn/reconnect":
+            try:
+                result = vpn_admin.reconnect(self.cfg)
+            except ValueError as exc:
+                self._json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+            self.maintenance.event("reconnexion VPN", result["ok"], "gluetun")
+            self._json(result, HTTPStatus.OK if result["ok"] else HTTPStatus.INTERNAL_SERVER_ERROR)
+            return
+
+        if route == "/api/vpn/location":
+            if payload.get("confirmed") is not True:
+                self._json(
+                    {
+                        "error": t(
+                            "Confirmez le changement de serveur : Gluetun et les "
+                            "clients proteges seront recrees."
+                        )
+                    },
+                    HTTPStatus.BAD_REQUEST,
+                )
+                return
+            try:
+                result = vpn_admin.change_location(
+                    self.cfg,
+                    self.project_dir,
+                    self.compose,
+                    str(payload.get("countries", "")),
+                )
+            except ValueError as exc:
+                self._json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+            self.maintenance.event("changement serveur VPN", result["ok"], "gluetun")
+            self._json(result, HTTPStatus.OK if result["ok"] else HTTPStatus.INTERNAL_SERVER_ERROR)
+            return
+
         if route == "/api/update":
-            if not self.cfg.enabled(service):
+            if service == "gluetun":
+                if not self.cfg.vpn_enabled:
+                    self._json({"error": f"service inconnu: {service}"}, HTTPStatus.BAD_REQUEST)
+                    return
+            elif not self.cfg.enabled(service):
                 self._json({"error": f"service inconnu: {service}"}, HTTPStatus.BAD_REQUEST)
                 return
             target = payload.get("target")
@@ -1199,7 +1289,7 @@ class _Handler(BaseHTTPRequestHandler):
                     {"error": f"tag refuse: {target}"}, HTTPStatus.BAD_REQUEST
                 )
                 return
-            if self.cfg.services[service].adopted:
+            if service != "gluetun" and self.cfg.services[service].adopted:
                 self._json({'error': 'Service adopte : mise a jour externe requise.'}, HTTPStatus.BAD_REQUEST)
                 return
             # Une migration peut aussi etre introduite par un autre service.
@@ -1257,7 +1347,11 @@ class _Handler(BaseHTTPRequestHandler):
         if action not in ACTIONS:
             self._json({"error": f"action refusee: {action}"}, HTTPStatus.BAD_REQUEST)
             return
-        if not self.cfg.enabled(service):
+        if service == "gluetun":
+            if not self.cfg.vpn_enabled:
+                self._json({"error": f"service inconnu: {service}"}, HTTPStatus.BAD_REQUEST)
+                return
+        elif not self.cfg.enabled(service):
             self._json({"error": f"service inconnu: {service}"}, HTTPStatus.BAD_REQUEST)
             return
 

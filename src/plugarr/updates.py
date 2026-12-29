@@ -363,6 +363,8 @@ def check_service(image: str, *, check_tags: bool = True) -> UpdateInfo:
 
 def check(cfg: StackConfig, *, check_tags: bool = True) -> list[UpdateInfo]:
     """Controle chaque service selectionne. Aucune ecriture, aucun telechargement."""
+    from . import compose as _compose
+
     results: list[UpdateInfo] = []
     for sid in catalog.STARTUP_ORDER:
         if not cfg.enabled(sid):
@@ -374,6 +376,10 @@ def check(cfg: StackConfig, *, check_tags: bool = True) -> list[UpdateInfo]:
             continue
         info = check_service(inst.image or catalog.get(sid).image, check_tags=check_tags)
         info.service = sid
+        results.append(info)
+    if cfg.vpn_enabled:
+        info = check_service(cfg.vpn.image or _compose.GLUETUN_IMAGE, check_tags=check_tags)
+        info.service = "gluetun"
         results.append(info)
     return results
 

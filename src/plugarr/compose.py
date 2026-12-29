@@ -31,6 +31,7 @@ PG_VOLUME = "silo-pgdata"
 #: Tag epingle de Gluetun. Le depot a ete transfere de qdm12/gluetun vers
 #: passteque/gluetun ; l'image, elle, reste qmcgaw/gluetun.
 GLUETUN_TAG = "v3.41.3"
+GLUETUN_IMAGE = f"qmcgaw/gluetun:{GLUETUN_TAG}"
 def _entete() -> str:
     """En-tete des artefacts generes, dans la langue de l'installation."""
     return t(
@@ -145,7 +146,7 @@ def _gluetun_block(cfg: StackConfig) -> dict:
             environnement["TR_PASS"] = "${TRANSMISSION_PASS}"
 
     return {
-        "image": f"qmcgaw/gluetun:{GLUETUN_TAG}",
+        "image": cfg.vpn.image or GLUETUN_IMAGE,
         "container_name": f"{cfg.project_name}-gluetun",
         "restart": "unless-stopped",
         "labels": {"plugarr.managed": "true", "plugarr.service": "gluetun"},

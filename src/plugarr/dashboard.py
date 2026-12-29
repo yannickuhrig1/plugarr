@@ -28,7 +28,7 @@ from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
-from . import __version__, catalog, i18n
+from . import __version__, catalog, i18n, vpn_admin
 from .i18n import t
 from .layout import container_paths_for, resolve_libraries
 from .models import Category, StackConfig
@@ -206,8 +206,80 @@ def _controls(sid: str) -> str:
     )
 
 
+def _gluetun_badge() -> str:
+    icon = _application_icons().get("gluetun")
+    if icon:
+        return (
+            '<span class="badge app-icon">'
+            f'<img src="{html.escape(icon, quote=True)}" alt="" width="30" height="30">'
+            "</span>"
+        )
+    return '<span class="badge">G</span>'
+
+
+def _gluetun_card(cfg: StackConfig, live: bool) -> str:
+    """Carte dediee a Gluetun quand le VPN est actif."""
+    info = vpn_admin.vpn_info(cfg)
+    protected_names = [p["name"] for p in info.get("protected", [])]
+    note = (
+        t("Tunnel VPN — protege {clients}.", clients=", ".join(protected_names))
+        if protected_names
+        else t("Tunnel VPN actif.")
+    )
+    subtitle = f"{info['provider']} · {info['vpn_type']}"
+    current_loc = info.get("countries") or t("Automatique")
+    controls = _controls("gluetun") if live else ""
+    vpn_controls = ""
+    if live:
+        options = "".join(
+            f'<option value="{html.escape(choice, quote=True)}"></option>'
+            for choice in info.get("choices", [])
+        )
+        managed = ", ".join(
+            p["name"] for p in info.get("protected", []) if not p.get("adopted")
+        )
+        vpn_controls = (
+            '        <details class="vpn-panel">'
+            f'<summary>{html.escape(t("Tunnel et serveur VPN"))}</summary>'
+            '<div class="creds">'
+            f'<div class="row"><span class="k">{html.escape(info["filter_label"])}</span>'
+            f'<span class="v mono" id="vpn-current-loc">{html.escape(current_loc)}</span></div>'
+            '<div class="row"><span class="k">'
+            f'{html.escape(t("Reconnexion rapide"))}</span>'
+            '<span class="v"><button class="vpn-reconnect" type="button">'
+            f'{html.escape(t("Reconnecter le tunnel"))}</button></span></div>'
+            '<div class="row"><span class="k">'
+            f'{html.escape(t("Changer de serveur"))}</span>'
+            '<span class="v">'
+            f'<input id="vpn-loc-input" type="text" list="vpn-loc-choices" '
+            f'value="{html.escape(info.get("countries", ""), quote=True)}" '
+            f'placeholder="{html.escape(t("Automatique"), quote=True)}" '
+            'style="max-width:13rem;padding:.3rem .5rem;border-radius:6px;border:1px solid var(--line,#2e334a);background:#0d0f18;color:inherit">'
+            f'<datalist id="vpn-loc-choices">{options}</datalist> '
+            f'<button class="vpn-loc-save" type="button" '
+            f'data-protected="{html.escape(managed, quote=True)}">'
+            f'{html.escape(t("Appliquer"))}</button>'
+            '</span></div>'
+            '<p class="note vpn-msg" id="vpn-msg" style="margin:.4rem 0 0"></p>'
+            '</div></details>\n'
+        )
+    accent = "#31c48d" if not live else "#10b981"
+    return (
+        f'      <article class="card" data-service="gluetun" style="--accent:{accent}">\n'
+        f'        <div class="title headless">{_gluetun_badge()}'
+        f'<span><strong>Gluetun</strong>'
+        f'<span class="url">{html.escape(subtitle)}</span></span></div>\n'
+        f'        <p class="note">{html.escape(note)}</p>\n'
+        f'{controls}'
+        f'{vpn_controls}'
+        '      </article>'
+    )
+
+
 def _cards(cfg: StackConfig, host: str, live: bool = False) -> str:
     blocks = []
+    if cfg.vpn_enabled:
+        blocks.append(_gluetun_card(cfg, live=live))
     for sid in catalog.STARTUP_ORDER:
         if not cfg.enabled(sid):
             continue
@@ -1137,6 +1209,51 @@ _LIVE_SCRIPT = """<script>
         .then(function () { btnDoc.disabled = false; });
     });
   }
+  var btnVpnReconnect = document.querySelector('button.vpn-reconnect');
+  if (btnVpnReconnect) {
+    btnVpnReconnect.addEventListener('click', function () {
+      var msg = document.getElementById('vpn-msg');
+      btnVpnReconnect.disabled = true;
+      if (msg) msg.textContent = __VPN_RECONNECTING__;
+      fetch('/api/vpn/reconnect', {
+        method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({})
+      }).then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (msg) msg.textContent = d.message || d.error || '';
+          setTimeout(rafraichir, 1000);
+        })
+        .catch(function () { if (msg) msg.textContent = __SERVER_UNREACHABLE__; })
+        .then(function () { btnVpnReconnect.disabled = false; });
+    });
+  }
+
+  var btnVpnLoc = document.querySelector('button.vpn-loc-save');
+  if (btnVpnLoc) {
+    btnVpnLoc.addEventListener('click', function () {
+      var input = document.getElementById('vpn-loc-input');
+      var msg = document.getElementById('vpn-msg');
+      var cur = document.getElementById('vpn-current-loc');
+      var prot = btnVpnLoc.dataset.protected || '';
+      var warn = __VPN_LOC_CONFIRM__ + (prot ? '\\n\\n' + __VPN_LOC_INTERRUPTED__ + prot : '');
+      if (!window.confirm(warn)) return;
+      btnVpnLoc.disabled = true;
+      if (msg) msg.textContent = __VPN_LOC_APPLYING__;
+      fetch('/api/vpn/location', {
+        method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({countries: input ? input.value : '', confirmed: true})
+      }).then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (msg) msg.textContent = d.message || d.error || '';
+          if (d.ok && cur) cur.textContent = d.countries || __VPN_AUTO__;
+          setTimeout(rafraichir, 1200);
+        })
+        .catch(function () { if (msg) msg.textContent = __SERVER_UNREACHABLE__; })
+        .then(function () { btnVpnLoc.disabled = false; });
+    });
+  }
 </script>
 """
 
@@ -1146,6 +1263,15 @@ def _live_script() -> str:
         "__UPDATE_PREVIEW_ERROR__": t("Pré-rapport indisponible. Mise à jour annulée."),
         "__UPDATE_SUCCESS__": t("Sauvegarde vérifiée, services et liaisons vérifiés : "),
         "__UPDATE_FAILURE__": t("Échec ou contrôle après mise à jour en échec."),
+        "__VPN_RECONNECTING__": t("Reconnexion du tunnel VPN…"),
+        "__VPN_LOC_CONFIRM__": t(
+            "Changer de serveur VPN ? Gluetun et les clients proteges vont etre "
+            "recrees : les telechargements en cours seront interrompus."
+        ),
+        "__VPN_LOC_INTERRUPTED__": t("Services interrompus : "),
+        "__VPN_LOC_APPLYING__": t("Application de la localisation et recreation…"),
+        "__VPN_AUTO__": t("Automatique"),
+        "__SERVER_UNREACHABLE__": t("serveur injoignable"),
     }
     script = _LIVE_SCRIPT
     for token, label in replacements.items():

@@ -29,7 +29,12 @@ from .layout import _donner
 from .models import StackConfig
 
 ROLE = "plugarr"
-ROUTES = ("GET /v1/publicip/ip", "GET /v1/portforward")
+ROUTES = (
+    "GET /v1/publicip/ip",
+    "GET /v1/portforward",
+    "GET /v1/vpn/status",
+    "PUT /v1/vpn/status",
+)
 FICHIER_CONTENEUR = "/gluetun/auth/config.toml"
 
 #: Relit la cle du role PlugArr depuis l'interieur de Gluetun. `sed` et non un
@@ -62,7 +67,20 @@ def cle(cfg: StackConfig) -> str:
     return ""
 
 
-def assurer(cfg: StackConfig) -> tuple[bool, str]:
+def _roles_plugarr_manquants(texte: str) -> list[str]:
+    """Routes PlugArr absentes du role existant."""
+    try:
+        donnees = tomllib.loads(texte)
+    except tomllib.TOMLDecodeError:
+        return []
+    for role in donnees.get("roles") or []:
+        if isinstance(role, dict) and role.get("name") == ROLE:
+            presentes = set(role.get("routes") or [])
+            return [r for r in ROUTES if r not in presentes]
+    return []
+
+
+def assurer(cfg: StackConfig, *, completer_routes: bool = False) -> tuple[bool, str]:
     """Ajoute le role PlugArr s'il manque. Renvoie (ecrit, message).
 
     Le fichier est donne a PUID:PGID : la veille, dans son conteneur, tourne
@@ -71,13 +89,39 @@ def assurer(cfg: StackConfig) -> tuple[bool, str]:
     Gluetun, lui, le lit en root.
     """
     if cle(cfg):
+        cible = chemin(cfg)
         # Un fichier ecrit en CRLF par une version precedente sous Windows :
         # seules les fins de ligne changent. La veille, dont l'image publiee
         # relit la cle avec l'ancien `sed`, la retrouve alors elle aussi.
-        brut = chemin(cfg).read_bytes()
+        brut = cible.read_bytes()
         if b"\r\n" in brut:
-            chemin(cfg).write_bytes(brut.replace(b"\r\n", b"\n"))
-        _donner(chemin(cfg).parent, (cfg.puid, cfg.pgid))
+            cible.write_bytes(brut.replace(b"\r\n", b"\n"))
+        if completer_routes:
+            texte = cible.read_text(encoding="utf-8")
+            manquantes = _roles_plugarr_manquants(texte)
+            if manquantes:
+                # Met a jour uniquement la ligne `routes = [...]` du bloc `name = "plugarr"`.
+                lignes = texte.splitlines()
+                dans_plugarr = False
+                modifie = False
+                for idx, ligne in enumerate(lignes):
+                    stripped = ligne.strip()
+                    if stripped.startswith("[["):
+                        dans_plugarr = False
+                    elif stripped == f'name = "{ROLE}"':
+                        dans_plugarr = True
+                    elif dans_plugarr and stripped.startswith("routes = ["):
+                        routes_str = ", ".join(f'"{r}"' for r in ROUTES)
+                        lignes[idx] = f"routes = [{routes_str}]"
+                        modifie = True
+                        break
+                if modifie:
+                    cible.write_text("\n".join(lignes) + "\n", encoding="utf-8", newline="\n")
+                    if os.name == "posix":
+                        cible.chmod(0o600)
+                    _donner(cible.parent, (cfg.puid, cfg.pgid))
+                    return True, "routes du role plugarr completees"
+        _donner(cible.parent, (cfg.puid, cfg.pgid))
         return False, "role plugarr deja present"
     cible = chemin(cfg)
     cible.parent.mkdir(parents=True, exist_ok=True)

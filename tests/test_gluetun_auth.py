@@ -31,11 +31,36 @@ def test_le_role_couvre_les_deux_routes_lues_par_plugarr(tmp_path):
 
     assert roles == [{
         "name": "plugarr",
-        "routes": ["GET /v1/publicip/ip", "GET /v1/portforward"],
+        "routes": [
+            "GET /v1/publicip/ip",
+            "GET /v1/portforward",
+            "GET /v1/vpn/status",
+            "PUT /v1/vpn/status",
+        ],
         "auth": "apikey",
         "apikey": gluetun_auth.cle(cfg),
     }]
     assert len(gluetun_auth.cle(cfg)) >= 30
+
+
+def test_completer_routes_ajoute_vpn_status_sans_changer_la_cle(tmp_path):
+    cfg = _cfg(tmp_path)
+    fichier = gluetun_auth.chemin(cfg)
+    fichier.parent.mkdir(parents=True)
+    fichier.write_text(
+        '[[roles]]\nname = "plugarr"\n'
+        'routes = ["GET /v1/publicip/ip", "GET /v1/portforward"]\n'
+        'auth = "apikey"\napikey = "cle-existante-1234567890"\n',
+        encoding="utf-8",
+    )
+
+    ecrit, _ = gluetun_auth.assurer(cfg, completer_routes=True)
+
+    assert ecrit is True
+    roles = tomllib.loads(fichier.read_text(encoding="utf-8"))["roles"]
+    assert roles[0]["apikey"] == "cle-existante-1234567890"
+    assert "PUT /v1/vpn/status" in roles[0]["routes"]
+    assert "GET /v1/vpn/status" in roles[0]["routes"]
 
 
 def test_la_cle_ne_change_pas_d_une_installation_a_l_autre(tmp_path):

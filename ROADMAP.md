@@ -334,8 +334,8 @@ reste une commande à lancer.
 | Ajouter un service absent de l'installation | ✅ |
 | Démarrage automatique, sans lancer de commande | ✅ 0.1.9 |
 | Veille dans la console : disques, débits, sortie du VPN | ✅ 0.10.0 |
-| Veille en continu, en conteneur, en lecture seule | ⬜ après la console |
-| Gluetun sur la page : état, redémarrage, mise à jour, changement de serveur | ⬜ à faire |
+| Veille en continu, en conteneur, en lecture seule | ✅ |
+| Gluetun sur la page : état, redémarrage, mise à jour, changement de serveur | ✅ |
 | Console traduite en anglais | ⬜ à faire |
 
 **Gluetun manque à la page, et pas de la même façon selon la fonction.** Demandé

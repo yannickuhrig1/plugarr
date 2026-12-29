@@ -762,6 +762,23 @@ class Compose:
         )
         return proc.returncode == 0, (proc.stderr or proc.stdout).strip()
 
+    def recreate_many(self, services: list[str], timeout: int = 600) -> tuple[bool, str]:
+        """Recree un groupe de services lies (ex. Gluetun + clients proteges).
+
+        Contrairement a `recreate`, on ne passe PAS `--no-deps` : Docker Compose
+        attend que Gluetun soit sain avant de rattacher les clients qui partagent
+        sa pile reseau (`network_mode: service:gluetun`), ce qui evite de laisser
+        des conteneurs orphelins.
+        """
+        if not services:
+            return True, ""
+        proc = _run(
+            self._cmd("up", "-d", "--force-recreate", *services),
+            cwd=self.dir,
+            timeout=timeout,
+        )
+        return proc.returncode == 0, (proc.stderr or proc.stdout).strip()
+
     def run_once(self, service: str, args: list[str], timeout: int = 600) -> tuple[bool, str]:
         """Lance une commande ponctuelle dans un service, sans le demarrer.
 

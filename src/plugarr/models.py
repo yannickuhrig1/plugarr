@@ -130,6 +130,10 @@ class VpnConfig(BaseModel):
     #: Le nom du champ dit « pays » par histoire ; la variable Gluetun qu'il
     #: alimente depend du fournisseur — voir `vpnservers.filter_env`.
     countries: str = ""
+    #: Image Gluetun epinglee (ex. `qmcgaw/gluetun:v3.41.3`). Vide = valeur par
+    #: defaut du catalogue (`compose.GLUETUN_IMAGE`), pour rester compatible avec
+    #: les `stack.yml` existants.
+    image: str = ""
 
     #: SABnzbd parle a un serveur Usenet, pas a une nuee de pairs. Avec TLS,
     #: ses identifiants et le contenu telecharge sont deja chiffres entre le

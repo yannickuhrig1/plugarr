@@ -191,10 +191,15 @@ class WelcomeScreen(WizardScreen):
         self.app.call_from_thread(self._render_docker, "\n".join(lines), ok)
 
     def _render_docker(self, text: str, ok: bool) -> None:
-        self.query_one("#docker-status", Static).update(text)
-        self.query_one("#start", Button).disabled = not ok
-        self.query_one("#restaurer", Button).disabled = not ok
-        self.query_one("#sauvegarder", Button).disabled = not ok
+        if not self.is_mounted:
+            return
+        try:
+            self.query_one("#docker-status", Static).update(text)
+            self.query_one("#start", Button).disabled = not ok
+            self.query_one("#restaurer", Button).disabled = not ok
+            self.query_one("#sauvegarder", Button).disabled = not ok
+        except NoMatches:
+            return
 
     @on(Button.Pressed, "#start")
     def go(self) -> None:

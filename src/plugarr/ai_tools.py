@@ -22,6 +22,7 @@ import secrets
 import threading
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -566,21 +567,26 @@ def _tool_get_service_logs(args: dict[str, Any], ctx: ToolContext) -> dict[str, 
 def _tool_check_connections(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
     _check_allowed_keys(args, {"project_dir"})
     project_dir, cfg = _load_local_stack(args, ctx)
-    results = []
-    for edge in connections.entries(cfg):
+    edges = connections.entries(cfg)
+
+    def _probe(edge: dict[str, Any]) -> dict[str, Any]:
         probe = connections.test(cfg, edge)
-        results.append(
-            {
-                "id": edge["id"],
-                "source": edge["source"],
-                "target": edge["target"],
-                "label": edge.get("label", edge["id"]),
-                "adopted_source": bool(cfg.services[edge["source"]].adopted)
-                if edge["source"] in cfg.services
-                else False,
-                **probe,
-            }
-        )
+        return {
+            "id": edge["id"],
+            "source": edge["source"],
+            "target": edge["target"],
+            "label": edge.get("label", edge["id"]),
+            "adopted_source": bool(cfg.services[edge["source"]].adopted)
+            if edge["source"] in cfg.services
+            else False,
+            **probe,
+        }
+
+    if len(edges) <= 1:
+        results = [_probe(e) for e in edges]
+    else:
+        with ThreadPoolExecutor(max_workers=min(8, len(edges))) as pool:
+            results = list(pool.map(_probe, edges))
     return bound_json(redact_value({"project_dir": str(project_dir), "links": results}, cfg))
 
 

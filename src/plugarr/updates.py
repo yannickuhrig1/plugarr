@@ -298,6 +298,10 @@ def local_digests(images: list[str]) -> dict[str, str | None]:
     return {img: local_digest(img) for img in unique}
 
 
+_DEFAULT_LOCAL_DIGEST = local_digest
+_UNSET = object()
+
+
 def remote_digest(image: str) -> str | None:
     """Digest publie, sans telecharger l'image.
 
@@ -355,7 +359,12 @@ def _registry_digest(image: str, *, timeout: float = 15.0) -> str | None:
 # -------------------------------------------------------------------- controle
 
 
-def check_service(image: str, *, check_tags: bool = True) -> UpdateInfo:
+def check_service(
+    image: str,
+    *,
+    check_tags: bool = True,
+    local_digest_value: object = _UNSET,
+) -> UpdateInfo:
     ref = imageref.parse(image)
     info = UpdateInfo(service="", image=image, current_tag=ref.tag)
 
@@ -372,7 +381,12 @@ def check_service(image: str, *, check_tags: bool = True) -> UpdateInfo:
                 info.latest_tag = newer[-1]
         return info
 
-    here, there = local_digest(image), remote_digest(image)
+    here = (
+        local_digest(image)
+        if local_digest_value is _UNSET
+        else local_digest_value  # type: ignore[assignment]
+    )
+    there = remote_digest(image)
     if here is None:
         info.problems.append("image absente localement : rien a comparer")
     elif there is None:
@@ -387,6 +401,9 @@ def check_service(image: str, *, check_tags: bool = True) -> UpdateInfo:
         elif newer:
             info.latest_tag = newer[-1]
     return info
+
+
+_DEFAULT_CHECK_SERVICE = check_service
 
 
 def check(cfg: StackConfig, *, check_tags: bool = True) -> list[UpdateInfo]:
@@ -411,9 +428,22 @@ def check(cfg: StackConfig, *, check_tags: bool = True) -> list[UpdateInfo]:
     if not targets:
         return []
 
+    prefetched: dict[str, str | None] = {}
+    if check_service is _DEFAULT_CHECK_SERVICE and local_digest is _DEFAULT_LOCAL_DIGEST:
+        unpinned = [img for _sid, img in targets if not imageref.parse(img).pinned]
+        if len(unpinned) >= 2:
+            prefetched = local_digests(unpinned)
+
     def _inspect(target: tuple[str, str]) -> UpdateInfo:
         sid, image = target
-        info = check_service(image, check_tags=check_tags)
+        if image in prefetched:
+            info = check_service(
+                image,
+                check_tags=check_tags,
+                local_digest_value=prefetched[image],
+            )
+        else:
+            info = check_service(image, check_tags=check_tags)
         info.service = sid
         return info
 

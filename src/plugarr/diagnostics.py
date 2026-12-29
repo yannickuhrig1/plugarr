@@ -12,6 +12,7 @@ parameters that look like keys are masked before anything leaves this module.
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from os import stat_result
 from pathlib import Path
 
@@ -24,35 +25,40 @@ from .runner import Check
 
 
 def connection_checks(cfg: StackConfig) -> list[dict]:
-    """Test actual *arr links without replaying their wiring."""
-    checks: list[dict] = []
-    for edge in connections.entries(cfg):
+    """Test actual *arr links in parallel without replaying their wiring."""
+    edges = connections.entries(cfg)
+    if not edges:
+        return []
+
+    def _check_edge(edge: dict) -> dict:
         outcome = connections.test(cfg, edge)
         ok = outcome["state"] == "verifiee"
         source, target = edge["source"], edge["target"]
-        checks.append(
-            {
-                "name": t("Liaison {source} -> {target}", source=source, target=target),
-                "ok": ok,
-                "detail": outcome["detail"],
-                "blocking": False,
-                "partage": False,
-                "edge_id": edge["id"],
-                "source": source,
-                "target": target,
-                "kind": edge["kind"],
-                "next_step": (
-                    t("Aucune action necessaire.")
-                    if ok
-                    else (
-                        t("Examinez la liaison dans {source}. Apres verification de l'adresse et des identifiants, confirmez la reapplication de {liaison}.", source=source, liaison=edge["id"])
-                        if not cfg.services[source].adopted
-                        else t("Service adopte : corrigez la liaison {liaison} dans {source}.", liaison=edge["id"], source=source)
-                    )
-                ),
-            }
-        )
-    return checks
+        return {
+            "name": t("Liaison {source} -> {target}", source=source, target=target),
+            "ok": ok,
+            "detail": outcome["detail"],
+            "blocking": False,
+            "partage": False,
+            "edge_id": edge["id"],
+            "source": source,
+            "target": target,
+            "kind": edge["kind"],
+            "next_step": (
+                t("Aucune action necessaire.")
+                if ok
+                else (
+                    t("Examinez la liaison dans {source}. Apres verification de l'adresse et des identifiants, confirmez la reapplication de {liaison}.", source=source, liaison=edge["id"])
+                    if not cfg.services[source].adopted
+                    else t("Service adopte : corrigez la liaison {liaison} dans {source}.", liaison=edge["id"], source=source)
+                )
+            ),
+        }
+
+    if len(edges) == 1:
+        return [_check_edge(edges[0])]
+    with ThreadPoolExecutor(max_workers=min(8, len(edges))) as pool:
+        return list(pool.map(_check_edge, edges))
 
 
 def compose_drift(cfg: StackConfig, project_dir: Path) -> dict | None:

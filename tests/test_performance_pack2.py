@@ -166,3 +166,62 @@ def test_doctor_payload_probes_new_services_in_parallel(tmp_path: Path, monkeypa
     assert all(c["ok"] for c in http_checks)
     # 6 * 0.15s = 0.9s sequentially; parallel < 0.55s
     assert elapsed < 0.55
+
+
+def test_connection_checks_run_in_parallel_and_preserve_order(tmp_path: Path, monkeypatch):
+    from plugarr import connections, diagnostics
+
+    cfg = orchestrator.build_config(
+        services=["sonarr", "radarr", "lidarr"],
+        config_root=str(tmp_path / "config"),
+        data_root=str(tmp_path / "data"),
+    )
+    fake_edges = [
+        {"id": f"e{i}", "source": "sonarr", "target": f"t{i}", "kind": "k"}
+        for i in range(3)
+    ]
+    monkeypatch.setattr(connections, "entries", lambda _cfg: fake_edges)
+
+    def slow_test(_cfg, edge):
+        time.sleep(0.2)
+        return {"state": "verifiee", "detail": f"ok-{edge['id']}"}
+
+    monkeypatch.setattr(connections, "test", slow_test)
+    t0 = time.monotonic()
+    checks = diagnostics.connection_checks(cfg)
+    elapsed = time.monotonic() - t0
+
+    assert [c["edge_id"] for c in checks] == ["e0", "e1", "e2"]
+    assert elapsed < 0.5
+
+
+def test_updates_check_uses_batch_local_digests_for_unpinned_images(tmp_path: Path, monkeypatch):
+    cfg = orchestrator.build_config(
+        services=["sonarr", "radarr"],
+        config_root=str(tmp_path / "config"),
+        data_root=str(tmp_path / "data"),
+    )
+    inspect_calls = []
+
+    def fake_docker(*args, timeout=60):
+        if args[:2] == ("image", "inspect"):
+            inspect_calls.append(args)
+            return 0, "repo/sonarr@sha256:aaa\nrepo/radarr@sha256:bbb\n"
+        return 1, "unavailable"
+
+    monkeypatch.setattr(updates, "_docker", fake_docker)
+    monkeypatch.setattr(updates, "remote_digest", lambda _img: "sha256:aaa")
+    results = updates.check(cfg, check_tags=False)
+
+    assert len(inspect_calls) == 1
+    assert len(results) == 2
+    assert results[0].rebuilt is False
+    assert results[1].rebuilt is True
+
+
+def test_welcome_screen_render_docker_ignores_unmounted():
+    from plugarr.tui.screens import WelcomeScreen
+
+    screen = WelcomeScreen()
+    # Not mounted: must return cleanly without raising NoMatches
+    screen._render_docker("ok", True)

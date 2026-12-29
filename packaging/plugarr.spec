@@ -102,6 +102,7 @@ a = Analysis(
         "plugarr.admin_indexers",
         "plugarr.clients.cross_seed",
         "plugarr.clients.bazarr",
+        "plugarr.clients.wizarr",
         "plugarr.storage_manager",
     ],
     hookspath=[],

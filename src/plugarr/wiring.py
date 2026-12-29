@@ -19,6 +19,7 @@ from . import catalog, journal, langues, reprise
 from .clients import bazarr as bazarr_mod
 from .clients import cross_seed as cross_seed_mod
 from .clients import recyclarr as recyclarr_cfg
+from .clients import wizarr as wizarr_mod
 from .clients.arr import ArrClient
 from .clients.autobrr import AutobrrClient
 from .clients.base import WiringError
@@ -1690,6 +1691,46 @@ class Wirer:
             warnings=[] if ok_api else [t("redemarrez Bazarr pour recharger config/config.yaml")],
         )
 
+    def step_wizarr_setup(self) -> StepResult:
+        """Cree le compte administrateur Wizarr et le relie a Jellyfin."""
+        inst = self.cfg.services["wizarr"]
+        if inst.adopted:
+            return StepResult(
+                "wizarr/setup",
+                ok=True,
+                detail=t("service existant, configuration laissee telle quelle"),
+            )
+        jf = self.cfg.services["jellyfin"]
+        jf_spec = catalog.get("jellyfin")
+        jf_url = jf.internal_url(jf_spec, self.cfg.host)
+        jf_key = jf.api_key or ""
+        if not jf_key:
+            return StepResult(
+                "wizarr/setup",
+                ok=False,
+                detail=t("cle API Jellyfin absente : terminez d'abord jellyfin/setup"),
+            )
+        with wizarr_mod.WizarrClient(inst.url(self.cfg.host)) as client:
+            client.wait_ready()
+            created_admin = client.setup_admin(
+                username=inst.username or self.cfg.username,
+                password=inst.password or "",
+            )
+            if not created_admin:
+                client.login(inst.username or self.cfg.username, inst.password or "")
+            linked = client.ensure_jellyfin(url=jf_url, api_key=jf_key)
+        parts = []
+        if created_admin:
+            parts.append("compte admin cree")
+        if linked:
+            parts.append("Jellyfin relie")
+        return StepResult(
+            "wizarr/setup",
+            ok=True,
+            detail=", ".join(parts) if parts else t("deja configure"),
+            created=created_admin or linked,
+        )
+
     def step_qui(self) -> StepResult:
         """Relie l'interface qui a l'instance qBittorrent de la stack.
 
@@ -1865,6 +1906,8 @@ class Wirer:
         # Jellyfin. Les deux doivent etre cables avant lui.
         if cfg.enabled("seerr"):
             steps.append(WiringStep("seerr/setup", self.step_seerr_setup))
+        if cfg.enabled("wizarr"):
+            steps.append(WiringStep("wizarr/setup", self.step_wizarr_setup))
         return steps
 
     def execute(

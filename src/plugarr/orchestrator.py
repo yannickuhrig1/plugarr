@@ -133,7 +133,7 @@ def build_config(
 #: Familles qui recoivent un identifiant et un mot de passe.
 _AVEC_COMPTE = (
     "arr", "transmission", "qbittorrent", "jellyfin", "autobrr", "qui", "silo",
-    "audiobookshelf", "droppedneedle",
+    "audiobookshelf", "droppedneedle", "wizarr",
 )
 
 
@@ -639,7 +639,7 @@ def check_existing_config(cfg: StackConfig) -> Check:
 #: mot de passe, le volume garde l'ancien, et Silo redemarre en boucle sur
 #: « password authentication failed for user "silo" » sans que rien n'explique
 #: pourquoi. Constate en vrai, sur une seconde installation.
-_HASHED_PASSWORDS = ("qbittorrent", "transmission", "jellyfin", "autobrr", "qui", "audiobookshelf")
+_HASHED_PASSWORDS = ("qbittorrent", "transmission", "jellyfin", "autobrr", "qui", "audiobookshelf", "wizarr")
 
 #: Services illisibles pour une autre raison que le hachage : leur etat vit
 #: dans un volume Docker, dont le contenu ne se relit pas.

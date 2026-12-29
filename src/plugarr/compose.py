@@ -560,6 +560,11 @@ def _service_block(cfg: StackConfig, service_id: str) -> dict:
         # `user`, elle ne peut pas ecrire dans un dossier qui n'est pas a elle
         # (voir layout.SANS_PUID).
         block["user"] = f"{cfg.puid}:{cfg.pgid}"
+    elif service_id == "wizarr":
+        # Image Python Alpine : ni PUID/PGID ni acces aux medias. Sa base SQLite
+        # vit dans /data/database.
+        block["environment"] = {"TZ": cfg.timezone}
+        block["volumes"] = [f"${{CONFIG_ROOT}}/{spec.config_dir}:/data/database"]
     elif service_id == "sabnzbd":
         block["environment"] = {
             "PUID": str(cfg.puid),

@@ -280,7 +280,6 @@ real instance. The order below is the order of study.
 |---|---|
 | **Plex** | A second media server. Its token comes from `plex.tv`, not from the local API: that is the point to verify before adding it. |
 | **Notifiarr** | Centralised notifications. Every *arr registers with an API key. |
-| **Wizarr** | Invitations and account management for Jellyfin, Plex and Emby. The most self-contained on the list: one container, and the wiring boils down to the media server and its key. |
 | **Tautulli** | **Plex** monitoring and statistics. Cannot come before Plex. |
 | **Jellystat** | Jellyfin statistics. Requires a **PostgreSQL** database in a second container, where the whole catalogue fits in one. |
 | **Tracearr** | Playback tracking and account sharing detection. The `latest` image demands an external database and Redis; the `supervised` tag bundles everything into one container. |

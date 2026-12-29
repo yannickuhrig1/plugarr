@@ -1681,6 +1681,11 @@ EN.update({
     "Sous-titres automatiques pour Sonarr et Radarr.": "Automatic subtitles for Sonarr and Radarr.",
     "verifiez la cle API dans config/config.yaml": "check the API key in config/config.yaml",
     "redemarrez Bazarr pour recharger config/config.yaml": "restart Bazarr to reload config/config.yaml",
+    # -- wizarr ---------------------------------------------------------------
+    "Invitations et accueil des utilisateurs pour Jellyfin.": "Invitations and user onboarding for Jellyfin.",
+    "verifiez que Jellyfin est demarre et que sa cle API est valide": "check that Jellyfin is running and its API key is valid",
+    "verifiez que le mot de passe respecte les regles Wizarr (8+ car., majuscule, minuscule, chiffre)": "check that the password meets Wizarr rules (8+ chars, uppercase, lowercase, digit)",
+    "cle API Jellyfin absente : terminez d'abord jellyfin/setup": "Jellyfin API key missing: complete jellyfin/setup first",
     # -- stockage personnalisable ---------------------------------------------
     "Affiche DATA_ROOT, les sous-dossiers et les categories.": "Show DATA_ROOT, subfolders, and categories.",
     "Bibliotheques": "Libraries",

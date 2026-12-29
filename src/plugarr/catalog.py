@@ -118,6 +118,12 @@ _BAZARR = (
     "@sha256:80949d78aac6b9b1fb7a242b480e74b0370a80be966fc14bdd2133ecd93098fa"
 )
 
+#: Wizarr (invitations et gestion des comptes pour Jellyfin, port 5690).
+_WIZARR = (
+    "ghcr.io/wizarrrr/wizarr:v2026.12.2"
+    "@sha256:078d754c15b2f0ea64c0930884e7c183da81df7a104d84e2d9029902805dacef"
+)
+
 #: Shelfarr et son compagnon Libation doivent toujours avancer ensemble. Les
 #: deux condensats sont ceux des INDEX multi-architecture 2026.09.18.1 publies
 #: par le projet, donc valables sur amd64 comme sur arm64.
@@ -255,6 +261,18 @@ CATALOG: dict[str, ServiceSpec] = {
         # Il ne sert a rien seul : il demande des medias A des applications.
         requires=("jellyfin",),
         notes="Demandes de medias. Successeur de Jellyseerr et d'Overseerr.",
+    ),
+    "wizarr": ServiceSpec(
+        id="wizarr",
+        display_name="Wizarr",
+        category=Category.MEDIA,
+        image=_WIZARR,
+        internal_port=5690,
+        default_host_port=5690,
+        config_dir="wizarr",
+        api_family="wizarr",
+        requires=("jellyfin",),
+        notes="Invitations et accueil des utilisateurs pour Jellyfin.",
     ),
     "sabnzbd": ServiceSpec(
         id="sabnzbd",
@@ -497,6 +515,7 @@ STARTUP_ORDER = (
     "cross-seed",
     "bazarr",
     "jellyfin",
+    "wizarr",
     # Les appoints de Silo AVANT lui : `depends_on` exige qu'ils soient sains,
     # et l'ordre de cette liste decide aussi de l'ordre d'affichage.
     "silo-postgres",

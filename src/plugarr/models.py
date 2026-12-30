@@ -347,6 +347,7 @@ USERNAME_PATTERN = re.compile(r"[A-Za-z0-9._-]{1,32}")
 #: sources de qBittorrent depuis GitHub a chaque creation du conteneur et
 #: disparait au premier redemarrage sans Internet, cache ou non (ROADMAP).
 INTERFACES_QBITTORRENT = ("", "vuetorrent")
+GPU_ACCEL_MODES = ("", "intel", "nvidia", "amd")
 
 #: Canonical library IDs matching `layout.BIBLIOTHEQUES`.
 KNOWN_LIBRARY_IDS = (
@@ -470,7 +471,7 @@ class StorageConfig(BaseModel):
 class StackConfig(BaseModel):
     """Etat canonique versionnable (stack.yml)."""
 
-    version: int = 7
+    version: int = 8
     project_name: str = "plugarr"
     platform: PlatformProfile = PlatformProfile.GENERIC_LINUX
 
@@ -529,6 +530,9 @@ class StackConfig(BaseModel):
     #: VueTorrent, pose par un mod LinuxServer epingle (voir
     #: `catalog.VUETORRENT_MOD` et `compose`).
     qbittorrent_ui: str = ""
+    #: Acceleration materielle GPU pour le transcodage Jellyfin / Plex :
+    #: vide = CPU uniquement, "intel"/"amd" = /dev/dri, "nvidia" = runtime NVIDIA.
+    gpu_accel: str = ""
     #: Jeton temporaire plex.tv/claim (facultatif) pour revendiquer Plex au
     #: premier demarrage (utile pour les comptes Google/Apple/SSO).
     plex_claim: str = ""
@@ -601,6 +605,16 @@ class StackConfig(BaseModel):
         if v not in INTERFACES_QBITTORRENT:
             raise ValueError(
                 t("interface de qBittorrent inconnue : {valeur}", valeur=repr(v))
+            )
+        return v
+
+    @field_validator("gpu_accel")
+    @classmethod
+    def _gpu_accel_connu(cls, v: str) -> str:
+        v = (v or "").strip().lower()
+        if v not in GPU_ACCEL_MODES:
+            raise ValueError(
+                t("mode GPU inconnu : {valeur}", valeur=repr(v))
             )
         return v
 

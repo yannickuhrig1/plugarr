@@ -469,6 +469,44 @@ PANELS = connection_map.MARKUP + '''
 </section>
 <section class="console-panel" id="preferences">
   <h2>Paramètres</h2>
+  <form id="general-settings-form">
+    <h3>Configuration générale, Interface &amp; GPU</h3>
+    <p class="note">Ajustez les langues, l’interface qBittorrent (VueTorrent), le transcodage matériel GPU (Jellyfin / Plex) et le mot de passe de la console.</p>
+    <div class="actions">
+      <label>Langue de PlugArr
+        <select id="gs-ui-language">
+          <option value="fr">Français</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+      <label>Langue des services
+        <select id="gs-language"></select>
+      </label>
+    </div>
+    <div class="actions">
+      <label id="gs-qbt-ui-wrap">Interface qBittorrent
+        <select id="gs-qbt-ui">
+          <option value="">Interface d’origine</option>
+          <option value="vuetorrent">VueTorrent</option>
+        </select>
+      </label>
+      <label id="gs-gpu-wrap">Transcodage matériel GPU (Jellyfin / Plex)
+        <select id="gs-gpu-accel">
+          <option value="">CPU uniquement</option>
+          <option value="intel">Intel QuickSync (/dev/dri)</option>
+          <option value="amd">AMD VAAPI (/dev/dri)</option>
+          <option value="nvidia">NVIDIA (runtime GPU)</option>
+        </select>
+      </label>
+    </div>
+    <p id="gs-gpu-hint" class="note"></p>
+    <label>Nouveau mot de passe console (laisser vide pour conserver, min. 8 caractères)
+      <input id="gs-admin-password" type="password" autocomplete="new-password" minlength="8">
+    </label>
+    <label><input id="gs-apply-live" type="checkbox" checked>Recréer les conteneurs concernés si qBittorrent UI ou GPU change</label>
+    <p><button type="submit">Enregistrer la configuration</button></p>
+    <p id="gs-status" class="note" role="status"></p>
+  </form>
   <form id="schedule-form">
     <h3>Sauvegardes planifiées</h3>
     <p class="note">La console doit rester ouverte. L’heure est celle de la machine qui exécute PlugArr. Une sauvegarde manquée attend la prochaine plage prévue.</p>
@@ -609,7 +647,7 @@ function showView(name){
   });
   if(target==='indexers'&&!indexersLoaded){loadIndexers();}
   if(target==='mobile'){loadMobile();}
-  if(target==='preferences'&&!storageLoaded){loadStorage();}
+  if(target==='preferences'&&!storageLoaded){loadStorage();loadGeneralSettings();}
   if(target==='connections'&&window.PlugArrMap&&typeof window.PlugArrMap.updateStatus==='function'){
     setTimeout(()=>window.dispatchEvent(new Event('resize')),40);
   }
@@ -882,6 +920,48 @@ document.querySelectorAll('[data-test-notif]').forEach(btn=>{
     finally{btn.disabled=false;}
   };
 });
+
+async function loadGeneralSettings(){
+  try{
+    const d=await api('settings/general');
+    const ui=$('gs-ui-language');if(ui)ui.value=d.ui_language||'fr';
+    const langSel=$('gs-language');
+    if(langSel){
+      langSel.replaceChildren();
+      (d.languages||[]).forEach(l=>{const o=document.createElement('option');o.value=l.code;o.textContent=l.label;langSel.append(o);});
+      langSel.value=d.language||'en';
+    }
+    const qbtWrap=$('gs-qbt-ui-wrap');if(qbtWrap)qbtWrap.hidden=!d.has_qbittorrent;
+    const qbt=$('gs-qbt-ui');if(qbt)qbt.value=d.qbittorrent_ui||'';
+    const gpuWrap=$('gs-gpu-wrap');if(gpuWrap)gpuWrap.hidden=!d.has_media_transcoder;
+    const gpu=$('gs-gpu-accel');if(gpu)gpu.value=d.gpu_accel||'';
+    const hint=$('gs-gpu-hint');
+    if(hint&&d.gpu_hints){
+      const parts=[];
+      if(d.gpu_hints.dri)parts.push('/dev/dri détecté');
+      if(d.gpu_hints.nvidia)parts.push('nvidia-smi détecté');
+      hint.textContent=parts.length?'Matériel détecté : '+parts.join(', '):'Aucun périphérique GPU détecté automatiquement sur cet hôte.';
+    }
+  }catch(_e){}
+}
+const gsForm=$('general-settings-form');
+if(gsForm)gsForm.onsubmit=async e=>{
+  e.preventDefault();
+  const payload={
+    ui_language:$('gs-ui-language').value,
+    language:$('gs-language').value,
+    qbittorrent_ui:$('gs-qbt-ui').value,
+    gpu_accel:$('gs-gpu-accel').value,
+    apply_live:$('gs-apply-live').checked
+  };
+  const pw=$('gs-admin-password').value;
+  if(pw)payload.admin_password=pw;
+  try{
+    const d=await api('settings/general',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    $('gs-admin-password').value='';
+    $('gs-status').textContent=d.message||'Paramètres enregistrés.';
+  }catch(err){$('gs-status').textContent=err.message;}
+};
 
 const graph=()=>window.PlugArrMap.load(api,refresh);
 $('check-self').onclick=async()=>{

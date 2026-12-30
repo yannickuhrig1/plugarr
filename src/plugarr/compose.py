@@ -890,7 +890,37 @@ def _service_block(cfg: StackConfig, service_id: str) -> dict:
             if cfg.enabled(dep)
         }
 
+    if service_id in ("jellyfin", "plex") and cfg.gpu_accel:
+        if cfg.gpu_accel in ("intel", "amd"):
+            devices = block.setdefault("devices", [])
+            if "/dev/dri:/dev/dri" not in devices:
+                devices.append("/dev/dri:/dev/dri")
+        elif cfg.gpu_accel == "nvidia":
+            env = block.setdefault("environment", {})
+            env["NVIDIA_VISIBLE_DEVICES"] = "all"
+            env["NVIDIA_DRIVER_CAPABILITIES"] = "compute,video,utility"
+            block["deploy"] = {
+                "resources": {
+                    "reservations": {
+                        "devices": [
+                            {
+                                "driver": "nvidia",
+                                "count": 1,
+                                "capabilities": ["gpu"],
+                            }
+                        ]
+                    }
+                }
+            }
+
     return block
+
+
+def detect_gpu_hints() -> dict[str, bool]:
+    """Indice leger de disponibilite GPU sur l'hote courant."""
+    has_dri = Path("/dev/dri").is_dir() if os.name == "posix" else False
+    has_nvidia = shutil.which("nvidia-smi") is not None
+    return {"dri": has_dri, "nvidia": has_nvidia}
 
 
 def build_compose(cfg: StackConfig) -> dict:

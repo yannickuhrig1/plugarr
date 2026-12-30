@@ -44,6 +44,7 @@ from .i18n import t
 from .interface import Interface
 from .layout import create_tree, data_subdirs_for, default_profile, path_warning
 from .models import (
+    GPU_ACCEL_MODES,
     INTERFACES_QBITTORRENT,
     VPN_PROVIDERS,
     PlatformProfile,
@@ -472,6 +473,14 @@ def install(
             "est telecharge au premier demarrage, puis garde en cache."
         ),
     ),
+    gpu_accel: str | None = typer.Option(
+        None,
+        "--gpu-accel",
+        help=t(
+            "Transcodage materiel GPU pour Jellyfin et Plex : cpu, intel, amd "
+            "ou nvidia."
+        ),
+    ),
     veille: bool | None = typer.Option(
         None,
         "--veille/--sans-veille",
@@ -657,6 +666,15 @@ def install(
             )
             raise typer.Exit(1)
         cfg.qbittorrent_ui = interface
+
+    if gpu_accel is not None:
+        gpu_mode = "" if gpu_accel.strip().lower() == "cpu" else gpu_accel.strip().lower()
+        if gpu_mode not in GPU_ACCEL_MODES:
+            console.print(
+                t("[red]--gpu-accel attend cpu, intel, amd ou nvidia.[/red]")
+            )
+            raise typer.Exit(1)
+        cfg.gpu_accel = gpu_mode
 
     if veille is not None:
         cfg.veille_enabled = veille

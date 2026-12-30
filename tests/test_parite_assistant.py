@@ -45,6 +45,7 @@ COUVERTES = {
     "sabnzbd_vpn": "VpnScreen",
     "client_prefere": "VpnScreen",
     "qbittorrent_ui": "VpnScreen",
+    "gpu_accel": "PathsScreen",
     "veille": "PathsScreen",
     "veille_port": "PathsScreen",
     "veille_socket": "PathsScreen",

@@ -1951,4 +1951,11 @@ EN.update({
     "Notification envoyée ({code}).": "Notification sent ({code}).",
     "Refus du serveur ({code}).": "Server rejected request ({code}).",
     "Message de test PlugArr": "PlugArr test message",
+    # -- Parametres generaux & transcodage GPU (v0.23.4) ----------------------
+    "mode GPU inconnu : {valeur}": "unknown GPU mode: {valeur}",
+    "Transcodage materiel GPU pour Jellyfin et Plex : cpu, intel, amd ou nvidia.": "GPU hardware transcoding for Jellyfin and Plex: cpu, intel, amd, or nvidia.",
+    "[red]--gpu-accel attend cpu, intel, amd ou nvidia.[/red]": "[red]--gpu-accel expects cpu, intel, amd, or nvidia.[/red]",
+    "Le mot de passe doit contenir au moins 8 caractères.": "Password must be at least 8 characters long.",
+    "Suppression du mot de passe interdite hors 127.0.0.1.": "Clearing the password is not allowed outside 127.0.0.1.",
+    "Paramètres enregistrés.": "Settings saved.",
 })

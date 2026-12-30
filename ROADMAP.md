@@ -5,7 +5,7 @@
 Où en est PlugArr, ce qui vient ensuite, et pourquoi. Tenue à jour à chaque
 séance de travail.
 
-**Dernière mise à jour : 30 décembre 2026** — version publiée : **0.23.3**
+**Dernière mise à jour : 30 décembre 2026** — version publiée : **0.23.4**
 
 > **État courant (`main`)** : **Deluge** passe désormais derrière Gluetun lorsque le VPN est actif, `plex_claim` est caviardé dans tous les journaux/sorties IA, et la console d'administration intègre un **lecteur de journaux caviardés** (`GET /api/logs`, bouton *journaux* sur chaque carte). Ils complètent **Plex `1.43.6`**, **Tautulli `2.19.2`**, **Notifiarr `0.11.0`**, **Jellystat `1.1.12`** (+ PostgreSQL `15.20-alpine`), **Tracearr `supervised-3.5.0`**, le **pilotage Gluetun dans la console**, la **console intégralement traduite en anglais** et l'export mobile **Dashboarr**.
 

@@ -45,7 +45,7 @@ from .models import StackConfig
 #: Ajouter un champ neuf avec une valeur par defaut ne demande PAS de
 #: migration — pydantic l'absorbe, et c'est le cas courant. Ce qui en demande
 #: une : un champ qui change de sens, de type, ou qui disparait.
-VERSION_COURANTE = 7
+VERSION_COURANTE = 8
 
 #: `version depuis` -> transformation du dictionnaire brut. Chaque fonction
 #: recoit le contenu du fichier tel qu'il a ete lu et rend la forme attendue
@@ -109,6 +109,12 @@ def _vue_docker_de_la_veille_introduite(donnees: dict[str, Any]) -> dict[str, An
     return donnees
 
 
+def _gpu_accel_introduit(donnees: dict[str, Any]) -> dict[str, Any]:
+    """Aucune transformation : `gpu_accel` vaut vide (CPU) par defaut. La
+    version avance pour qu'une ancienne PlugArr n'efface pas ce reglage."""
+    return donnees
+
+
 MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     1: _vpn_sabnzbd_explicite,
     2: _client_prefere_introduit,
@@ -116,6 +122,7 @@ MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     4: _veille_en_conteneur_introduite,
     5: _console_en_conteneur_introduite,
     6: _vue_docker_de_la_veille_introduite,
+    7: _gpu_accel_introduit,
 }
 
 

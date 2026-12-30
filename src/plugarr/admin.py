@@ -49,12 +49,15 @@ from . import (
     ai_tools,
     autoupdate,
     catalog,
+    changelog,
     compose,
     connections,
     dashboard,
     diagnostics,
+    i18n,
     imageref,
     journal,
+    langues,
     mcp_http,
     orchestrator,
     phone_share,
@@ -74,7 +77,7 @@ from .clients.sabnzbd import SabnzbdClient
 from .clients.silo import SiloClient
 from .i18n import t
 from .maintenance import Maintenance
-from .models import StackConfig
+from .models import GPU_ACCEL_MODES, INTERFACES_QBITTORRENT, StackConfig
 from .runner import Compose
 
 ACTIONS = ("start", "stop", "restart")
@@ -1126,6 +1129,22 @@ class _Handler(BaseHTTPRequestHandler):
                     "read_only": False,
                 }
             )
+        elif route == "/api/settings/general":
+            listening = str(getattr(self, "listening_host", "127.0.0.1"))
+            self._json(
+                {
+                    "ui_language": self.cfg.ui_language,
+                    "language": self.cfg.language,
+                    "languages": [{"code": lang.code, "label": lang.nom} for lang in langues.PROPOSEES],
+                    "qbittorrent_ui": self.cfg.qbittorrent_ui,
+                    "gpu_accel": self.cfg.gpu_accel,
+                    "gpu_hints": compose.detect_gpu_hints(),
+                    "has_qbittorrent": self.cfg.enabled("qbittorrent"),
+                    "has_media_transcoder": self.cfg.enabled("jellyfin") or self.cfg.enabled("plex"),
+                    "has_admin_password": bool(self.cfg.admin_password_hash),
+                    "loopback_only": listening in ("127.0.0.1", "localhost", "::1"),
+                }
+            )
         elif route == "/api/storage":
             self._json(storage_manager.snapshot(self.cfg))
         elif route == "/api/indexers":
@@ -1644,6 +1663,7 @@ class _Handler(BaseHTTPRequestHandler):
                 "/api/backup",
                 "/api/mcp/config",
                 "/api/storage",
+                "/api/settings/general",
                 "/api/vpn/reconnect",
                 "/api/vpn/location",
             }
@@ -1669,6 +1689,72 @@ class _Handler(BaseHTTPRequestHandler):
             admin_extensions.post(self, route, payload)
             return
         service = str(payload.get("service", ""))
+        if route == "/api/settings/general":
+            recreate: list[str] = []
+            apply_live = bool(payload.get("apply_live", False))
+            if "ui_language" in payload:
+                ui_lang = str(payload["ui_language"]).strip().lower()
+                if ui_lang not in ("fr", "en"):
+                    self._json({"error": t("Langue non prise en charge.")}, HTTPStatus.BAD_REQUEST)
+                    return
+                self.cfg.ui_language = ui_lang
+                i18n.utiliser(ui_lang)
+                changelog.enregistrer_langue_preferee(ui_lang)
+            if "language" in payload:
+                app_lang = str(payload["language"]).strip().lower()
+                if not langues.connue(app_lang):
+                    self._json({"error": t("Langue non prise en charge.")}, HTTPStatus.BAD_REQUEST)
+                    return
+                self.cfg.language = app_lang
+            if "qbittorrent_ui" in payload and self.cfg.enabled("qbittorrent"):
+                qbt_ui = str(payload["qbittorrent_ui"] or "").strip().lower()
+                if qbt_ui not in INTERFACES_QBITTORRENT:
+                    self._json({"error": t("interface de qBittorrent inconnue : {valeur}", valeur=repr(qbt_ui))}, HTTPStatus.BAD_REQUEST)
+                    return
+                if qbt_ui != self.cfg.qbittorrent_ui:
+                    self.cfg.qbittorrent_ui = qbt_ui
+                    orchestrator.seed_all(self.cfg, only={"qbittorrent"})
+                    if not self.cfg.services["qbittorrent"].adopted:
+                        recreate.append("qbittorrent")
+            if "gpu_accel" in payload:
+                gpu_mode = str(payload["gpu_accel"] or "").strip().lower()
+                if gpu_mode not in GPU_ACCEL_MODES:
+                    self._json({"error": t("mode GPU inconnu : {valeur}", valeur=repr(gpu_mode))}, HTTPStatus.BAD_REQUEST)
+                    return
+                if gpu_mode != self.cfg.gpu_accel:
+                    self.cfg.gpu_accel = gpu_mode
+                    for msid in ("jellyfin", "plex"):
+                        if self.cfg.enabled(msid) and not self.cfg.services[msid].adopted:
+                            recreate.append(msid)
+            listening = str(getattr(self, "listening_host", "127.0.0.1"))
+            is_loopback = listening in ("127.0.0.1", "localhost", "::1")
+            new_pw = payload.get("admin_password")
+            if new_pw:
+                pw_str = str(new_pw)
+                if len(pw_str) < 8:
+                    self._json({"error": t("Le mot de passe doit contenir au moins 8 caractères.")}, HTTPStatus.BAD_REQUEST)
+                    return
+                self.cfg.admin_password_hash = adminauth.hash_password(pw_str)
+            elif payload.get("clear_admin_password") is True:
+                if not is_loopback:
+                    self._json({"error": t("Suppression du mot de passe interdite hors 127.0.0.1.")}, HTTPStatus.FORBIDDEN)
+                    return
+                self.cfg.admin_password_hash = ""
+            compose.write_artifacts(self.cfg, self.project_dir)
+            dashboard.write(self.cfg, self.project_dir)
+            if apply_live and recreate:
+                self.maintenance.pause_surveillance(60.0)
+                self.compose.recreate_many(recreate)
+            self.maintenance.event("parametres generaux", True)
+            self._json(
+                {
+                    "ok": True,
+                    "recreated": recreate if apply_live else [],
+                    "message": t("Paramètres enregistrés."),
+                }
+            )
+            return
+
         if route == "/api/storage":
             try:
                 result = storage_manager.apply_changes(

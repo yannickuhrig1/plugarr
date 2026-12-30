@@ -105,6 +105,7 @@ class WizardInput(BaseModel):
     reset_config: bool = False
     client_prefere: str = ""
     qbittorrent_ui: str = ""
+    gpu_accel: str = ""
     veille_enabled: bool = False
     veille_port: int = 7374
     veille_socket: bool = False
@@ -366,6 +367,7 @@ class WizardState:
                 "recyclarr_templates": cfg.recyclarr_templates if cfg else {},
                 "client_prefere": cfg.client_prefere if cfg else "",
                 "qbittorrent_ui": cfg.qbittorrent_ui if cfg else "",
+                "gpu_accel": cfg.gpu_accel if cfg else "",
                 "veille_enabled": cfg.veille_enabled if cfg else False,
                 "veille_port": cfg.veille_port if cfg else 7374,
                 "veille_socket": cfg.veille_socket if cfg else False,
@@ -597,6 +599,9 @@ class WizardState:
         if form.qbittorrent_ui and not cfg.enabled("qbittorrent"):
             raise ValueError("VueTorrent demande que qBittorrent soit selectionne.")
         cfg.qbittorrent_ui = form.qbittorrent_ui
+        if form.gpu_accel not in ("", "intel", "nvidia", "amd"):
+            raise ValueError(f"mode GPU inconnu : {form.gpu_accel!r}")
+        cfg.gpu_accel = form.gpu_accel
         if not 1 <= form.veille_port <= 65535:
             raise ValueError("Port de la veille invalide.")
         cfg.veille_enabled = form.veille_enabled

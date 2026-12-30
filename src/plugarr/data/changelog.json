@@ -1,5 +1,25 @@
 [
   {
+    "version": "0.23.4",
+    "date": "2026-12-30",
+    "fr": {
+      "title": "Transcodage matériel GPU et paramètres post-installation",
+      "items": [
+        "Prise en charge du transcodage matériel GPU (Intel QuickSync, AMD VAAPI via /dev/dri, NVIDIA runtime) pour Jellyfin et Plex.",
+        "Nouveau formulaire « Configuration générale, Interface & GPU » dans Paramètres : langues, VueTorrent, GPU et mot de passe console.",
+        "Nouvelle option CLI `--gpu-accel` et schéma stack.yml v8 avec migration automatique."
+      ]
+    },
+    "en": {
+      "title": "GPU hardware transcoding and enriched post-install settings",
+      "items": [
+        "Hardware GPU transcoding support (Intel QuickSync, AMD VAAPI via /dev/dri, NVIDIA runtime) for Jellyfin and Plex.",
+        "New \"General settings, UI & GPU\" form in Settings: languages, VueTorrent, GPU acceleration, and console password.",
+        "New `--gpu-accel` CLI flag and stack.yml v8 schema with automatic migration."
+      ]
+    }
+  },
+  {
     "version": "0.23.3",
     "date": "2026-12-30",
     "fr": {

@@ -69,7 +69,7 @@ class _Formatter(logging.Formatter):
     """
 
     def format(self, record: logging.LogRecord) -> str:
-        return _caviarder(super().format(record))
+        return _MASKER.mask_text(super().format(record))
 
 
 class _Masker(logging.Filter):
@@ -94,11 +94,13 @@ class _Masker(logging.Filter):
         if value and len(value) >= MIN_SECRET:
             self._secrets[value] = f"<{label}>"
 
-    def filter(self, record: logging.LogRecord) -> bool:
-        message = record.getMessage()
+    def mask_text(self, texte: str) -> str:
         for value, replacement in self._secrets.items():
-            message = message.replace(value, replacement)
-        record.msg, record.args = _caviarder(message), ()
+            texte = texte.replace(value, replacement)
+        return _caviarder(texte)
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.msg, record.args = self.mask_text(record.getMessage()), ()
         return True
 
 

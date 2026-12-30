@@ -1235,18 +1235,24 @@ def upgrade(
     # coutrait cher pour ne gagner que du temps d'execution.
     console.print(t("[dim]Rejeu du cablage...[/dim]"))
     cfg.project_dir = project_dir
+    def _attente(etape: orchestrator.Progress) -> None:
+        console.print(f"  [dim]{etape.phase}[/dim] {etape.message}")
+
     wirer = Wirer(cfg)
     wire_error = False
     try:
-        results = wirer.run(on_step=report.print_step)
+        orchestrator.wait_for_arrs(cfg, _attente)
+        orchestrator.wait_for_download_clients(cfg, _attente)
+        results = wirer.execute(on_step=report.print_step)
     except Exception as exc:  # noqa: BLE001 - report failure, then still probe live health
-        journal.LOGGER.error("cablage apres upgrade : %s", type(exc).__name__)
+        journal.LOGGER.exception("cablage apres upgrade")
         console.print(t("[red]Câblage interrompu : {cause}[/red]", cause=type(exc).__name__))
         wire_error = True
         results = []
     finally:
         wirer.close()
     if not wire_error:
+        compose.write_artifacts(cfg, project_dir)
         report.print_final(cfg, results)
     validation = update_operation.verify(cfg, project_dir, runner, impacts)
     _print_update_validation(validation)

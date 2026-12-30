@@ -152,6 +152,23 @@ jobs:
             dist/PlugArr-Setup-*.exe
           if-no-files-found: error
 
+      - name: Signature SignPath (optionnelle)
+        # Activee automatiquement des que les secrets SignPath Foundation sont
+        # configures dans le depot (voir docs/WINDOWS_RELEASE_SIGNING.md).
+        if: ${{ startsWith(github.ref, 'refs/tags/v') && env.SIGNPATH_TOKEN != '' }}
+        env:
+          SIGNPATH_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ secrets.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: plugarr-windows
+          github-artifact-id: plugarr-windows
+          wait-for-completion: true
+          output-artifact-directory: dist-signed
+
       - name: Publier sur la release
         # `plugarr.exe` reste publie : les executables portables deja
         # distribues cherchent ce nom exact pour se mettre a jour.

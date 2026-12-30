@@ -1,32 +1,42 @@
-# Politique de sécurité / Security Policy
+# Security & Code Signing Policy / Politique de sécurité et de signature
 
-## Versions prises en charge / Supported versions
+## Reporting a vulnerability / Signaler une faille
 
-PlugArr suit un développement actif sur une seule branche (`main`). Seule la dernière version publiée reçoit les correctifs de sécurité.
+Please report security vulnerabilities privately via [GitHub Security Advisories](https://github.com/yannickuhrig1/plugarr/security/advisories/new) instead of opening a public issue.
 
-| Version | Prise en charge / Supported |
-| --- | --- |
-| `0.12.x` (dernière release) | Oui / Yes |
-| `< 0.12.0` | Non / No |
+Merci de signaler toute faille de sécurité en privé via les [alertes de sécurité GitHub](https://github.com/yannickuhrig1/plugarr/security/advisories/new) plutôt que dans une issue publique.
 
-## Signaler une vulnérabilité / Reporting a vulnerability
+## Supported versions / Versions prises en charge
 
-**Merci de ne pas ouvrir d'issue publique pour une faille de sécurité** (fuite de secret, contournement d'authentification, exposition de port, injection de commande, etc.).
+Only the latest published release on `main` receives security fixes.
 
-Utilisez de préférence le signalement privé GitHub (**Security → Report a vulnerability** sur le dépôt `yannickuhrig1/plugarr`), si activé, ou contactez directement le mainteneur avant toute divulgation publique.
-
-Indiquez si possible :
-- la version de PlugArr (`plugarr --version`) et le mode d'exécution (CLI, assistant web, TUI, console, conteneur, SSH) ;
-- les étapes de reproduction minimales (sans aucun secret, jeton ou clé privée réel) ;
-- l'impact estimé.
+Seule la dernière version publiée sur `main` reçoit des correctifs de sécurité.
 
 ---
 
-**Please do not open a public issue for a security vulnerability** (secret leak, authentication bypass, port exposure, command injection, etc.).
+## Code Signing Policy
 
-Please use GitHub's private vulnerability reporting (**Security → Report a vulnerability** on `yannickuhrig1/plugarr`), if enabled, or contact the maintainer directly before any public disclosure.
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-When possible, include:
-- the PlugArr version (`plugarr --version`) and runtime mode (CLI, web wizard, TUI, console, container, SSH);
-- minimal reproduction steps (without any real secrets, tokens, or private keys);
-- estimated impact.
+### Scope of signed binaries
+
+The following artifacts produced exclusively from tagged commits on `main` via GitHub Actions (`.github/workflows/windows-exe.yml`) are eligible for code signing:
+
+- `PlugArr-Setup-<version>.exe` (Windows Inno Setup installer)
+- `PlugArr-Portable-<version>.exe` / `plugarr.exe` (Windows standalone CLI & wizard executable)
+- `plugarr-admin.exe` (Windows desktop manager executable bundled inside the installer)
+
+### Team roles and approvals
+
+- **Committers and Reviewers**: [yannickuhrig1](https://github.com/yannickuhrig1)
+- **Approvers**: [yannickuhrig1](https://github.com/yannickuhrig1)
+
+All signed releases are built cleanly in GitHub Actions from verified source code on this public repository under the MIT license.
+
+### Privacy Policy
+
+PlugArr runs locally on the user's machine or private server. It collects **no telemetry**, **no analytics**, and **never transmits** credentials, API keys, VPN keys, or media data to the author or third parties. Outbound network requests occur only when explicitly initiated or configured by the user (e.g., pulling Docker images, querying GitHub Releases for updates, calling user-configured notification webhooks, or calling a user-configured AI provider).
+
+### Politique de signature (FR)
+
+Les exécutables Windows publiés depuis des tags officiels de `main` via GitHub Actions (`PlugArr-Setup-*.exe`, `PlugArr-Portable-*.exe`, `plugarr.exe`, `plugarr-admin.exe`) sont construits publiquement à partir du code source sous licence MIT. PlugArr fonctionne localement, ne collecte aucune télémétrie et ne transmet aucun secret ni donnée personnelle sans action explicite de l'utilisateur.

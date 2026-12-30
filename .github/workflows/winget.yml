@@ -1,0 +1,51 @@
+name: WinGet Manifest
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version sans le prefixe v (ex. 0.23.5)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  manifest:
+    name: Generer et soumettre les manifestes WinGet
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+
+      - name: Generer les manifestes WinGet
+        shell: pwsh
+        run: |
+          $raw = "${{ github.event.inputs.version || github.event.release.tag_name }}"
+          $ver = $raw.TrimStart('v')
+          $url = "https://github.com/${{ github.repository }}/releases/download/v$ver/PlugArr-Setup-$ver.exe"
+          $installer = "PlugArr-Setup-$ver.exe"
+          Invoke-WebRequest -Uri $url -OutFile $installer
+          python scripts/generate_winget_manifests.py --version "$ver" --installer "$installer"
+          "HAS_WINGET_TOKEN=$(if ($env:WINGET_TOKEN) { '1' } else { '0' })" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winget-manifests
+          path: dist/winget/manifests/**
+
+      - name: Soumettre automatiquement a microsoft/winget-pkgs
+        if: ${{ env.HAS_WINGET_TOKEN == '1' && github.event_name == 'release' }}
+        uses: vedantmgoyal9/winget-releaser@main
+        with:
+          identifier: PlugArr.PlugArr
+          installers-regex: '^PlugArr-Setup-.*\.exe$'
+          token: ${{ secrets.WINGET_TOKEN }}

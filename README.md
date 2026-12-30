@@ -11,6 +11,8 @@ plugarr
 **[plugarr-site.vercel.app](https://plugarr-site.vercel.app)** — le site du projet. · Version courante : **0.23.5**.
 
 > **Nouveautés 0.23** : désinstallation propre d'un service, restauration de sauvegardes dans la console, recâblage/réparation en un clic, actions groupées & filtres avancés, notifications externes (Discord, Telegram, ntfy, Gotify, Webhook) + alertes disque, transcodage matériel GPU (Intel/AMD/NVIDIA) pour Jellyfin & Plex, routage par indexeur Prowlarr, export Reverse Proxy HTTPS (Caddy/Traefik/Nginx/Tailscale) et script LXC Proxmox VE ([docs/PROXMOX.md](docs/PROXMOX.md)).
+>
+> **Sécurité & distribution Windows** : [SECURITY.md](SECURITY.md) (politique SignPath Foundation) · [docs/WINDOWS_RELEASE_SIGNING.md](docs/WINDOWS_RELEASE_SIGNING.md) (WinGet & signature gratuite).
 
 *En français ou en anglais, jusqu'aux messages d'erreur. PlugArr suit la langue
 de votre système ; vos services ont la leur, choisie à part.*

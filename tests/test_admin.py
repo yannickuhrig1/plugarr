@@ -775,3 +775,90 @@ def test_add_plex_accepts_valid_claim_and_rejects_invalid_claim(server, cfg, mon
     assert json.loads(body_ok)["ok"] is True
     assert captured == {"services": ["plex"], "claim": "claim-ValidToken123"}
     cfg.plex_claim = ""
+
+
+def test_backup_progress_and_archive_download(server, monkeypatch):
+    import threading
+    import urllib.request
+    import zipfile
+    from types import SimpleNamespace
+
+    base, _ = server
+    entered = threading.Event()
+    release = threading.Event()
+
+    def fake_sauvegarder(_cfg, _project_dir, destination, *, on_progress=None, **_kw):
+        if on_progress is not None:
+            on_progress("arret des conteneurs")
+            on_progress("volume plugarr_test")
+        entered.set()
+        release.wait(timeout=5)
+        with zipfile.ZipFile(destination, "w") as zf:
+            zf.writestr("projet/stack.yml", "version: 7\n")
+        if on_progress is not None:
+            on_progress("redemarrage des conteneurs")
+        return SimpleNamespace(archive=destination, fichiers=1, volumes=["plugarr_test"])
+
+    from plugarr import sauvegarde
+
+    monkeypatch.setattr(sauvegarde, "sauvegarder", fake_sauvegarder)
+
+    result_holder = {}
+
+    def run_backup():
+        result_holder["resp"] = call(base + "/api/backup", method="POST")
+
+    worker = threading.Thread(target=run_backup)
+    worker.start()
+    try:
+        assert entered.wait(timeout=5)
+        mid_status, mid_body, _ = call(base + "/api/update/progress")
+        assert mid_status == 200
+        mid = json.loads(mid_body)
+        assert mid["active"] is True
+        assert mid["kind"] == "backup"
+        steps_mid = {s["id"]: s["status"] for s in mid["steps"]}
+        assert steps_mid["stop"] == "done"
+        assert steps_mid["volumes"] == "running"
+    finally:
+        release.set()
+        worker.join(timeout=5)
+
+    post_status, post_body, _ = result_holder["resp"]
+    assert post_status == 200
+    data = json.loads(post_body)
+    assert data["ok"] is True
+    filename = data["filename"]
+    assert filename.startswith("plugarr-") and filename.endswith(".zip")
+    assert data["download_url"] == f"/api/backup/download?name={filename}"
+
+    end_status, end_body, _ = call(base + "/api/update/progress")
+    assert end_status == 200
+    final = json.loads(end_body)
+    assert final["active"] is False
+    assert final["kind"] == "backup"
+    assert final["ok"] is True
+    assert final["percent"] == 100
+    assert final["download_url"] == data["download_url"]
+    assert final["download_name"] == filename
+
+    list_status, list_body, _ = call(base + "/api/backups")
+    assert list_status == 200
+    archives = json.loads(list_body)["archives"]
+    assert any(a["name"] == filename for a in archives)
+
+    req = urllib.request.Request(
+        base + data["download_url"],
+        headers={"Cookie": f"{admin.COOKIE}={TOKEN}"},
+    )
+    with urllib.request.urlopen(req, timeout=5) as resp:
+        assert resp.status == 200
+        assert resp.headers.get("Content-Type") == "application/zip"
+        assert f'filename="{filename}"' in (resp.headers.get("Content-Disposition") or "")
+        raw = resp.read()
+    assert raw.startswith(b"PK")
+
+    # Reject path traversal and arbitrary filenames
+    for bad in ("../stack.yml", "foo.zip", "plugarr-../../x.zip"):
+        st_bad, _b, _h = call(base + f"/api/backup/download?name={bad}")
+        assert st_bad == 400

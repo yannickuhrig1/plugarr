@@ -124,7 +124,7 @@ class Maintenance:
         )
         return f"{type(exc).__name__} : {detail}"[:300]
 
-    def backup(self, *, strict=False):
+    def backup(self, *, strict=False, on_progress=None):
         """Archive la pile. L'ecriture se fait HORS du verrou d'etat.
 
         Panne mesuree : `do_GET` et `do_POST` s'executaient tous les deux sous
@@ -143,7 +143,11 @@ class Maintenance:
                 self.save()
             self.arret_pour_sauvegarde.set()
             try:
-                options = {"strict": True} if strict else {}
+                options = {}
+                if strict:
+                    options["strict"] = True
+                if on_progress is not None:
+                    options["on_progress"] = on_progress
                 report = sauvegarde.sauvegarder(
                     self.cfg, self.project_dir, destination, **options
                 )

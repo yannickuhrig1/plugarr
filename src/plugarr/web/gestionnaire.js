@@ -403,10 +403,23 @@
     }
   }
 
+  let echecsConsecutifs = 0;
+  function fermerFenetre(delaiMs = 500) {
+    ferme = true;
+    clearInterval(rafraichisseur);
+    setTimeout(() => { try { window.close(); } catch (_) {} }, delaiMs);
+  }
+
   async function rafraichir() {
     if (ferme) return;
     try {
       const nouveau = await api('/api/etat');
+      echecsConsecutifs = 0;
+      if (nouveau && nouveau.fermeture) {
+        info(T.fermeture);
+        fermerFenetre(300);
+        return;
+      }
       const empreinte = JSON.stringify(nouveau);
       erreur('');
       if (empreinte === dernier) return;
@@ -414,6 +427,12 @@
       etat = nouveau;
       rendre();
     } catch (e) {
+      echecsConsecutifs += 1;
+      if (etat && etat.version && echecsConsecutifs >= 2) {
+        info(T.fermeture);
+        fermerFenetre(200);
+        return;
+      }
       erreur(e.message);
     }
   }
@@ -460,19 +479,22 @@
     });
     $('quitter').addEventListener('click', async () => {
       await api('/api/quitter', {}).catch(() => {});
-      ferme = true;
-      clearInterval(rafraichisseur);
       $('liste').replaceChildren();
       info(T.fermeture);
+      fermerFenetre(300);
     });
     $('maj-installer').addEventListener('click', () => confirmer(T.majInstaller,
       fmt(T.confirmerMaj, {version: (etat.maj || {}).version}), T.majInstaller, async () => {
         const reponse = await api('/api/maj', {});
-        const tache = await suivreTache(reponse.tache.id, T.majInstaller);
-        if (tache && tache.statut === 'reussie') {
-          ferme = true;
-          clearInterval(rafraichisseur);
+        try {
+          const tache = await suivreTache(reponse.tache.id, T.majInstaller);
+          if (tache && tache.statut === 'reussie') {
+            info(T.majLancee);
+            fermerFenetre(800);
+          }
+        } catch (_) {
           info(T.majLancee);
+          fermerFenetre(400);
         }
       }));
     if (window.PlugArrAI && $('plugarr-ai-root')) {

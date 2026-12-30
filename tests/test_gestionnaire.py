@@ -688,3 +688,25 @@ def test_la_fenetre_porte_l_icone_de_plugarr(gestion):
     assert icone.status_code == 200
     assert icone.headers["content-type"] == "image/svg+xml"
     assert icone.content.lstrip().startswith(b"<svg")
+
+
+def test_fermer_ouvert_arrete_une_ancienne_version(gestion, monkeypatch):
+    gestionnaire._ecrire_verrou(gestion)
+    real_get = httpx.get
+
+    def fake_get(url, **kwargs):
+        resp = real_get(url, **kwargs)
+        if "/api/ping" in str(url):
+            return httpx.Response(200, json={"version": "0.1.0"})
+        return resp
+
+    monkeypatch.setattr(httpx, "get", fake_get)
+
+    assert gestionnaire.deja_ouvert() is None
+    assert gestionnaire.deja_ouvert(toute_version=True) == gestion.url
+    assert gestionnaire.fermer_ouvert(delai=5.0) is True
+    assert gestion.arret.wait(5)
+
+    js = (Path(gestionnaire.__file__).parent / "web" / "gestionnaire.js").read_text("utf-8")
+    assert "window.close()" in js
+    assert "nouveau.fermeture" in js

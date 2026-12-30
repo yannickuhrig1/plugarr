@@ -38,7 +38,7 @@ from dataclasses import dataclass
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
 from . import (
     admin_extensions,
@@ -516,6 +516,8 @@ class _UpdateProgress:
         self._validation: dict | None = None
         self._started_at = 0.0
         self._finished_at = 0.0
+        self._download_url = ""
+        self._download_name = ""
 
     def begin(
         self,
@@ -548,6 +550,8 @@ class _UpdateProgress:
             self._ok = None
             self._message = ""
             self._validation = None
+            self._download_url = ""
+            self._download_name = ""
             self._started_at = time.monotonic()
             self._finished_at = 0.0
 
@@ -569,12 +573,22 @@ class _UpdateProgress:
                     if len(self._logs) > self._MAX_LOGS:
                         self._logs = self._logs[-self._MAX_LOGS:]
 
-    def finish(self, ok: bool, message: str, validation: dict | None = None) -> None:
+    def finish(
+        self,
+        ok: bool,
+        message: str,
+        validation: dict | None = None,
+        *,
+        download_url: str = "",
+        download_name: str = "",
+    ) -> None:
         with self._lock:
             self._active = False
             self._ok = bool(ok)
             self._message = message
             self._validation = validation
+            self._download_url = download_url
+            self._download_name = download_name
             self._finished_at = time.monotonic()
 
     def snapshot(self) -> dict:
@@ -608,7 +622,20 @@ class _UpdateProgress:
                 "ok": self._ok,
                 "message": self._message,
                 "validation": self._validation,
+                "download_url": self._download_url,
+                "download_name": self._download_name,
             }
+
+
+def _safe_backup_path(project_dir: Path, name: str) -> Path | None:
+    """Valide un nom d'archive de sauvegarde avant lecture/telechargement."""
+    if not re.fullmatch(r"plugarr-[A-Za-z0-9._-]+\.zip", name or ""):
+        return None
+    backups_dir = (project_dir / "backups").resolve()
+    target = (backups_dir / name).resolve()
+    if target.parent != backups_dir or not target.is_file():
+        return None
+    return target
 
 
 def _display_tag(ref_str: str) -> str:
@@ -691,6 +718,7 @@ _DEFAULT_APPLY_UPDATE = apply_update
 _DEFAULT_VERIFY = update_operation.verify
 _DEFAULT_ADD_SERVICE = orchestrator.add_service
 _DEFAULT_ADD_SERVICES = orchestrator.add_services
+_DEFAULT_MAINTENANCE_BACKUP = Maintenance.backup
 
 
 _CONNEXION = """<!doctype html>
@@ -1140,6 +1168,52 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(cached)
         elif route == "/api/update/progress":
             self._json(self.update_progress.snapshot())
+        elif route == "/api/backups":
+            backups_dir = (self.project_dir / "backups").resolve()
+            items = []
+            if backups_dir.is_dir():
+                zips = sorted(
+                    (
+                        p for p in backups_dir.glob("plugarr-*.zip")
+                        if p.is_file() and _safe_backup_path(self.project_dir, p.name) is not None
+                    ),
+                    key=lambda p: p.stat().st_mtime,
+                    reverse=True,
+                )[:50]
+                for p in zips:
+                    st = p.stat()
+                    items.append({
+                        "name": p.name,
+                        "size_bytes": st.st_size,
+                        "mega": round(st.st_size / 1_048_576, 1),
+                        "mtime": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(st.st_mtime)),
+                        "download_url": f"/api/backup/download?name={quote(p.name)}",
+                    })
+            self._json({"archives": items})
+        elif route == "/api/backup/download":
+            name = parse_qs(urlparse(self.path).query).get("name", [""])[0]
+            if not re.fullmatch(r"plugarr-[A-Za-z0-9._-]+\.zip", name or ""):
+                self._json({"error": "nom d'archive invalide"}, HTTPStatus.BAD_REQUEST)
+                return
+            target = _safe_backup_path(self.project_dir, name)
+            if target is None:
+                self._json({"error": "archive introuvable"}, HTTPStatus.NOT_FOUND)
+                return
+            size = target.stat().st_size
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/zip")
+            self.send_header("Content-Disposition", f'attachment; filename="{target.name}"')
+            self.send_header("Content-Length", str(size))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.end_headers()
+            with target.open("rb") as fh:
+                while True:
+                    chunk = fh.read(65536)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
         elif route == "/api/update-plan":
             query = parse_qs(urlparse(self.path).query)
             raw_services = query.get("services", [""])[0]
@@ -1594,21 +1668,87 @@ class _Handler(BaseHTTPRequestHandler):
             return
 
         if route == "/api/backup":
+            backup_steps = [
+                ("stop", t("Arrêt des conteneurs")),
+                ("volumes", t("Copie des volumes Docker")),
+                ("files", t("Archivage des configurations")),
+                ("restart", t("Redémarrage des conteneurs")),
+            ]
+            self.update_progress.begin(
+                "backup",
+                t("Sauvegarde de la configuration"),
+                self.cfg.project_name,
+                steps=backup_steps,
+                kind="backup",
+            )
+            bstate = {"current": "stop", "done": set()}
+
+            def _mark_backup_before(stage_id: str) -> None:
+                order = ("stop", "volumes", "files", "restart")
+                for sid in order:
+                    if sid == stage_id:
+                        break
+                    if sid not in bstate["done"]:
+                        self.update_progress.step(sid, "done")
+                        bstate["done"].add(sid)
+
+            def _on_backup_progress(msg: str) -> None:
+                low = (msg or "").lower()
+                if "arret" in low:
+                    stage = "stop"
+                elif low.startswith("volume "):
+                    stage = "volumes"
+                elif "redemarrage" in low:
+                    stage = "restart"
+                else:
+                    stage = "files"
+                _mark_backup_before(stage)
+                bstate["current"] = stage
+                self.update_progress.step(stage, "running", msg)
+
+            finished = False
             try:
-                rapport = self.maintenance.backup()
+                self.update_progress.step("stop", "running", t("Préparation de l'arrêt à froid…"))
+                if (
+                    "backup" not in getattr(self.maintenance, "__dict__", {})
+                    and type(self.maintenance).backup is _DEFAULT_MAINTENANCE_BACKUP
+                ):
+                    rapport = self.maintenance.backup(on_progress=_on_backup_progress)
+                else:
+                    rapport = self.maintenance.backup()
+                for sid, _lbl in backup_steps:
+                    if sid not in bstate["done"]:
+                        self.update_progress.step(sid, "done")
+                        bstate["done"].add(sid)
+                mega = round(rapport.archive.stat().st_size / 1_048_576, 1)
+                filename = rapport.archive.name
+                dl_url = f"/api/backup/download?name={quote(filename)}"
+                summary = f"{rapport.fichiers} fichiers, {mega} Mo — {filename}"
+                self.update_progress.finish(
+                    True, summary, download_url=dl_url, download_name=filename
+                )
+                finished = True
+                self._json(
+                    {
+                        "ok": True,
+                        "archive": str(rapport.archive),
+                        "filename": filename,
+                        "download_url": dl_url,
+                        "mega": mega,
+                        "fichiers": rapport.fichiers,
+                        "volumes": rapport.volumes,
+                    }
+                )
             except Exception as exc:  # noqa: BLE001
                 journal.LOGGER.exception("sauvegarde")
-                self._json({"ok": False, "error": self.maintenance.safe_error(exc)})
-                return
-            self._json(
-                {
-                    "ok": True,
-                    "archive": str(rapport.archive),
-                    "mega": round(rapport.archive.stat().st_size / 1_048_576, 1),
-                    "fichiers": rapport.fichiers,
-                    "volumes": rapport.volumes,
-                }
-            )
+                safe_err = self.maintenance.safe_error(exc)
+                self.update_progress.step(bstate["current"], "error", safe_err)
+                self.update_progress.finish(False, safe_err)
+                finished = True
+                self._json({"ok": False, "error": safe_err})
+            finally:
+                if not finished:
+                    self.update_progress.finish(False, t("Sauvegarde interrompue"))
             return
 
         if route == "/api/rotate":

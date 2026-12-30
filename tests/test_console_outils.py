@@ -46,6 +46,9 @@ def test_la_console_porte_les_deux_boutons():
     assert 'class="add-check"' in page
     assert 'id="upd-plex-claim-box"' in page
     assert 'id="upd-plex-claim-input"' in page
+    assert 'id="upd-download"' in page
+    assert 'id="backup-archives"' in page
+    assert "api('backups')" in page
     assert '<dialog id="update-modal"' in page
     assert "backup_first: true" in page
     assert "last_backup_error" in page

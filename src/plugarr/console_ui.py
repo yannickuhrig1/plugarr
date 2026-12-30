@@ -411,6 +411,7 @@ PANELS = connection_map.MARKUP + '''
       <p>Inclut les configurations et volumes Docker, sans les médias.</p>
       <label><input type="checkbox" id="backup-first" checked>Sauvegarder avant chaque MAJ</label>
       <div id="legacy-tools" class="actions"></div>
+      <div id="backup-archives" style="margin-top:12px;display:grid;gap:6px"></div>
     </div>
     <div class="maint-card">
       <h3>Diagnostic</h3>
@@ -657,11 +658,38 @@ document.querySelectorAll('#history-filters .pa-pill').forEach(btn=>{
   });
 });
 
+async function loadBackups(){
+  const box=$('backup-archives');if(!box)return;
+  try{
+    const d=await api('backups');
+    const list=(d.archives||[]).slice(0,5);
+    box.replaceChildren();
+    if(!list.length)return;
+    const h=el('small','Dernières sauvegardes téléchargeables :');
+    h.style.color='var(--muted)';box.append(h);
+    list.forEach(a=>{
+      const row=document.createElement('div');
+      row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--canvas);font-size:.82rem';
+      const meta=el('span',a.name+' ('+a.mega+' Mo)');
+      meta.style.cssText='overflow-wrap:anywhere;min-width:0';
+      const link=document.createElement('a');
+      link.className='upd-btn';
+      link.href=a.download_url;
+      link.download=a.name;
+      link.textContent='Télécharger';
+      row.append(meta,link);
+      box.append(row);
+    });
+  }catch(_e){}
+}
+window.addEventListener('plugarr:backups-updated',loadBackups);
+
 async function refresh(){
   try{
     const d=await api('maintenance');
     $('metric-backup').textContent=d.last_backup?new Date(d.last_backup).toLocaleString():'Aucune enregistrée';
     historyEvents=d.events||[];renderHistory();
+    loadBackups();
     $('alerts').replaceChildren();
     Object.entries(d.alerts).filter(([k,v])=>v.active&&d.notifications[k.split(':')[0]]).forEach(([k,a])=>{
       const p=document.createElement('p');p.textContent='⚠ '+a.title+(k==='backup'&&d.last_backup_error?' — '+d.last_backup_error:'');$('alerts').append(p);

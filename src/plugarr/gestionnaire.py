@@ -506,6 +506,7 @@ class Gestionnaire:
         self.maj: dict = {"etat": "inconnu"}
         self.activite = time.monotonic()
         self.arret = threading.Event()
+        self.en_fermeture = False
         self._reveil = threading.Event()
         self.serveur: ThreadingHTTPServer | None = None
 
@@ -613,6 +614,7 @@ class Gestionnaire:
                 self.consoles.clear()
             for serveur, _url in consoles:
                 _fermer_serveur(serveur)
+            self.en_fermeture = True
             selfupdate.lancer_installateur(setup)
             threading.Timer(1.5, self.arreter).start()
 
@@ -693,6 +695,7 @@ class Gestionnaire:
             "version": __version__,
             "installe": chemins.installe(),
             "donnees": str(chemins.racine()),
+            "fermeture": self.en_fermeture,
             "maj": maj,
             "instances": self.instances(),
             "taches": taches,
@@ -1404,6 +1407,7 @@ class _Gestion(BaseHTTPRequestHandler):
             elif route == "/api/maj":
                 self._repondre({"tache": gestion.installer_maj().vue()})
             elif route == "/api/quitter":
+                gestion.en_fermeture = True
                 self._repondre({"ok": True})
                 threading.Timer(0.3, gestion.arreter).start()
             else:
@@ -1450,7 +1454,7 @@ def _chemin_verrou() -> Path:
     return chemins.racine() / FICHIER_VERROU
 
 
-def deja_ouvert() -> str | None:
+def deja_ouvert(*, toute_version: bool = False) -> str | None:
     """Adresse du gestionnaire deja lance par ce compte, s'il repond."""
     import httpx
 
@@ -1470,23 +1474,24 @@ def deja_ouvert() -> str | None:
     if reponse.status_code != 200:
         return None
     try:
-        if reponse.json().get("version") != __version__:
-            return None
+        version_active = reponse.json().get("version")
     except ValueError:
+        return None
+    if not toute_version and version_active != __version__:
         return None
     return f"http://127.0.0.1:{port}/#jeton={jeton}"
 
 
 def fermer_ouvert(*, delai: float = 10.0) -> bool:
-    """Ferme le gestionnaire ouvert par ce compte. Vrai s'il n'en reste aucun.
+    """Ferme le gestionnaire ouvert par ce compte (quelle que soit sa version).
 
-    Appele par l'installateur (`plugarr manager --quitter`) : ses fichiers
-    doivent etre libres avant d'etre remplaces ou retires. Il ferme aussi les
-    consoles qu'il heberge et ses tunnels SSH.
+    Appele par l'installateur (`plugarr manager --quitter`) et au lancement
+    d'une nouvelle version : les fichiers doivent etre libres et l'ancienne
+    fenetre n'a pas a rester active une fois la nouvelle ouverte.
     """
     import httpx
 
-    adresse = deja_ouvert()
+    adresse = deja_ouvert(toute_version=True)
     if adresse is None:
         return True
     base, _, fragment = adresse.partition("/#jeton=")
@@ -1497,7 +1502,7 @@ def fermer_ouvert(*, delai: float = 10.0) -> bool:
         )
     fin = time.monotonic() + delai
     while time.monotonic() < fin:
-        if deja_ouvert() is None:
+        if deja_ouvert(toute_version=True) is None:
             return True
         time.sleep(0.2)
     return False
@@ -1526,7 +1531,11 @@ def _retirer_verrou(gestion: Gestionnaire) -> None:
 
 
 def principal(*, ouvrir: bool = True, port: int = 0, afficher: Callable[[str], None] = print) -> int:
-    """Lance le gestionnaire, ou rouvre sa fenetre s'il tourne deja."""
+    """Lance le gestionnaire, ou rouvre sa fenetre s'il tourne deja.
+
+    Si une autre version (plus ancienne) tourne encore, elle est fermee avant
+    d'ouvrir la nouvelle afin de ne jamais laisser deux fenetres actives.
+    """
     i18n.utiliser(i18n.langue_du_systeme())
     existant = deja_ouvert()
     if existant:
@@ -1534,6 +1543,8 @@ def principal(*, ouvrir: bool = True, port: int = 0, afficher: Callable[[str], N
             fenetre.ouvrir(existant)
         afficher(existant)
         return 0
+    if deja_ouvert(toute_version=True):
+        fermer_ouvert()
     gestion = Gestionnaire()
     gestion.demarrer(port)
     _ecrire_verrou(gestion)

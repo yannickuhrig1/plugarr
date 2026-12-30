@@ -902,6 +902,7 @@ _TEMPLATE = """<!doctype html>
     border: 0; color: #1b1200; background: var(--warn-line, #f59e0b);
   }}
   .upd-btn-primary:hover:not(:disabled) {{ filter: brightness(1.06); }}
+  a.upd-btn {{ text-decoration: none; display: inline-flex; align-items: center; }}
   @keyframes upd-pulse {{ 0%, 100% {{ opacity: 1; }} 50% {{ opacity: .35; }} }}
   @media (prefers-reduced-motion: reduce) {{
     .upd-bar-fill {{ transition: none; }}
@@ -1020,6 +1021,7 @@ _UPDATE_MODAL = """<dialog id="update-modal" class="upd-modal" aria-labelledby="
   <div class="upd-modal-foot">
     <button type="button" class="upd-btn" id="upd-cancel">{annuler}</button>
     <button type="button" class="upd-btn upd-btn-primary" id="upd-confirm" hidden>{lancer}</button>
+    <a class="upd-btn upd-btn-primary" id="upd-download" hidden download>{telecharger}</a>
     <button type="button" class="upd-btn" id="upd-close" hidden>{fermer}</button>
   </div>
 </dialog>"""
@@ -1030,6 +1032,7 @@ def _update_modal() -> str:
         titre=t("Mise à jour du service"),
         annuler=t("Annuler"),
         lancer=t("Lancer la mise à jour"),
+        telecharger=t("Télécharger la sauvegarde"),
         fermer=t("Fermer"),
         plex_claim_label=t("Jeton Plex Claim (facultatif)"),
         plex_claim_help=t(
@@ -1298,6 +1301,7 @@ _LIVE_SCRIPT = """<script>
   var updVerdict = document.getElementById('upd-verdict');
   var updCancel = document.getElementById('upd-cancel');
   var updConfirm = document.getElementById('upd-confirm');
+  var updDownload = document.getElementById('upd-download');
   var updClose = document.getElementById('upd-close');
   var updateRunning = false;
   var updNeedsReload = false;
@@ -1377,7 +1381,8 @@ _LIVE_SCRIPT = """<script>
     if (!d) return;
     if (d.kind) updActiveKind = d.kind;
     if (d.service_name && updTitle) {
-      updTitle.textContent = (d.kind === 'install' ? '' : L.upd_modal_title_prefix) + d.service_name;
+      var noPrefix = d.kind === 'install' || d.kind === 'backup';
+      updTitle.textContent = (noPrefix ? '' : L.upd_modal_title_prefix) + d.service_name;
     }
     if (d.target && updTarget) updTarget.textContent = d.target;
     var pct = Math.max(0, Math.min(100, Number(d.percent || 0)));
@@ -1393,17 +1398,24 @@ _LIVE_SCRIPT = """<script>
       updLogs.textContent = d.logs.join('\\n');
       updLogs.scrollTop = updLogs.scrollHeight;
     }
+    if (updDownload && d.download_url && !d.active && d.ok === true) {
+      updDownload.href = d.download_url;
+      updDownload.download = d.download_name || '';
+      updDownload.hidden = false;
+    }
     if (typeof d.elapsed_s === 'number' && !updateRunning) majChrono(d.elapsed_s);
   }
 
   function passerModeProgression(nom, cible, customSteps, kind) {
     updActiveKind = kind || 'update';
-    if (updTitle) updTitle.textContent = (updActiveKind === 'install' ? '' : L.upd_modal_title_prefix) + nom;
+    var noPrefix = updActiveKind === 'install' || updActiveKind === 'backup';
+    if (updTitle) updTitle.textContent = (noPrefix ? '' : L.upd_modal_title_prefix) + nom;
     if (updTarget) updTarget.textContent = cible;
     if (updPreview) updPreview.hidden = true;
     if (updProgress) updProgress.hidden = false;
     if (updCancel) updCancel.hidden = true;
     if (updConfirm) updConfirm.hidden = true;
+    if (updDownload) { updDownload.hidden = true; updDownload.removeAttribute('href'); }
     if (updClose) { updClose.hidden = false; updClose.disabled = true; updClose.textContent = L.close_btn; }
     if (updVerdict) { updVerdict.hidden = true; updVerdict.className = 'upd-verdict'; updVerdict.textContent = ''; }
     if (updLogs) { updLogs.hidden = true; updLogs.textContent = ''; }
@@ -1433,7 +1445,7 @@ _LIVE_SCRIPT = """<script>
     ouvrirModal();
   }
 
-  function terminerModalMaj(ok, message, validation, zone, nom, kind) {
+  function terminerModalMaj(ok, message, validation, zone, nom, kind, downloadUrl, downloadName) {
     var mode = kind || updActiveKind || 'update';
     updateRunning = false;
     majBoutonsTout();
@@ -1445,6 +1457,15 @@ _LIVE_SCRIPT = """<script>
       updBarFill.classList.toggle('err', !ok);
     }
     if (updBarTrack) updBarTrack.setAttribute('aria-valuenow', '100');
+    if (updDownload) {
+      if (mode === 'backup' && ok && downloadUrl) {
+        updDownload.href = downloadUrl;
+        updDownload.download = downloadName || '';
+        updDownload.hidden = false;
+      } else {
+        updDownload.hidden = true;
+      }
+    }
     if (mode === 'install' && ok) {
       updNeedsReload = true;
       if (updClose) { updClose.disabled = false; updClose.textContent = L.close_and_reload; }
@@ -1457,9 +1478,9 @@ _LIVE_SCRIPT = """<script>
     if (updVerdict) {
       updVerdict.hidden = false;
       updVerdict.className = 'upd-verdict ' + (ok ? 'ok' : 'err');
-      if (mode === 'install') {
+      if (mode === 'install' || mode === 'backup') {
         updVerdict.textContent = ok
-          ? (message || L.installed_reloading)
+          ? (message || (mode === 'backup' ? L.backup_done : L.installed_reloading))
           : L.fail_prefix + (message || L.unknown);
       } else {
         updVerdict.textContent = ok
@@ -1474,7 +1495,10 @@ _LIVE_SCRIPT = """<script>
       resultat.textContent = ok ? L.update_success + message : L.update_failure;
       zone.appendChild(resultat);
     }
-    if (mode !== 'install') {
+    if (mode === 'backup') {
+      window.dispatchEvent(new CustomEvent('plugarr:backups-updated'));
+      setTimeout(rafraichir, 800);
+    } else if (mode !== 'install') {
       setTimeout(function () { rafraichir(); verifierMaj(); }, 1500);
     }
   }
@@ -1489,10 +1513,78 @@ _LIVE_SCRIPT = """<script>
   if (updConfirm) {
     updConfirm.addEventListener('click', function () {
       if (!updPendingCtx) return;
-      if (updPendingCtx.install) appliquerInstall(updPendingCtx.install);
+      if (updPendingCtx.backup) appliquerSauvegarde();
+      else if (updPendingCtx.install) appliquerInstall(updPendingCtx.install);
       else if (updPendingCtx.all) appliquerMajTout(updPendingCtx.all);
       else appliquerMaj(updPendingCtx.service, updPendingCtx.zone);
     });
+  }
+
+  function lancerSauvegarde() {
+    if (updateRunning) { ouvrirModal(); return; }
+    updPendingCtx = {backup: true};
+    if (!updModal) {
+      appliquerSauvegarde();
+      return;
+    }
+    if (updTitle) updTitle.textContent = L.backup_title;
+    if (updTarget) updTarget.textContent = '.zip';
+    if (updTimer) updTimer.textContent = '';
+    if (updPreview) updPreview.hidden = false;
+    if (updProgress) updProgress.hidden = true;
+    if (updPreviewLoading) updPreviewLoading.hidden = true;
+    if (updPlexClaimBox) updPlexClaimBox.hidden = true;
+    if (updDownload) updDownload.hidden = true;
+    if (updPlanList) {
+      updPlanList.replaceChildren();
+      var li = document.createElement('li');
+      li.textContent = L.backup_confirm;
+      updPlanList.appendChild(li);
+    }
+    if (updCancel) updCancel.hidden = false;
+    if (updConfirm) {
+      updConfirm.hidden = false;
+      updConfirm.disabled = false;
+      updConfirm.textContent = L.backup_confirm_btn;
+    }
+    if (updClose) updClose.hidden = true;
+    ouvrirModal();
+  }
+
+  function appliquerSauvegarde() {
+    var btnSauvEl = document.getElementById('btn-sauvegarde');
+    if (btnSauvEl) btnSauvEl.disabled = true;
+    etat.textContent = L.backup_running;
+    updateRunning = true;
+    majBoutonsTout();
+    majSelectionAjout();
+    var backupSteps = [
+      {id: 'stop', label: L.backup_step_stop, status: 'pending', detail: ''},
+      {id: 'volumes', label: L.backup_step_volumes, status: 'pending', detail: ''},
+      {id: 'files', label: L.backup_step_files, status: 'pending', detail: ''},
+      {id: 'restart', label: L.backup_step_restart, status: 'pending', detail: ''}
+    ];
+    passerModeProgression(L.backup_title, '.zip', backupSteps, 'backup');
+    fetch('/api/backup', {method: 'POST', credentials: 'same-origin'})
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var summary = d.ok
+          ? d.fichiers + L.backup_files_mid + d.mega + L.backup_mb_mid + (d.filename || d.archive)
+          : (d.error || L.unknown);
+        etat.textContent = d.ok ? summary : L.fail_prefix + summary;
+        fetch('/api/update/progress', {credentials: 'same-origin'})
+          .then(function (rp) { return rp.json(); })
+          .then(function (p) { appliquerProgression(p); })
+          .catch(function () {})
+          .then(function () {
+            terminerModalMaj(!!d.ok, summary, null, null, L.backup_title, 'backup', d.download_url || '', d.filename || '');
+          });
+      })
+      .catch(function () {
+        etat.textContent = L.server_unreachable;
+        terminerModalMaj(false, L.server_unreachable, null, null, L.backup_title, 'backup');
+      })
+      .then(function () { if (btnSauvEl) btnSauvEl.disabled = false; });
   }
 
   function lancerInstall(items) {
@@ -1535,6 +1627,7 @@ _LIVE_SCRIPT = """<script>
     if (updPlexClaimBox) updPlexClaimBox.hidden = !hasPlex;
     if (updPlexClaimInput) updPlexClaimInput.value = '';
     if (updCancel) updCancel.hidden = false;
+    if (updDownload) updDownload.hidden = true;
     if (updConfirm) {
       updConfirm.hidden = false;
       updConfirm.disabled = false;
@@ -1611,6 +1704,7 @@ _LIVE_SCRIPT = """<script>
     if (updPlanList) updPlanList.replaceChildren();
     if (updPlexClaimBox) updPlexClaimBox.hidden = true;
     if (updCancel) updCancel.hidden = false;
+    if (updDownload) updDownload.hidden = true;
     if (updConfirm) { updConfirm.hidden = false; updConfirm.disabled = true; updConfirm.textContent = L.update_confirm_btn; }
     if (updClose) updClose.hidden = true;
     ouvrirModal();
@@ -1705,6 +1799,7 @@ _LIVE_SCRIPT = """<script>
     if (updPlanList) updPlanList.replaceChildren();
     if (updPlexClaimBox) updPlexClaimBox.hidden = true;
     if (updCancel) updCancel.hidden = false;
+    if (updDownload) updDownload.hidden = true;
     if (updConfirm) { updConfirm.hidden = false; updConfirm.disabled = true; updConfirm.textContent = L.update_confirm_btn; }
     if (updClose) updClose.hidden = true;
     ouvrirModal();
@@ -1853,21 +1948,7 @@ _LIVE_SCRIPT = """<script>
 
   var btnSauv = document.getElementById('btn-sauvegarde');
   if (btnSauv) {
-    btnSauv.addEventListener('click', function () {
-      if (!confirm(L.backup_confirm)) return;
-      btnSauv.disabled = true;
-      etat.textContent = L.backup_running;
-      fetch('/api/backup', {method: 'POST', credentials: 'same-origin'})
-        .then(function (r) { return r.json(); })
-        .then(function (d) {
-          etat.textContent = d.ok
-            ? d.fichiers + L.backup_files_mid + d.mega + L.backup_mb_mid + d.archive
-            : L.fail_prefix + (d.error || L.unknown);
-          if (d.ok) { rafraichir(); }
-        })
-        .catch(function () { etat.textContent = L.server_unreachable; })
-        .then(function () { btnSauv.disabled = false; });
-    });
+    btnSauv.addEventListener('click', function () { lancerSauvegarde(); });
   }
 
   var btnDoc = document.getElementById('btn-doctor');
@@ -2084,6 +2165,13 @@ def _live_i18n() -> dict:
             "Une base copiee a chaud est corrompue. Vos medias ne sont pas touches."
         ),
         "backup_running": t("conteneurs arretes, copie en cours…"),
+        "backup_title": t("Sauvegarde de la configuration"),
+        "backup_confirm_btn": t("Lancer la sauvegarde"),
+        "backup_done": t("Sauvegarde terminée"),
+        "backup_step_stop": t("Arrêt des conteneurs"),
+        "backup_step_volumes": t("Copie des volumes Docker"),
+        "backup_step_files": t("Archivage des configurations"),
+        "backup_step_restart": t("Redémarrage des conteneurs"),
         "backup_files_mid": t(" fichiers, "),
         "backup_mb_mid": t(" Mo — "),
         "doctor_running": t("diagnostic en cours…"),

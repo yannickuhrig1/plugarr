@@ -191,3 +191,16 @@ def test_step_cross_seed_uses_prowlarr_torznab_urls(tmp_path, monkeypatch):
 
     assert res.ok is True
     assert "1 flux Torznab" in res.detail
+
+
+def test_cross_seed_dashboard_card_is_headless(tmp_path):
+    from plugarr import dashboard
+
+    cfg = orchestrator.build_config(
+        services=["cross-seed", "qbittorrent"],
+        config_root=str(tmp_path / "config"),
+        data_root=str(tmp_path / "data"),
+    )
+    page = dashboard.render(cfg, live=True)
+    assert ':2468"' not in page
+    assert "tache de fond, sans interface" in page

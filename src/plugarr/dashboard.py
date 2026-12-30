@@ -279,6 +279,7 @@ def _gluetun_card(cfg: StackConfig, live: bool) -> str:
 
 
 _WEB_PATHS = {"plex": "/web"}
+_API_ONLY_SERVICES = frozenset({"cross-seed"})
 
 
 def _cards(cfg: StackConfig, host: str, live: bool = False) -> str:
@@ -319,7 +320,7 @@ def _cards(cfg: StackConfig, host: str, live: bool = False) -> str:
         # tourne sur une planification. Lui donner un lien vers le port 0 offrirait
         # une carte cliquable qui n'aboutit nulle part : le lecteur en conclurait
         # que l'installation a echoue, alors qu'elle a reussi.
-        if inst.has_web_ui:
+        if inst.has_web_ui and spec.id not in _API_ONLY_SERVICES:
             title = (
                 f'<a class="title" href="{url}" target="_blank" rel="noopener">'
                 f'{_badge(spec)}'

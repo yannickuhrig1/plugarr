@@ -149,3 +149,45 @@ def test_seed_all_only_cross_seed_sees_existing_torrent_clients(tmp_path):
     parsed = json.loads(raw_json)
     assert any(u.startswith("qbittorrent:http://") for u in parsed["torrentClients"])
     assert len(parsed["sonarr"]) == 1
+
+
+def test_step_cross_seed_uses_prowlarr_torznab_urls(tmp_path, monkeypatch):
+    cfg = orchestrator.build_config(
+        services=["cross-seed", "qbittorrent", "prowlarr"],
+        config_root=str(tmp_path / "config"),
+        data_root=str(tmp_path / "data"),
+    )
+
+    class FakeArr:
+        def get(self, endpoint):
+            if endpoint == "indexer":
+                return [{"id": 7, "enable": True, "protocol": "torrent"}]
+            return []
+
+        def close(self):
+            return None
+
+    class FakeCS:
+        def __init__(self, *_a, **_kw):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_exc):
+            return None
+
+        def status(self):
+            return True
+
+    monkeypatch.setattr("plugarr.wiring.ArrClient", lambda *_a, **_kw: FakeArr())
+    monkeypatch.setattr(cross_seed, "CrossSeedClient", FakeCS)
+
+    wirer = Wirer(cfg)
+    try:
+        res = wirer.step_cross_seed()
+    finally:
+        wirer.close()
+
+    assert res.ok is True
+    assert "1 flux Torznab" in res.detail

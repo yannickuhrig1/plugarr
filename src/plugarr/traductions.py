@@ -1858,4 +1858,6 @@ EN.update({
     "Câblage des applications": "Wiring applications",
     "Installation interrompue": "Installation interrupted",
     "Fermer et actualiser": "Close and reload",
+    "{service} attend sa migration v2 -> v3": "{service} is waiting for its v2 -> v3 migration",
+    "ouvrez {url} dans le navigateur pour terminer la migration, puis relancez `plugarr wire`": "open {url} in your browser to finish the migration, then re-run `plugarr wire`",
 })

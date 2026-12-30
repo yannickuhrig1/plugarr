@@ -116,14 +116,29 @@ class DroppedNeedleClient:
         fonctionne parfaitement.
         """
 
+        upgrade_required = False
+
         def probe() -> bool:
+            nonlocal upgrade_required
             try:
                 status = self._request("GET", "/auth/setup/status") or {}
                 return "setup_required" in status or "required" in status
-            except WiringError:
+            except WiringError as exc:
+                if "UPGRADE_REQUIRED" in str(exc) or "UPGRADE_REQUIRED" in getattr(exc, "cause", ""):
+                    upgrade_required = True
+                    return True
                 return False
 
         result = wait_until(probe, label=self.name, timeout=timeout)
+        if upgrade_required:
+            raise WiringError(
+                t("{service} attend sa migration v2 -> v3", service="DroppedNeedle"),
+                "HTTP 503 UPGRADE_REQUIRED",
+                t(
+                    "ouvrez {url} dans le navigateur pour terminer la migration, puis relancez `plugarr wire`",
+                    url=self.base_url,
+                ),
+            )
         if not result.ready:
             raise WiringError(
                 t("{service} n'est jamais devenu disponible", service="DroppedNeedle"),

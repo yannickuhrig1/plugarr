@@ -385,3 +385,24 @@ def test_client_v3_routes_et_bascule_v1():
     assert client_v1._api_version == 1
     assert "/api/v1/auth/setup/status" in v1_calls
 
+
+def test_wait_ready_fails_fast_on_upgrade_required():
+    import httpx
+    import pytest
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            503,
+            json={"error": {"code": "UPGRADE_REQUIRED", "message": "DroppedNeedle needs its upgrade from v2."}},
+        )
+
+    client = DroppedNeedleClient("http://dn.test")
+    client._http = httpx.Client(base_url="http://dn.test", transport=httpx.MockTransport(handler))
+    try:
+        with pytest.raises(WiringError) as exc:
+            client.wait_ready(timeout=30.0)
+        assert "migration" in str(exc.value).lower()
+        assert "UPGRADE_REQUIRED" in str(exc.value)
+    finally:
+        client.close()
+

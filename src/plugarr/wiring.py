@@ -1843,7 +1843,7 @@ class Wirer:
         torznab_urls: list[str] = []
         if self.cfg.enabled("prowlarr"):
             try:
-                p_client = self._arr("prowlarr")
+                p_client = self.arr("prowlarr")
                 configured = ProwlarrIndexers(p_client).configured()
                 torznab_urls = cross_seed_mod.build_prowlarr_torznab_urls(self.cfg, configured)
             except (WiringError, OSError):

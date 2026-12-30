@@ -504,6 +504,7 @@ class _UpdateProgress:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._active = False
+        self._kind = "update"
         self._service = ""
         self._service_name = ""
         self._target = ""
@@ -515,18 +516,33 @@ class _UpdateProgress:
         self._started_at = 0.0
         self._finished_at = 0.0
 
-    def begin(self, service: str, service_name: str, target: str) -> None:
+    def begin(
+        self,
+        service: str,
+        service_name: str,
+        target: str,
+        *,
+        steps: list[tuple[str, str]] | None = None,
+        kind: str = "update",
+    ) -> None:
         with self._lock:
             self._active = True
+            self._kind = kind
             self._service = service
             self._service_name = service_name
             self._target = target
-            self._steps = [
-                {"id": "backup", "label": t("Sauvegarde"), "status": "pending", "detail": ""},
-                {"id": "pull", "label": t("Téléchargement de l'image"), "status": "pending", "detail": ""},
-                {"id": "recreate", "label": t("Recréation du conteneur"), "status": "pending", "detail": ""},
-                {"id": "verify", "label": t("Vérification des services"), "status": "pending", "detail": ""},
-            ]
+            if steps is not None:
+                self._steps = [
+                    {"id": sid, "label": lbl, "status": "pending", "detail": ""}
+                    for sid, lbl in steps
+                ]
+            else:
+                self._steps = [
+                    {"id": "backup", "label": t("Sauvegarde"), "status": "pending", "detail": ""},
+                    {"id": "pull", "label": t("Téléchargement de l'image"), "status": "pending", "detail": ""},
+                    {"id": "recreate", "label": t("Recréation du conteneur"), "status": "pending", "detail": ""},
+                    {"id": "verify", "label": t("Vérification des services"), "status": "pending", "detail": ""},
+                ]
             self._logs = []
             self._ok = None
             self._message = ""
@@ -580,6 +596,7 @@ class _UpdateProgress:
                 elapsed_s = max(0, int(self._finished_at - self._started_at))
             return {
                 "active": self._active,
+                "kind": self._kind,
                 "service": self._service,
                 "service_name": self._service_name,
                 "target": self._target,
@@ -667,6 +684,8 @@ def apply_update(
 
 _DEFAULT_APPLY_UPDATE = apply_update
 _DEFAULT_VERIFY = update_operation.verify
+_DEFAULT_ADD_SERVICE = orchestrator.add_service
+_DEFAULT_ADD_SERVICES = orchestrator.add_services
 
 
 _CONNEXION = """<!doctype html>
@@ -1432,29 +1451,127 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(response)
             return
         if route == "/api/add":
-            # Liste fermee : seuls les services ABSENTS sont installables, et le
-            # nom finit dans une ligne de commande docker compose.
-            if service not in orchestrator.installable(self.cfg):
+            # Accepte `services` (lot) ou `service` (historique). Liste fermee :
+            # seuls les services ABSENTS sont installables.
+            raw_services = payload.get("services")
+            if raw_services is not None:
+                if not isinstance(raw_services, list) or not raw_services or len(raw_services) > 50:
+                    self._json({"error": "liste de services invalide"}, HTTPStatus.BAD_REQUEST)
+                    return
+                requested = list(dict.fromkeys(str(s).strip() for s in raw_services if str(s).strip()))
+            else:
+                requested = [service] if service else []
+            installable = set(orchestrator.installable(self.cfg))
+            if not requested:
+                self._json({"error": "service manquant"}, HTTPStatus.BAD_REQUEST)
+                return
+            for sid in requested:
+                if sid not in installable:
+                    self._json(
+                        {
+                            "error": t(
+                                "service inconnu ou deja installe : {service}",
+                                service=sid,
+                            )
+                        },
+                        HTTPStatus.BAD_REQUEST,
+                    )
+                    return
+
+            nouveaux = [
+                sid
+                for sid in catalog.resolve_dependencies([*requested, *self.cfg.services])
+                if not self.cfg.enabled(sid)
+            ]
+            target_label = ", ".join(catalog.get(s).display_name for s in nouveaux)
+            title = (
+                t("Installation : {service}", service=catalog.get(requested[0]).display_name)
+                if len(requested) == 1
+                else t("Installation ({n} services)", n=len(requested))
+            )
+            install_steps = [
+                ("prepare", t("Préparation et pré-semis")),
+                ("start", t("Téléchargement et démarrage Docker")),
+                ("wait", t("Attente des services")),
+                ("wire", t("Câblage des applications")),
+            ]
+            self.update_progress.begin(
+                requested[0] if len(requested) == 1 else "add",
+                title,
+                target_label,
+                steps=install_steps,
+                kind="install",
+            )
+            step_state = {"current": "prepare", "done": set()}
+
+            def _mark_done_before(stage_id: str) -> None:
+                order = ("prepare", "start", "wait", "wire")
+                for sid in order:
+                    if sid == stage_id:
+                        break
+                    if sid not in step_state["done"]:
+                        self.update_progress.step(sid, "done")
+                        step_state["done"].add(sid)
+
+            def _on_progress(etape) -> None:
+                phase = getattr(etape, "phase", "")
+                msg = getattr(etape, "message", "")
+                if phase in ("ajout", "pre-semis"):
+                    target_step = "prepare"
+                elif phase == "demarrage":
+                    target_step = "start"
+                elif phase == "attente":
+                    target_step = "wait"
+                elif phase == "cablage":
+                    target_step = "wire"
+                else:
+                    target_step = step_state["current"]
+                _mark_done_before(target_step)
+                step_state["current"] = target_step
+                self.update_progress.step(target_step, "running", msg)
+
+            finished = False
+            try:
+                self.update_progress.step("prepare", "running", target_label)
+                if len(requested) == 1 and orchestrator.add_service is not _DEFAULT_ADD_SERVICE:
+                    ok, message, ajoutes = orchestrator.add_service(
+                        self.cfg, self.project_dir, requested[0]
+                    )
+                elif orchestrator.add_services is _DEFAULT_ADD_SERVICES:
+                    ok, message, ajoutes = orchestrator.add_services(
+                        self.cfg, self.project_dir, requested, on_progress=_on_progress
+                    )
+                else:
+                    ok, message, ajoutes = orchestrator.add_services(
+                        self.cfg, self.project_dir, requested
+                    )
+                if ok:
+                    for sid, _lbl in install_steps:
+                        if sid not in step_state["done"]:
+                            self.update_progress.step(sid, "done")
+                            step_state["done"].add(sid)
+                    with self.updates_cache_lock:
+                        self.updates_cache[0] = 0.0
+                        self.updates_cache[1] = None
+                else:
+                    message = self.maintenance.safe_error(RuntimeError(message))
+                    self.update_progress.step(step_state["current"], "error", message)
+                self.maintenance.event("ajout service", ok, ", ".join(requested))
+                self.update_progress.finish(ok, message)
+                finished = True
                 self._json(
                     {
-                        "error": t(
-                            "service inconnu ou deja installe : {service}",
-                            service=service,
-                        )
+                        "ok": ok,
+                        "service": requested[0],
+                        "services": requested,
+                        "message": message,
+                        "added": ajoutes,
                     },
-                    HTTPStatus.BAD_REQUEST,
+                    HTTPStatus.OK if ok else HTTPStatus.INTERNAL_SERVER_ERROR,
                 )
-                return
-            ok, message, ajoutes = orchestrator.add_service(self.cfg, self.project_dir, service)
-            if ok:
-                with self.updates_cache_lock:
-                    self.updates_cache[0] = 0.0
-                    self.updates_cache[1] = None
-            self.maintenance.event('ajout service', ok, service)
-            self._json(
-                {"ok": ok, "service": service, "message": message, "added": ajoutes},
-                HTTPStatus.OK if ok else HTTPStatus.INTERNAL_SERVER_ERROR,
-            )
+            finally:
+                if not finished:
+                    self.update_progress.finish(False, t("Installation interrompue"))
             return
 
         if route == "/api/backup":

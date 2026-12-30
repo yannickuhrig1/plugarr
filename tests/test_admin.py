@@ -621,3 +621,88 @@ def test_update_plan_accepts_multiple_services(server):
     assert plan["recreation"] == ["sonarr", "prowlarr"]
     status_bad, _body_bad, _ = call(base + "/api/update-plan?services=sonarr,jellyfin")
     assert status_bad == 400
+
+
+def test_add_multiple_services_reports_live_progress_and_completion(server, monkeypatch):
+    import threading
+    from types import SimpleNamespace
+
+    base, _ = server
+    entered = threading.Event()
+    release = threading.Event()
+
+    def fake_add_services(_cfg, _dir, service_ids, *, on_progress=None):
+        assert service_ids == ["radarr", "lidarr"]
+        if on_progress is not None:
+            on_progress(SimpleNamespace(phase="ajout", message="Radarr, Lidarr"))
+            on_progress(SimpleNamespace(phase="demarrage", message="docker compose up"))
+        entered.set()
+        release.wait(timeout=5)
+        if on_progress is not None:
+            on_progress(SimpleNamespace(phase="cablage", message="prowlarr -> radarr : ok"))
+        return True, "Radarr, Lidarr installe et 1 liaisons cablees", ["radarr", "lidarr"]
+
+    monkeypatch.setattr(admin, "_DEFAULT_ADD_SERVICES", admin.orchestrator.add_services)
+    monkeypatch.setattr(admin.orchestrator, "add_services", fake_add_services)
+    monkeypatch.setattr(admin, "_DEFAULT_ADD_SERVICES", fake_add_services)
+
+    result_holder = {}
+
+    def run_post():
+        result_holder["resp"] = call(
+            base + "/api/add",
+            method="POST",
+            payload={"services": ["radarr", "lidarr"]},
+        )
+
+    worker = threading.Thread(target=run_post)
+    worker.start()
+    try:
+        assert entered.wait(timeout=5)
+        mid_status, mid_body, _ = call(base + "/api/update/progress")
+        assert mid_status == 200
+        mid = json.loads(mid_body)
+        assert mid["active"] is True
+        assert mid["kind"] == "install"
+        steps_mid = {s["id"]: s["status"] for s in mid["steps"]}
+        assert steps_mid["prepare"] == "done"
+        assert steps_mid["start"] == "running"
+    finally:
+        release.set()
+        worker.join(timeout=5)
+
+    post_status, post_body, _ = result_holder["resp"]
+    assert post_status == 200
+    data = json.loads(post_body)
+    assert data["ok"] is True
+    assert data["added"] == ["radarr", "lidarr"]
+
+    end_status, end_body, _ = call(base + "/api/update/progress")
+    assert end_status == 200
+    final = json.loads(end_body)
+    assert final["active"] is False
+    assert final["kind"] == "install"
+    assert final["ok"] is True
+    assert final["percent"] == 100
+    assert all(s["status"] == "done" for s in final["steps"])
+
+
+def test_add_rejects_already_installed_or_unknown_in_batch(server, monkeypatch):
+    base, _ = server
+    monkeypatch.setattr(
+        admin.orchestrator,
+        "add_services",
+        lambda *_a, **_kw: pytest.fail("add_services must not run for invalid batch"),
+    )
+    status, _body, _ = call(
+        base + "/api/add",
+        method="POST",
+        payload={"services": ["radarr", "sonarr"]},
+    )
+    assert status == 400
+    status_unk, _body_unk, _ = call(
+        base + "/api/add",
+        method="POST",
+        payload={"services": ["radarr", "not-a-service"]},
+    )
+    assert status_unk == 400

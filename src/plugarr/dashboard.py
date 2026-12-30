@@ -367,13 +367,16 @@ def _ajouts(cfg: StackConfig) -> str:
             if dep != sid and not cfg.enabled(dep)
         ]
         note = html.escape(t(spec.notes))
-        if prerequis:
-            noms = ", ".join(catalog.get(d).display_name for d in prerequis)
+        dep_names = [catalog.get(d).display_name for d in prerequis]
+        if dep_names:
+            noms = ", ".join(dep_names)
             note += (
                 ' <span class="dim">'
                 + html.escape(t("— tirera aussi {noms}", noms=noms))
                 + "</span>"
             )
+        deps_attr = html.escape(",".join(dep_names), quote=True)
+        name_attr = html.escape(spec.display_name, quote=True)
         lignes += (
             f'      <article class="card add" data-add="{spec.id}">\n'
             f'        <div class="title headless">{_badge(spec)}'
@@ -381,7 +384,11 @@ def _ajouts(cfg: StackConfig) -> str:
             f'<span class="url">{t("pas encore installe")}</span></span></div>\n'
             f'        <p class="note">{note}</p>\n'
             f'        <div class="state"><span class="actions">'
-            f'<button class="install" data-service="{spec.id}">'
+            f'<label class="add-pick"><input type="checkbox" class="add-check" '
+            f'value="{spec.id}" data-name="{name_attr}" data-deps="{deps_attr}"> '
+            f'{t("sélectionner")}</label>'
+            f'<button class="install" data-service="{spec.id}" '
+            f'data-name="{name_attr}" data-deps="{deps_attr}">'
             f'{t("installer et cabler")}</button>'
             f"</span></div>\n      </article>\n"
         )
@@ -394,6 +401,13 @@ def _ajouts(cfg: StackConfig) -> str:
             "Rien n'est arrete, et aucun mot de passe existant n'est touche."
         )
         + "</p>\n"
+        + '  <div class="add-toolbar" id="add-toolbar">\n'
+        + '    <button type="button" class="upgrade" id="btn-install-selected" hidden></button>\n'
+        + '    <button type="button" class="outil" id="btn-clear-selected" hidden>'
+        + t("tout désélectionner")
+        + "</button>\n"
+        + '    <span class="outil-etat" id="add-selection-hint"></span>\n'
+        + "  </div>\n"
         f'  <div class="grid">\n{lignes}  </div>\n'
     )
 
@@ -745,6 +759,16 @@ _TEMPLATE = """<!doctype html>
   button.rotate:disabled {{ opacity: .5; cursor: progress; }}
   .card.add {{ opacity: .85; border-style: dashed; }}
   .card.add:hover {{ opacity: 1; }}
+  .card.add.selected {{ opacity: 1; border-style: solid; border-color: var(--info-line, #a85fd5); }}
+  .add-toolbar {{
+    display: flex; align-items: center; gap: .6rem; flex-wrap: wrap;
+    margin: .6rem 0 .9rem; min-height: 2rem;
+  }}
+  .add-pick {{
+    display: inline-flex; align-items: center; gap: .35rem; cursor: pointer;
+    font-size: .82rem; color: var(--muted); margin-right: .45rem; user-select: none;
+  }}
+  .add-pick input {{ accent-color: var(--info-line, #a85fd5); cursor: pointer; }}
   button.install {{
     font-size: .82rem; padding: .3rem .8rem; cursor: pointer; border-radius: 6px;
     border: 1px solid var(--accent); background: none; color: var(--accent);
@@ -1095,41 +1119,80 @@ _LIVE_SCRIPT = """<script>
     });
   });
 
-  // Ajout d'un service absent de l'installation. L'operation est longue : elle
-  // telecharge une image, demarre le conteneur, puis rejoue tout le cablage —
-  // c'est la seule facon de relier le nouveau venu aux anciens DANS LES DEUX
-  // SENS. Un client de telechargement ajoute doit apparaitre dans les quatre
-  // *arr, et un *arr ajoute doit apparaitre dans Prowlarr et dans autobrr.
+  // Ajout d'un ou plusieurs services absents de l'installation.
+  var btnInstallSel = document.getElementById('btn-install-selected');
+  var btnClearSel = document.getElementById('btn-clear-selected');
+  var addSelHint = document.getElementById('add-selection-hint');
+
+  function selectionsAjout() {
+    var items = [];
+    document.querySelectorAll('input.add-check:checked').forEach(function (cb) {
+      items.push({
+        id: cb.value,
+        name: cb.dataset.name || cb.value,
+        deps: (cb.dataset.deps || '').split(',').filter(Boolean)
+      });
+    });
+    return items;
+  }
+
+  function majSelectionAjout() {
+    var items = selectionsAjout();
+    var ids = {};
+    items.forEach(function (it) { ids[it.name] = true; });
+    var extra = [];
+    var extraSeen = {};
+    items.forEach(function (it) {
+      it.deps.forEach(function (d) {
+        if (!ids[d] && !extraSeen[d]) { extraSeen[d] = true; extra.push(d); }
+      });
+    });
+    document.querySelectorAll('input.add-check').forEach(function (cb) {
+      var card = cb.closest('.card.add');
+      if (card) card.classList.toggle('selected', cb.checked);
+      cb.disabled = updateRunning;
+    });
+    document.querySelectorAll('button.install').forEach(function (btn) {
+      btn.disabled = updateRunning;
+    });
+    if (btnInstallSel) {
+      btnInstallSel.hidden = items.length === 0;
+      btnInstallSel.disabled = updateRunning;
+      btnInstallSel.textContent = L.install_selected_btn.replace('{n}', String(items.length));
+    }
+    if (btnClearSel) {
+      btnClearSel.hidden = items.length === 0;
+      btnClearSel.disabled = updateRunning;
+    }
+    if (addSelHint) {
+      addSelHint.textContent = (items.length && extra.length)
+        ? L.install_deps_hint.replace('{deps}', extra.join(', '))
+        : '';
+    }
+  }
+
+  document.querySelectorAll('input.add-check').forEach(function (cb) {
+    cb.addEventListener('change', majSelectionAjout);
+  });
+  if (btnClearSel) {
+    btnClearSel.addEventListener('click', function () {
+      document.querySelectorAll('input.add-check:checked').forEach(function (cb) { cb.checked = false; });
+      majSelectionAjout();
+    });
+  }
+  if (btnInstallSel) {
+    btnInstallSel.addEventListener('click', function () {
+      var items = selectionsAjout();
+      if (items.length) lancerInstall(items);
+    });
+  }
   document.querySelectorAll('button.install').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      var carte = btn.closest('.card');
-      if (!window.confirm(L.install_confirm)) {
-        return;
-      }
-      btn.disabled = true;
-      btn.textContent = L.installing;
-      fetch('/api/add', {
-        method: 'POST', credentials: 'same-origin',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({service: btn.dataset.service})
-      }).then(function (r) { return r.json(); })
-        .then(function (d) {
-          if (!d.ok) {
-            btn.disabled = false;
-            btn.textContent = L.install_and_wire;
-            carte.insertAdjacentHTML('beforeend', '<p class="echec"></p>');
-            carte.querySelector('.echec').textContent = d.message || d.error;
-            return;
-          }
-          // La carte du nouveau service doit apparaitre avec son adresse et ses
-          // identifiants : seul un rechargement les connait.
-          btn.textContent = L.installed_reloading;
-          window.location.reload();
-        })
-        .catch(function () {
-          btn.disabled = false;
-          btn.textContent = L.install_and_wire;
-        });
+      lancerInstall([{
+        id: btn.dataset.service,
+        name: btn.dataset.name || btn.dataset.service,
+        deps: (btn.dataset.deps || '').split(',').filter(Boolean)
+      }]);
     });
   });
 
@@ -1208,6 +1271,8 @@ _LIVE_SCRIPT = """<script>
   var updConfirm = document.getElementById('upd-confirm');
   var updClose = document.getElementById('upd-close');
   var updateRunning = false;
+  var updNeedsReload = false;
+  var updActiveKind = 'update';
   var updPollId = null;
   var updTickId = null;
   var updStartedMs = 0;
@@ -1224,8 +1289,11 @@ _LIVE_SCRIPT = """<script>
   function fermerModal() {
     if (!updModal || updateRunning) return;
     arreterSuiviMaj();
+    var reloadNow = updNeedsReload;
+    updNeedsReload = false;
     if (typeof updModal.close === 'function') updModal.close();
     else updModal.removeAttribute('open');
+    if (reloadNow) window.location.reload();
   }
 
   function arreterSuiviMaj() {
@@ -1278,7 +1346,10 @@ _LIVE_SCRIPT = """<script>
 
   function appliquerProgression(d) {
     if (!d) return;
-    if (d.service_name && updTitle) updTitle.textContent = L.upd_modal_title_prefix + d.service_name;
+    if (d.kind) updActiveKind = d.kind;
+    if (d.service_name && updTitle) {
+      updTitle.textContent = (d.kind === 'install' ? '' : L.upd_modal_title_prefix) + d.service_name;
+    }
     if (d.target && updTarget) updTarget.textContent = d.target;
     var pct = Math.max(0, Math.min(100, Number(d.percent || 0)));
     if (updBarFill) {
@@ -1296,19 +1367,20 @@ _LIVE_SCRIPT = """<script>
     if (typeof d.elapsed_s === 'number' && !updateRunning) majChrono(d.elapsed_s);
   }
 
-  function passerModeProgression(nom, cible) {
-    if (updTitle) updTitle.textContent = L.upd_modal_title_prefix + nom;
+  function passerModeProgression(nom, cible, customSteps, kind) {
+    updActiveKind = kind || 'update';
+    if (updTitle) updTitle.textContent = (updActiveKind === 'install' ? '' : L.upd_modal_title_prefix) + nom;
     if (updTarget) updTarget.textContent = cible;
     if (updPreview) updPreview.hidden = true;
     if (updProgress) updProgress.hidden = false;
     if (updCancel) updCancel.hidden = true;
     if (updConfirm) updConfirm.hidden = true;
-    if (updClose) { updClose.hidden = false; updClose.disabled = true; }
+    if (updClose) { updClose.hidden = false; updClose.disabled = true; updClose.textContent = L.close_btn; }
     if (updVerdict) { updVerdict.hidden = true; updVerdict.className = 'upd-verdict'; updVerdict.textContent = ''; }
     if (updLogs) { updLogs.hidden = true; updLogs.textContent = ''; }
     if (updBarFill) { updBarFill.style.width = '5%'; updBarFill.className = 'upd-bar-fill'; }
     if (updBarTrack) updBarTrack.setAttribute('aria-valuenow', '5');
-    rendreEtapesMaj([
+    rendreEtapesMaj(customSteps || [
       {id: 'backup', label: L.upd_step_backup, status: 'pending', detail: ''},
       {id: 'pull', label: L.upd_step_pull, status: 'pending', detail: ''},
       {id: 'recreate', label: L.upd_step_recreate, status: 'pending', detail: ''},
@@ -1324,7 +1396,7 @@ _LIVE_SCRIPT = """<script>
         .then(function (p) {
           appliquerProgression(p);
           if (updateRunning && !p.active && p.ok !== null) {
-            terminerModalMaj(p.ok, p.message || '', p.validation || null, null, nom);
+            terminerModalMaj(p.ok, p.message || '', p.validation || null, null, nom, p.kind || updActiveKind);
           }
         })
         .catch(function () {});
@@ -1332,9 +1404,11 @@ _LIVE_SCRIPT = """<script>
     ouvrirModal();
   }
 
-  function terminerModalMaj(ok, message, validation, zone, nom) {
+  function terminerModalMaj(ok, message, validation, zone, nom, kind) {
+    var mode = kind || updActiveKind || 'update';
     updateRunning = false;
     majBoutonsTout();
+    majSelectionAjout();
     arreterSuiviMaj();
     if (updBarFill) {
       updBarFill.style.width = '100%';
@@ -1342,15 +1416,27 @@ _LIVE_SCRIPT = """<script>
       updBarFill.classList.toggle('err', !ok);
     }
     if (updBarTrack) updBarTrack.setAttribute('aria-valuenow', '100');
-    if (updClose) updClose.disabled = false;
+    if (mode === 'install' && ok) {
+      updNeedsReload = true;
+      if (updClose) { updClose.disabled = false; updClose.textContent = L.close_and_reload; }
+    } else if (updClose) {
+      updClose.disabled = false;
+      updClose.textContent = L.close_btn;
+    }
     var failures = ((validation || {}).checks || []).filter(function (c) { return !c.ok; })
       .map(function (c) { return c.name; }).join(', ');
     if (updVerdict) {
       updVerdict.hidden = false;
       updVerdict.className = 'upd-verdict ' + (ok ? 'ok' : 'err');
-      updVerdict.textContent = ok
-        ? L.update_success + (message || '')
-        : L.update_failure + (message ? ' ' + message : '') + (failures ? ' — ' + failures : '');
+      if (mode === 'install') {
+        updVerdict.textContent = ok
+          ? (message || L.installed_reloading)
+          : L.fail_prefix + (message || L.unknown);
+      } else {
+        updVerdict.textContent = ok
+          ? L.update_success + (message || '')
+          : L.update_failure + (message ? ' ' + message : '') + (failures ? ' — ' + failures : '');
+      }
     }
     if (zone) {
       zone.replaceChildren();
@@ -1359,7 +1445,9 @@ _LIVE_SCRIPT = """<script>
       resultat.textContent = ok ? L.update_success + message : L.update_failure;
       zone.appendChild(resultat);
     }
-    setTimeout(function () { rafraichir(); verifierMaj(); }, 1500);
+    if (mode !== 'install') {
+      setTimeout(function () { rafraichir(); verifierMaj(); }, 1500);
+    }
   }
 
   if (updModal) {
@@ -1372,9 +1460,93 @@ _LIVE_SCRIPT = """<script>
   if (updConfirm) {
     updConfirm.addEventListener('click', function () {
       if (!updPendingCtx) return;
-      if (updPendingCtx.all) appliquerMajTout(updPendingCtx.all);
+      if (updPendingCtx.install) appliquerInstall(updPendingCtx.install);
+      else if (updPendingCtx.all) appliquerMajTout(updPendingCtx.all);
       else appliquerMaj(updPendingCtx.service, updPendingCtx.zone);
     });
+  }
+
+  function lancerInstall(items) {
+    if (updateRunning) { ouvrirModal(); return; }
+    updPendingCtx = {install: items};
+    var titre = items.length === 1
+      ? L.install_title_one + items[0].name
+      : L.install_selected_btn.replace('{n}', String(items.length));
+    var names = {};
+    items.forEach(function (it) { names[it.name] = true; });
+    var extra = [];
+    var seen = {};
+    items.forEach(function (it) {
+      it.deps.forEach(function (d) {
+        if (!names[d] && !seen[d]) { seen[d] = true; extra.push(d); }
+      });
+    });
+    var cible = items.map(function (it) { return it.name; }).join(', ');
+    if (!updModal) {
+      appliquerInstall(items);
+      return;
+    }
+    if (updTitle) updTitle.textContent = titre;
+    if (updTarget) updTarget.textContent = cible;
+    if (updTimer) updTimer.textContent = '';
+    if (updPreview) updPreview.hidden = false;
+    if (updProgress) updProgress.hidden = true;
+    if (updPreviewLoading) updPreviewLoading.hidden = true;
+    if (updPlanList) {
+      updPlanList.replaceChildren();
+      var lines = [L.install_confirm];
+      if (extra.length) lines.push(L.install_deps_hint.replace('{deps}', extra.join(', ')));
+      lines.forEach(function (line) {
+        var li = document.createElement('li');
+        li.textContent = line;
+        updPlanList.appendChild(li);
+      });
+    }
+    if (updCancel) updCancel.hidden = false;
+    if (updConfirm) {
+      updConfirm.hidden = false;
+      updConfirm.disabled = false;
+      updConfirm.textContent = L.install_confirm_btn;
+    }
+    if (updClose) updClose.hidden = true;
+    ouvrirModal();
+  }
+
+  function appliquerInstall(items) {
+    var ids = items.map(function (it) { return it.id; });
+    var titre = items.length === 1
+      ? L.install_title_one + items[0].name
+      : L.install_selected_btn.replace('{n}', String(items.length));
+    var cible = items.map(function (it) { return it.name; }).join(', ');
+    updateRunning = true;
+    updNeedsReload = false;
+    majBoutonsTout();
+    majSelectionAjout();
+    var installSteps = [
+      {id: 'prepare', label: L.install_step_prepare, status: 'pending', detail: ''},
+      {id: 'start', label: L.install_step_start, status: 'pending', detail: ''},
+      {id: 'wait', label: L.install_step_wait, status: 'pending', detail: ''},
+      {id: 'wire', label: L.install_step_wire, status: 'pending', detail: ''}
+    ];
+    passerModeProgression(titre, cible, installSteps, 'install');
+    var payload = ids.length === 1 ? {service: ids[0]} : {services: ids};
+    fetch('/api/add', {
+      method: 'POST', credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    }).then(function (r) { return r.json(); })
+      .then(function (d) {
+        fetch('/api/update/progress', {credentials: 'same-origin'})
+          .then(function (rp) { return rp.json(); })
+          .then(function (p) { appliquerProgression(p); })
+          .catch(function () {})
+          .then(function () {
+            terminerModalMaj(!!d.ok, d.message || d.error || '', null, null, titre, 'install');
+          });
+      })
+      .catch(function () {
+        terminerModalMaj(false, L.server_unreachable, null, null, titre, 'install');
+      });
   }
   document.addEventListener('click', function (e) {
     var btnAll = e.target && e.target.closest ? e.target.closest('.js-upd-all') : null;
@@ -1403,7 +1575,7 @@ _LIVE_SCRIPT = """<script>
     if (updPreviewLoading) { updPreviewLoading.hidden = false; updPreviewLoading.textContent = L.upd_loading_plan; }
     if (updPlanList) updPlanList.replaceChildren();
     if (updCancel) updCancel.hidden = false;
-    if (updConfirm) { updConfirm.hidden = false; updConfirm.disabled = true; }
+    if (updConfirm) { updConfirm.hidden = false; updConfirm.disabled = true; updConfirm.textContent = L.update_confirm_btn; }
     if (updClose) updClose.hidden = true;
     ouvrirModal();
 
@@ -1496,7 +1668,7 @@ _LIVE_SCRIPT = """<script>
     if (updPreviewLoading) { updPreviewLoading.hidden = false; updPreviewLoading.textContent = L.upd_loading_plan; }
     if (updPlanList) updPlanList.replaceChildren();
     if (updCancel) updCancel.hidden = false;
-    if (updConfirm) { updConfirm.hidden = false; updConfirm.disabled = true; }
+    if (updConfirm) { updConfirm.hidden = false; updConfirm.disabled = true; updConfirm.textContent = L.update_confirm_btn; }
     if (updClose) updClose.hidden = true;
     ouvrirModal();
 
@@ -1578,7 +1750,9 @@ _LIVE_SCRIPT = """<script>
       .then(function (p) {
         if (p && p.active) {
           updateRunning = true;
-          passerModeProgression(p.service_name || p.service || '', p.target || '');
+          majBoutonsTout();
+          majSelectionAjout();
+          passerModeProgression(p.service_name || p.service || '', p.target || '', p.steps || null, p.kind || 'update');
           appliquerProgression(p);
         }
       })
@@ -1832,6 +2006,17 @@ def _live_i18n() -> dict:
         ),
         "installing": t("installation…"),
         "install_and_wire": t("installer et cabler"),
+        "install_selected_btn": t("Installer et câbler ({n})"),
+        "install_title_one": t("Installation : "),
+        "install_confirm_btn": t("Lancer l'installation"),
+        "install_deps_hint": t("Dépendances ajoutées automatiquement : {deps}"),
+        "install_step_prepare": t("Préparation et pré-semis"),
+        "install_step_start": t("Téléchargement et démarrage Docker"),
+        "install_step_wait": t("Attente des services"),
+        "install_step_wire": t("Câblage des applications"),
+        "update_confirm_btn": t("Lancer la mise à jour"),
+        "close_btn": t("Fermer"),
+        "close_and_reload": t("Fermer et actualiser"),
         "installed_reloading": t("installe, rechargement…"),
         "unknown_tag": t("tag inconnu"),
         "rebuilt_suffix": t(" (image reconstruite)"),

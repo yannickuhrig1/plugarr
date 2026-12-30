@@ -406,3 +406,38 @@ def test_wait_ready_fails_fast_on_upgrade_required():
     finally:
         client.close()
 
+
+def test_extract_setup_code_and_v3_setup_sends_code():
+    import json
+
+    import httpx
+
+    from plugarr.clients.droppedneedle import extract_setup_code
+
+    logs = (
+        "INFO starting up\n"
+        "WARN setup_code=OLD1-OLD2-OLD3-OLD4\n"
+        "WARN setup_code=AAAA-BBBB-CCCC-DDDD\n"
+    )
+    assert extract_setup_code(logs) == "AAAA-BBBB-CCCC-DDDD"
+    assert extract_setup_code("no code here") == ""
+
+    sent = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/v3/auth/setup/status":
+            return httpx.Response(200, json={"setup_required": True, "code_required": True})
+        if request.url.path == "/api/v3/auth/setup":
+            sent["body"] = json.loads(request.content.decode("utf-8"))
+            return httpx.Response(201, json={"token": "tok-new"})
+        return httpx.Response(404)
+
+    client = DroppedNeedleClient("http://dn.test")
+    client._http = httpx.Client(base_url="http://dn.test", transport=httpx.MockTransport(handler))
+    try:
+        assert client.needs_setup_code is True
+        assert client.setup(username="plugarr", password="SecretPassword123!", code="AAAA-BBBB-CCCC-DDDD") is True
+        assert sent["body"]["code"] == "AAAA-BBBB-CCCC-DDDD"
+    finally:
+        client.close()
+

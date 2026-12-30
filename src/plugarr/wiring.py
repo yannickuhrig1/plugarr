@@ -1352,7 +1352,7 @@ class Wirer:
         sait tenir une bibliotheque locale seul, et forcer un serveur media a
         qui ne veut que de la musique n'aurait pas de sens.
         """
-        from .clients.droppedneedle import DroppedNeedleClient
+        from .clients.droppedneedle import DroppedNeedleClient, extract_setup_code
 
         inst = self.cfg.services["droppedneedle"]
         identifiant = inst.username or self.cfg.username
@@ -1360,7 +1360,21 @@ class Wirer:
 
         with DroppedNeedleClient(inst.url(self.cfg.host)) as dn:
             dn.wait_ready()
-            cree = dn.setup(username=identifiant, password=inst.password or "")
+            setup_code = ""
+            if getattr(dn, "needs_setup_code", False) and self.cfg.project_dir is not None:
+                from .runner import Compose
+
+                try:
+                    raw_logs = Compose(self.cfg.project_dir, self.cfg.project_name).logs(
+                        "droppedneedle", tail=100
+                    )
+                    setup_code = extract_setup_code(raw_logs)
+                except OSError:
+                    setup_code = ""
+            setup_kwargs = {"username": identifiant, "password": inst.password or ""}
+            if setup_code:
+                setup_kwargs["code"] = setup_code
+            cree = dn.setup(**setup_kwargs)
             # TOUJOURS se connecter : l'accueil pose bien un cookie, mais un
             # second passage n'appelle pas l'accueil et resterait sans session.
             dn.login(identifiant, inst.password or "")

@@ -37,6 +37,7 @@ Le contrat, releve dans le code source de DroppedNeedle :
 
 from __future__ import annotations
 
+import re
 from typing import Any, Self
 
 import httpx
@@ -48,6 +49,17 @@ from .base import WiringError, new_client, wait_until
 #: « telecharger, reparer, decompresser » — le comportement complet, releve
 #: dans son schema comme valeur par defaut.
 POST_TRAITEMENT_COMPLET = 3
+
+_SETUP_CODE_RE = re.compile(r"\bsetup_code=([A-Za-z0-9-]+)")
+
+
+def extract_setup_code(log_text: str) -> str:
+    """Extrait le dernier `setup_code=...` ecrit par DroppedNeedle v3.5+ au demarrage."""
+    for line in reversed(log_text.splitlines()):
+        match = _SETUP_CODE_RE.search(line)
+        if match:
+            return match.group(1)
+    return ""
 
 
 class DroppedNeedleClient:
@@ -153,9 +165,21 @@ class DroppedNeedleClient:
             return bool(status["setup_required"])
         return bool(status.get("required"))
 
+    @property
+    def needs_setup_code(self) -> bool:
+        status = self._request("GET", "/auth/setup/status") or {}
+        return bool(status.get("code_required"))
+
     # -- accueil -------------------------------------------------------------
 
-    def setup(self, *, username: str, password: str, email: str = "") -> bool:
+    def setup(
+        self,
+        *,
+        username: str,
+        password: str,
+        email: str = "",
+        code: str = "",
+    ) -> bool:
         """Cree le premier administrateur. Renvoie True s'il a ete cree ici.
 
         Un second appel rendrait 409 « Setup has already been completed » : on
@@ -177,6 +201,8 @@ class DroppedNeedleClient:
             "email": email or f"{username}@plugarr.invalid",
             "password": password,
         }
+        if code:
+            corps["code"] = code
         if self._api_version >= 3:
             corps["transport"] = "bearer"
         reponse = self._request("POST", "/auth/setup", json=corps)

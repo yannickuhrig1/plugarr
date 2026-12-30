@@ -452,3 +452,172 @@ def test_update_failure_does_not_expose_known_secret(server, cfg, monkeypatch):
     assert status == 500
     assert secret not in body
     assert "<masque>" in body
+
+
+def test_update_progress_reports_live_state_and_final_completion(server, monkeypatch):
+    import threading
+
+    base, _ = server
+    status, body, _ = call(base + "/api/update/progress")
+    assert status == 200
+    initial = json.loads(body)
+    assert initial["active"] is False
+    assert initial["percent"] == 0
+
+    entered = threading.Event()
+    release = threading.Event()
+
+    def slow_backup(_maintenance, *, strict):
+        entered.set()
+        release.wait(timeout=5)
+
+    monkeypatch.setattr(admin.Maintenance, "backup", slow_backup)
+    monkeypatch.setattr(admin, "apply_update", lambda *_args: (True, "4.0.20 -> 4.0.21"))
+    monkeypatch.setattr(
+        admin.update_operation,
+        "verify",
+        lambda *_args: {"ok": True, "checks": [{"name": "Etat Sonarr", "ok": True}]},
+    )
+
+    result_holder = {}
+
+    def run_post():
+        result_holder["resp"] = call(
+            base + "/api/update",
+            method="POST",
+            payload={"service": "sonarr", "target": "4.0.21"},
+        )
+
+    worker = threading.Thread(target=run_post)
+    worker.start()
+    try:
+        assert entered.wait(timeout=5)
+        mid_status, mid_body, _ = call(base + "/api/update/progress")
+        assert mid_status == 200
+        mid = json.loads(mid_body)
+        assert mid["active"] is True
+        assert mid["service"] == "sonarr"
+        assert mid["target"] == "4.0.21"
+        assert {s["id"]: s["status"] for s in mid["steps"]}["backup"] == "running"
+    finally:
+        release.set()
+        worker.join(timeout=5)
+
+    post_status, post_body, _ = result_holder["resp"]
+    assert post_status == 200
+    assert json.loads(post_body)["ok"] is True
+
+    end_status, end_body, _ = call(base + "/api/update/progress")
+    assert end_status == 200
+    final = json.loads(end_body)
+    assert final["active"] is False
+    assert final["ok"] is True
+    assert final["percent"] == 100
+    assert [s["id"] for s in final["steps"]] == ["backup", "pull", "recreate", "verify"]
+    assert all(s["status"] == "done" for s in final["steps"])
+
+
+def test_update_all_performs_single_backup_and_single_verify(server, monkeypatch):
+    base, _ = server
+    calls = []
+
+    monkeypatch.setattr(
+        admin.Maintenance,
+        "backup",
+        lambda _m, *, strict: calls.append(("backup", strict)),
+    )
+    monkeypatch.setattr(
+        admin,
+        "apply_update",
+        lambda _cfg, _runner, _dir, svc, tgt: (
+            calls.append(("apply", svc, tgt)) or (True, f"{svc} updated")
+        ),
+    )
+    monkeypatch.setattr(
+        admin.update_operation,
+        "verify",
+        lambda *_args: (
+            calls.append(("verify",)) or {"ok": True, "checks": [{"name": "Etat Sonarr", "ok": True}]}
+        ),
+    )
+
+    status, body, _ = call(
+        base + "/api/update-all",
+        method="POST",
+        payload={
+            "items": [
+                {"service": "sonarr", "target": "4.0.21"},
+                {"service": "prowlarr", "target": None},
+            ]
+        },
+    )
+    assert status == 200
+    data = json.loads(body)
+    assert data["ok"] is True
+    assert len(data["results"]) == 2
+    assert calls == [
+        ("backup", True),
+        ("apply", "sonarr", "4.0.21"),
+        ("apply", "prowlarr", None),
+        ("verify",),
+    ]
+
+    prog_status, prog_body, _ = call(base + "/api/update/progress")
+    assert prog_status == 200
+    prog = json.loads(prog_body)
+    assert prog["active"] is False
+    assert prog["ok"] is True
+    assert prog["percent"] == 100
+
+
+def test_update_all_rejects_invalid_or_adopted_service_before_backup(server, cfg, monkeypatch):
+    base, _ = server
+    monkeypatch.setattr(
+        admin.Maintenance,
+        "backup",
+        lambda *_a, **_kw: pytest.fail("backup must not run for invalid batch"),
+    )
+    status, _body, _ = call(
+        base + "/api/update-all",
+        method="POST",
+        payload={
+            "items": [
+                {"service": "sonarr", "target": "4.0.21"},
+                {"service": "sonarr", "target": "4.0.19"},
+            ]
+        },
+    )
+    assert status == 400
+
+    status, _body, _ = call(
+        base + "/api/update-all",
+        method="POST",
+        payload={
+            "items": [
+                {"service": "sonarr", "target": "4.0.21"},
+                {"service": "jellyfin", "target": "1.0.0"},
+            ]
+        },
+    )
+    assert status == 400
+
+    cfg.services["prowlarr"].adopted = True
+    try:
+        status, _body, _ = call(
+            base + "/api/update-all",
+            method="POST",
+            payload={"items": [{"service": "prowlarr", "target": None}]},
+        )
+        assert status == 400
+    finally:
+        cfg.services["prowlarr"].adopted = False
+
+
+def test_update_plan_accepts_multiple_services(server):
+    base, _ = server
+    status, body, _ = call(base + "/api/update-plan?services=sonarr,prowlarr")
+    assert status == 200
+    plan = json.loads(body)
+    assert plan["recreation"] == ["sonarr", "prowlarr"]
+    status_bad, _body_bad, _ = call(base + "/api/update-plan?services=sonarr,jellyfin")
+    assert status_bad == 400

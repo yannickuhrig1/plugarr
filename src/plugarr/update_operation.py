@@ -50,7 +50,15 @@ def plan(cfg, services: list[str], *, wiring: bool, recreate: list[str] | None =
     }
 
 
-def verify(cfg, project_dir: Path, runner, services: list[str], *, attempts: int = 12) -> dict:
+def verify(
+    cfg,
+    project_dir: Path,
+    runner,
+    services: list[str],
+    *,
+    attempts: int = 12,
+    on_attempt=None,
+) -> dict:
     """Read live Compose and application links after recreation."""
     from . import admin
 
@@ -66,6 +74,8 @@ def verify(cfg, project_dir: Path, runner, services: list[str], *, attempts: int
                 "ok": False,
                 "detail": type(exc).__name__,
             }]
+            if on_attempt is not None:
+                on_attempt(attempt + 1, attempts, 0, len(last))
             if attempt + 1 < attempts:
                 time.sleep(5)
             continue
@@ -83,6 +93,9 @@ def verify(cfg, project_dir: Path, runner, services: list[str], *, attempts: int
         ]
         # The runtime probe itself must fail closed if Compose is unavailable.
         last += [c for c in result["checks"] if c["name"] == "Etat Docker"]
+        if on_attempt is not None:
+            passed = sum(1 for c in last if c["ok"])
+            on_attempt(attempt + 1, attempts, passed, len(last))
         if last and all(c["ok"] for c in last):
             return {"ok": True, "checks": last}
         if attempt + 1 < attempts:

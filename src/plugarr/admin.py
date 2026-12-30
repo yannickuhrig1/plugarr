@@ -496,8 +496,111 @@ def doctor_payload(
     }
 
 
+class _UpdateProgress:
+    """Etat partage de la mise a jour de service en cours pour la modale web."""
+
+    _MAX_LOGS = 60
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._active = False
+        self._service = ""
+        self._service_name = ""
+        self._target = ""
+        self._steps: list[dict[str, str]] = []
+        self._logs: list[str] = []
+        self._ok: bool | None = None
+        self._message = ""
+        self._validation: dict | None = None
+        self._started_at = 0.0
+        self._finished_at = 0.0
+
+    def begin(self, service: str, service_name: str, target: str) -> None:
+        with self._lock:
+            self._active = True
+            self._service = service
+            self._service_name = service_name
+            self._target = target
+            self._steps = [
+                {"id": "backup", "label": t("Sauvegarde"), "status": "pending", "detail": ""},
+                {"id": "pull", "label": t("Téléchargement de l'image"), "status": "pending", "detail": ""},
+                {"id": "recreate", "label": t("Recréation du conteneur"), "status": "pending", "detail": ""},
+                {"id": "verify", "label": t("Vérification des services"), "status": "pending", "detail": ""},
+            ]
+            self._logs = []
+            self._ok = None
+            self._message = ""
+            self._validation = None
+            self._started_at = time.monotonic()
+            self._finished_at = 0.0
+
+    def step(self, step_id: str, status: str, detail: str = "") -> None:
+        with self._lock:
+            label = step_id
+            for item in self._steps:
+                if item["id"] == step_id:
+                    item["status"] = status
+                    if detail:
+                        item["detail"] = detail
+                    label = item["label"]
+                    break
+            if detail:
+                stamp = time.strftime("%H:%M:%S")
+                entry = f"{stamp}  {label} — {detail}"
+                if not self._logs or self._logs[-1].split("  ", 1)[-1] != f"{label} — {detail}":
+                    self._logs.append(entry)
+                    if len(self._logs) > self._MAX_LOGS:
+                        self._logs = self._logs[-self._MAX_LOGS:]
+
+    def finish(self, ok: bool, message: str, validation: dict | None = None) -> None:
+        with self._lock:
+            self._active = False
+            self._ok = bool(ok)
+            self._message = message
+            self._validation = validation
+            self._finished_at = time.monotonic()
+
+    def snapshot(self) -> dict:
+        with self._lock:
+            if not self._steps:
+                percent = 0
+            elif not self._active and self._ok is not None:
+                percent = 100
+            else:
+                score = sum(
+                    25 if s["status"] == "done" else (12 if s["status"] == "running" else 0)
+                    for s in self._steps
+                )
+                percent = min(95, score)
+            if self._started_at <= 0:
+                elapsed_s = 0
+            elif self._active:
+                elapsed_s = max(0, int(time.monotonic() - self._started_at))
+            else:
+                elapsed_s = max(0, int(self._finished_at - self._started_at))
+            return {
+                "active": self._active,
+                "service": self._service,
+                "service_name": self._service_name,
+                "target": self._target,
+                "percent": percent,
+                "elapsed_s": elapsed_s,
+                "steps": [dict(s) for s in self._steps],
+                "logs": list(self._logs),
+                "ok": self._ok,
+                "message": self._message,
+                "validation": self._validation,
+            }
+
+
 def apply_update(
-    cfg: StackConfig, runner: Compose, project_dir: Path, service: str, target: str | None
+    cfg: StackConfig,
+    runner: Compose,
+    project_dir: Path,
+    service: str,
+    target: str | None,
+    *,
+    on_stage=None,
 ) -> tuple[bool, str]:
     """Met a jour UN service.
 
@@ -505,21 +608,31 @@ def apply_update(
     deploye : `stack.yml` et le compose sont reecrits AVANT le pull, sinon Docker
     retirerait l'ancienne version.
     """
+    def emit(stage: str, status: str, detail: str = "") -> None:
+        if on_stage is not None:
+            on_stage(stage, status, detail)
+
     if service == "gluetun":
         previous = cfg.vpn.image or compose.GLUETUN_IMAGE
         if target:
             cfg.vpn.image = imageref.with_tag(previous, target)
             compose.write_artifacts(cfg, project_dir)
+        emit("pull", "running", t("Téléchargement de {service}…", service="Gluetun"))
         ok, message = runner.pull("gluetun")
         if not ok:
             if target:
                 cfg.vpn.image = previous
                 compose.write_artifacts(cfg, project_dir)
+            emit("pull", "error", t("Téléchargement échoué"))
             return False, f"telechargement echoue, version inchangee : {message[:300]}"
+        emit("pull", "done", t("Image téléchargée"))
         targets = ["gluetun", *vpn_admin.managed_protected(cfg)]
+        emit("recreate", "running", t("Recréation de {services}…", services=", ".join(targets)))
         ok, message = runner.recreate_many(targets)
         if not ok:
+            emit("recreate", "error", t("Recréation échouée"))
             return False, f"image a jour mais recreation echouee : {message[:300]}"
+        emit("recreate", "done", t("Conteneurs recréés"))
         final = cfg.vpn.image or compose.GLUETUN_IMAGE
         return True, f"{previous.rpartition(':')[2]} -> {final.rpartition(':')[2]}"
 
@@ -533,17 +646,27 @@ def apply_update(
         inst.image = imageref.with_tag(previous, target)
         compose.write_artifacts(cfg, project_dir)
 
+    emit("pull", "running", t("Téléchargement de {service}…", service=catalog.get(service).display_name))
     ok, message = runner.pull(service)
     if not ok:
         if target:
             inst.image = previous
             compose.write_artifacts(cfg, project_dir)
+        emit("pull", "error", t("Téléchargement échoué"))
         return False, f"telechargement echoue, version inchangee : {message[:300]}"
+    emit("pull", "done", t("Image téléchargée"))
 
+    emit("recreate", "running", t("Recréation de {service}…", service=catalog.get(service).display_name))
     ok, message = runner.recreate(service)
     if not ok:
+        emit("recreate", "error", t("Recréation échouée"))
         return False, f"image a jour mais recreation echouee : {message[:300]}"
+    emit("recreate", "done", t("Conteneur recréé"))
     return True, f"{previous.rpartition(':')[2]} -> {inst.image.rpartition(':')[2]}"
+
+
+_DEFAULT_APPLY_UPDATE = apply_update
+_DEFAULT_VERIFY = update_operation.verify
 
 
 _CONNEXION = """<!doctype html>
@@ -991,8 +1114,37 @@ class _Handler(BaseHTTPRequestHandler):
                     self.updates_cache[0] = time.monotonic()
                     self.updates_cache[1] = cached
             self._json(cached)
+        elif route == "/api/update/progress":
+            self._json(self.update_progress.snapshot())
         elif route == "/api/update-plan":
             query = parse_qs(urlparse(self.path).query)
+            raw_services = query.get("services", [""])[0]
+            if raw_services:
+                requested = list(dict.fromkeys(
+                    s.strip() for s in raw_services.split(",") if s.strip()
+                ))
+                if not requested or any(
+                    (s == "gluetun" and not self.cfg.vpn_enabled)
+                    or (s != "gluetun" and (not self.cfg.enabled(s) or self.cfg.services[s].adopted))
+                    for s in requested
+                ):
+                    self._json({"error": "mise a jour invalide"}, HTTPStatus.BAD_REQUEST)
+                    return
+                recreate: list[str] = []
+                for s in requested:
+                    expand = (
+                        ["gluetun", *vpn_admin.managed_protected(self.cfg)]
+                        if s == "gluetun"
+                        else [s]
+                    )
+                    for item in expand:
+                        if item not in recreate:
+                            recreate.append(item)
+                self._json(update_operation.plan(
+                    self.cfg, update_operation.affected_services(self.cfg),
+                    wiring=False, recreate=recreate,
+                ))
+                return
             service = query.get("service", [""])[0]
             target = query.get("target", [""])[0]
             if not update_target_valid(self.cfg, service, target or None):
@@ -1205,6 +1357,7 @@ class _Handler(BaseHTTPRequestHandler):
             {
                 "/api/action",
                 "/api/update",
+                "/api/update-all",
                 "/api/rotate",
                 "/api/add",
                 "/api/backup",
@@ -1380,6 +1533,180 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(result, HTTPStatus.OK if result["ok"] else HTTPStatus.INTERNAL_SERVER_ERROR)
             return
 
+        if route == "/api/update-all":
+            raw_items = payload.get("items")
+            if not isinstance(raw_items, list) or not raw_items or len(raw_items) > 50:
+                self._json({"error": "liste de services invalide"}, HTTPStatus.BAD_REQUEST)
+                return
+            items: list[tuple[str, str | None, str]] = []
+            seen: set[str] = set()
+            for entry in raw_items:
+                if not isinstance(entry, dict):
+                    self._json({"error": "element de mise a jour invalide"}, HTTPStatus.BAD_REQUEST)
+                    return
+                svc = str(entry.get("service", "")).strip()
+                tgt_raw = entry.get("target")
+                tgt = str(tgt_raw).strip() if tgt_raw not in (None, "") else None
+                if not svc:
+                    self._json({"error": "service manquant"}, HTTPStatus.BAD_REQUEST)
+                    return
+                if svc == "gluetun":
+                    if not self.cfg.vpn_enabled:
+                        self._json({"error": f"service inconnu: {svc}"}, HTTPStatus.BAD_REQUEST)
+                        return
+                elif not self.cfg.enabled(svc):
+                    self._json({"error": f"service inconnu: {svc}"}, HTTPStatus.BAD_REQUEST)
+                    return
+                elif self.cfg.services[svc].adopted:
+                    self._json(
+                        {"error": "Service adopte : mise a jour externe requise."},
+                        HTTPStatus.BAD_REQUEST,
+                    )
+                    return
+                if tgt is not None and not update_target_valid(self.cfg, svc, tgt):
+                    self._json({"error": f"tag refuse: {tgt}"}, HTTPStatus.BAD_REQUEST)
+                    return
+                if svc in seen:
+                    continue
+                seen.add(svc)
+                name = "Gluetun" if svc == "gluetun" else catalog.get(svc).display_name
+                items.append((svc, tgt, name))
+
+            total = len(items)
+            self.update_progress.begin(
+                "all",
+                t("Tous les services ({n})", n=total),
+                ", ".join(name for _, _, name in items),
+            )
+            finished = False
+            try:
+                self.update_progress.step(
+                    "backup", "running",
+                    t("Arrêt temporaire de la pile et copie de sécurité…"),
+                )
+                try:
+                    self.maintenance.backup(strict=True)
+                except Exception as exc:  # noqa: BLE001 - keep failures contained and secrets out of responses
+                    journal.LOGGER.error(
+                        "sauvegarde avant mise a jour groupee : %s", type(exc).__name__
+                    )
+                    detail = self.maintenance.safe_error(exc)
+                    error_msg = (
+                        "Sauvegarde echouee. Mise a jour annulee. "
+                        f"Detail : {detail}"
+                    )
+                    self.update_progress.step("backup", "error", detail)
+                    self.update_progress.finish(False, error_msg)
+                    finished = True
+                    self._json({"error": error_msg}, HTTPStatus.INTERNAL_SERVER_ERROR)
+                    return
+                self.update_progress.step("backup", "done", t("Sauvegarde vérifiée"))
+
+                results: list[dict] = []
+                any_ok = False
+                failed_names: list[str] = []
+                for idx, (svc, tgt, name) in enumerate(items, 1):
+                    prefix = f"[{idx}/{total}] {name} — "
+
+                    def _stage(stage: str, _status: str, detail: str = "", _p: str = prefix) -> None:
+                        self.update_progress.step(stage, "running", _p + detail if detail else _p)
+
+                    if apply_update is _DEFAULT_APPLY_UPDATE:
+                        ok_i, msg_i = apply_update(
+                            self.cfg, self.compose, self.project_dir, svc, tgt,
+                            on_stage=_stage,
+                        )
+                    else:
+                        self.update_progress.step(
+                            "pull", "running", prefix + t("Mise à jour de {service}…", service=name)
+                        )
+                        ok_i, msg_i = apply_update(
+                            self.cfg, self.compose, self.project_dir, svc, tgt
+                        )
+                        if ok_i:
+                            self.update_progress.step(
+                                "recreate", "running", prefix + t("Conteneur recréé")
+                            )
+                    if not ok_i:
+                        msg_i = self.maintenance.safe_error(RuntimeError(msg_i))
+                        failed_names.append(name)
+                    else:
+                        any_ok = True
+                    results.append({"service": svc, "name": name, "ok": ok_i, "message": msg_i})
+
+                ok_count = total - len(failed_names)
+                count_label = t("{ok}/{total} service(s) mis à jour", ok=ok_count, total=total)
+                if not failed_names:
+                    self.update_progress.step("pull", "done", count_label)
+                    self.update_progress.step("recreate", "done", count_label)
+                else:
+                    fail_detail = ", ".join(failed_names)
+                    self.update_progress.step("pull", "error", fail_detail)
+                    self.update_progress.step("recreate", "error", fail_detail)
+
+                if any_ok:
+                    self.update_progress.step(
+                        "verify", "running", t("Contrôle de l'état Docker et des API…")
+                    )
+                    affected = update_operation.affected_services(self.cfg)
+                    if update_operation.verify is _DEFAULT_VERIFY:
+                        validation = update_operation.verify(
+                            self.cfg, self.project_dir, self.compose, affected,
+                            on_attempt=lambda cur, tot, passed, count: self.update_progress.step(
+                                "verify", "running",
+                                t(
+                                    "Tentative {cur}/{tot} : {passed}/{count} contrôles OK",
+                                    cur=cur, tot=tot, passed=passed, count=count,
+                                ),
+                            ),
+                        )
+                    else:
+                        validation = update_operation.verify(
+                            self.cfg, self.project_dir, self.compose, affected
+                        )
+                    if validation["ok"]:
+                        self.update_progress.step(
+                            "verify", "done", t("Services et liaisons vérifiés")
+                        )
+                    else:
+                        bad_checks = [
+                            c["name"] for c in validation.get("checks", []) if not c.get("ok")
+                        ]
+                        self.update_progress.step(
+                            "verify", "error",
+                            ", ".join(bad_checks[:4]) or t("Contrôles en échec"),
+                        )
+                else:
+                    validation = {"ok": False, "checks": []}
+
+                all_ok = (not failed_names) and validation["ok"]
+                if any_ok:
+                    with self.updates_cache_lock:
+                        self.updates_cache[0] = 0.0
+                        self.updates_cache[1] = None
+                summary = count_label if not failed_names else (
+                    count_label + " (" + ", ".join(failed_names) + ")"
+                )
+                self.maintenance.event(
+                    "mise a jour groupee", all_ok, ", ".join(s for s, _, _ in items)
+                )
+                self.update_progress.finish(all_ok, summary, validation)
+                finished = True
+                self._json(
+                    {
+                        "ok": all_ok,
+                        "results": results,
+                        "message": summary,
+                        "backup_first": True,
+                        "validation": validation,
+                    },
+                    HTTPStatus.OK if all_ok else HTTPStatus.INTERNAL_SERVER_ERROR,
+                )
+            finally:
+                if not finished:
+                    self.update_progress.finish(False, t("Mise à jour interrompue"))
+            return
+
         if route == "/api/update":
             if service == "gluetun":
                 if not self.cfg.vpn_enabled:
@@ -1402,54 +1729,118 @@ class _Handler(BaseHTTPRequestHandler):
             # Une migration peut aussi etre introduite par un autre service.
             # L'API ne permet pas de contourner cette barriere.
             backup_first = True
-            if backup_first:
-                try:
-                    self.maintenance.backup(strict=True)
-                except Exception as exc:  # noqa: BLE001 - keep failures contained and secrets out of responses
-                    journal.LOGGER.error(
-                        "sauvegarde avant mise a jour de %s : %s",
-                        service, type(exc).__name__,
+            display_name = "Gluetun" if service == "gluetun" else catalog.get(service).display_name
+            target_label = str(target) if target else t("image reconstruite")
+            self.update_progress.begin(service, display_name, target_label)
+            finished = False
+            try:
+                if backup_first:
+                    self.update_progress.step(
+                        "backup", "running",
+                        t("Arrêt temporaire de la pile et copie de sécurité…"),
                     )
-                    detail = self.maintenance.safe_error(exc)
-                    self._json(
-                        {
-                            'error': (
-                                'Sauvegarde echouee. Mise a jour annulee. '
-                                f'Detail : {detail}'
-                            )
-                        },
-                        HTTPStatus.INTERNAL_SERVER_ERROR,
+                    try:
+                        self.maintenance.backup(strict=True)
+                    except Exception as exc:  # noqa: BLE001 - keep failures contained and secrets out of responses
+                        journal.LOGGER.error(
+                            "sauvegarde avant mise a jour de %s : %s",
+                            service, type(exc).__name__,
+                        )
+                        detail = self.maintenance.safe_error(exc)
+                        error_msg = (
+                            "Sauvegarde echouee. Mise a jour annulee. "
+                            f"Detail : {detail}"
+                        )
+                        self.update_progress.step("backup", "error", detail)
+                        self.update_progress.finish(False, error_msg)
+                        finished = True
+                        self._json(
+                            {"error": error_msg},
+                            HTTPStatus.INTERNAL_SERVER_ERROR,
+                        )
+                        return
+                    self.update_progress.step("backup", "done", t("Sauvegarde vérifiée"))
+
+                if apply_update is _DEFAULT_APPLY_UPDATE:
+                    ok, message = apply_update(
+                        self.cfg, self.compose, self.project_dir, service,
+                        str(target) if target else None,
+                        on_stage=self.update_progress.step,
                     )
-                    return
-            ok, message = apply_update(
-                self.cfg, self.compose, self.project_dir, service,
-                str(target) if target else None,
-            )
-            if not ok:
-                message = self.maintenance.safe_error(RuntimeError(message))
-            validation = (
-                update_operation.verify(
-                    self.cfg, self.project_dir, self.compose,
-                    update_operation.affected_services(self.cfg),
+                else:
+                    self.update_progress.step(
+                        "pull", "running",
+                        t("Mise à jour de {service}…", service=display_name),
+                    )
+                    ok, message = apply_update(
+                        self.cfg, self.compose, self.project_dir, service,
+                        str(target) if target else None,
+                    )
+                    if ok:
+                        self.update_progress.step("pull", "done", t("Image téléchargée"))
+                        self.update_progress.step("recreate", "done", t("Conteneur recréé"))
+                    else:
+                        self.update_progress.step("pull", "error", self.maintenance.safe_error(RuntimeError(message)))
+
+                if not ok:
+                    message = self.maintenance.safe_error(RuntimeError(message))
+
+                if ok:
+                    self.update_progress.step(
+                        "verify", "running", t("Contrôle de l'état Docker et des API…")
+                    )
+                    affected = update_operation.affected_services(self.cfg)
+                    if update_operation.verify is _DEFAULT_VERIFY:
+                        validation = update_operation.verify(
+                            self.cfg, self.project_dir, self.compose, affected,
+                            on_attempt=lambda cur, tot, passed, count: self.update_progress.step(
+                                "verify", "running",
+                                t(
+                                    "Tentative {cur}/{tot} : {passed}/{count} contrôles OK",
+                                    cur=cur, tot=tot, passed=passed, count=count,
+                                ),
+                            ),
+                        )
+                    else:
+                        validation = update_operation.verify(
+                            self.cfg, self.project_dir, self.compose, affected
+                        )
+                    if validation["ok"]:
+                        self.update_progress.step(
+                            "verify", "done", t("Services et liaisons vérifiés")
+                        )
+                    else:
+                        failed_names = [
+                            c["name"] for c in validation.get("checks", []) if not c.get("ok")
+                        ]
+                        self.update_progress.step(
+                            "verify", "error",
+                            ", ".join(failed_names[:4]) or t("Contrôles en échec"),
+                        )
+                else:
+                    validation = {"ok": False, "checks": []}
+
+                ok = ok and validation["ok"]
+                if ok:
+                    with self.updates_cache_lock:
+                        self.updates_cache[0] = 0.0
+                        self.updates_cache[1] = None
+                self.maintenance.event('mise a jour service', ok, service)
+                self.update_progress.finish(ok, message, validation)
+                finished = True
+                self._json(
+                    {
+                        "ok": ok,
+                        "service": service,
+                        "message": message,
+                        "backup_first": backup_first,
+                        "validation": validation,
+                    },
+                    HTTPStatus.OK if ok else HTTPStatus.INTERNAL_SERVER_ERROR,
                 )
-                if ok else {"ok": False, "checks": []}
-            )
-            ok = ok and validation["ok"]
-            if ok:
-                with self.updates_cache_lock:
-                    self.updates_cache[0] = 0.0
-                    self.updates_cache[1] = None
-            self.maintenance.event('mise a jour service', ok, service)
-            self._json(
-                {
-                    "ok": ok,
-                    "service": service,
-                    "message": message,
-                    "backup_first": backup_first,
-                    "validation": validation,
-                },
-                HTTPStatus.OK if ok else HTTPStatus.INTERNAL_SERVER_ERROR,
-            )
+            finally:
+                if not finished:
+                    self.update_progress.finish(False, t("Mise à jour interrompue"))
             return
 
         action = str(payload.get("action", ""))
@@ -1556,6 +1947,7 @@ def build_server(
             "phone_share_holder": [None],
             "updates_cache_lock": threading.Lock(),
             "updates_cache": [0.0, None],
+            "update_progress": _UpdateProgress(),
             "enable_mcp": enable_mcp,
             "listening_host": host,
         },

@@ -486,7 +486,7 @@ if(servicesTitle){
   servicesTitle.parentNode.insertBefore(servicesView,servicesTitle);
   const toolbar=document.createElement('div');
   toolbar.className='pa-toolbar';
-  toolbar.innerHTML='<input id="pa-service-search" class="pa-search" type="search" placeholder="Rechercher un service…" aria-label="Rechercher un service"><div class="pa-pills" id="pa-service-filters"><button type="button" class="pa-pill active" data-filter="all">Tous</button><button type="button" class="pa-pill" data-filter="up">En marche</button><button type="button" class="pa-pill" data-filter="down">Arrêtés</button><button type="button" class="pa-pill" data-filter="add">À ajouter</button></div>';
+  toolbar.innerHTML='<input id="pa-service-search" class="pa-search" type="search" placeholder="Rechercher un service…" aria-label="Rechercher un service"><div class="pa-pills" id="pa-service-filters"><button type="button" class="pa-pill active" data-filter="all">Tous</button><button type="button" class="pa-pill" data-filter="up">En marche</button><button type="button" class="pa-pill" data-filter="down">Arrêtés</button><button type="button" class="pa-pill" data-filter="add">À ajouter</button></div><button type="button" class="upgrade js-upd-all" id="pa-btn-maj-all" hidden></button>';
   servicesView.append(servicesTitle,toolbar);
   let node=servicesView.nextSibling;
   while(node&&!(node.nodeType===1&&(node.id==='indexers'||node.id==='connections'||node.id==='mobile'||node.id==='maintenance'||node.id==='preferences'||node.tagName==='FOOTER'))){

@@ -37,6 +37,11 @@ def test_la_console_porte_les_deux_boutons():
     assert "installee : " in page and "cible : " in page
     assert "c.next_step" in page
     assert "/api/update-plan" in page
+    assert "/api/update/progress" in page
+    assert "/api/update-all" in page
+    assert 'id="btn-maj-all"' in page
+    assert 'id="pa-btn-maj-all"' in page
+    assert '<dialog id="update-modal"' in page
     assert "backup_first: true" in page
     assert "last_backup_error" in page
 

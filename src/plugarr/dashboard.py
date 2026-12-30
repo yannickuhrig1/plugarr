@@ -548,6 +548,7 @@ def render(cfg: StackConfig, *, failed: int = 0, live: bool = False, remote_repo
         prochaine_etape=html.escape(" ".join(prochaine_etape(cfg))),
         version=__version__,
         icone=html.escape(plugarr_icon(), quote=True),
+        update_modal=_update_modal() if live else "",
         live_script=_live_script() if live else "",
         ai_head=(
             '<link rel="stylesheet" href="/ai-panel.css">'
@@ -775,6 +776,96 @@ _TEMPLATE = """<!doctype html>
     border-radius: 8px; background: var(--panel); overflow-x: auto;
     font-size: .85rem; line-height: 1.5; white-space: pre-wrap;
   }}
+  dialog.upd-modal {{
+    width: min(560px, calc(100vw - 2rem)); max-height: calc(100vh - 2rem);
+    padding: 0; border: 1px solid var(--line-strong, var(--line));
+    border-radius: 16px; background: var(--panel); color: var(--text);
+    box-shadow: 0 28px 80px rgba(0, 0, 0, .55); overflow: hidden;
+  }}
+  dialog.upd-modal::backdrop {{
+    background: rgba(6, 8, 14, .72); backdrop-filter: blur(4px);
+  }}
+  .upd-modal-head {{
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem;
+    padding: 1.1rem 1.3rem; border-bottom: 1px solid var(--line);
+  }}
+  .upd-modal-head h3 {{ margin: 0; font-size: 1.08rem; font-weight: 700; letter-spacing: -.01em; }}
+  .upd-pill {{
+    display: inline-block; margin-top: .3rem; font-size: .78rem; font-weight: 600;
+    padding: .15rem .55rem; border-radius: 999px;
+    background: var(--warn-bg); color: var(--warn-line); border: 1px solid var(--warn-line);
+  }}
+  .upd-timer {{
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: .84rem; color: var(--muted); white-space: nowrap; padding-top: .15rem;
+  }}
+  .upd-modal-body {{
+    padding: 1.1rem 1.3rem; display: grid; gap: .9rem;
+    max-height: 62vh; overflow-y: auto;
+  }}
+  .upd-plan-list {{ display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; font-size: .87rem; line-height: 1.45; }}
+  .upd-plan-list li {{
+    padding: .55rem .75rem; border-radius: 10px;
+    background: var(--canvas, var(--bg)); border: 1px solid var(--line);
+  }}
+  .upd-bar-track {{
+    height: 10px; width: 100%; border-radius: 999px; overflow: hidden;
+    background: var(--canvas, var(--bg)); border: 1px solid var(--line);
+  }}
+  .upd-bar-fill {{
+    height: 100%; width: 0%; border-radius: 999px;
+    background: var(--brand-grad, linear-gradient(110deg, #f79b45, #e4638a 48%, #8b36c9));
+    transition: width .35s ease;
+  }}
+  .upd-bar-fill.ok {{ background: var(--ok, #3fb984); }}
+  .upd-bar-fill.err {{ background: var(--err, #e4485c); }}
+  .upd-steps {{ display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; }}
+  .upd-step {{
+    display: flex; align-items: flex-start; gap: .65rem;
+    padding: .55rem .75rem; border-radius: 10px;
+    background: var(--canvas, var(--bg)); border: 1px solid var(--line); font-size: .88rem;
+  }}
+  .upd-step .upd-ico {{
+    width: 1.15rem; flex: none; text-align: center; font-weight: 700; color: var(--muted);
+  }}
+  .upd-step .upd-step-txt {{ display: grid; gap: .15rem; min-width: 0; }}
+  .upd-step .upd-step-detail {{ font-size: .79rem; color: var(--muted); overflow-wrap: anywhere; }}
+  .upd-step.running {{ border-color: var(--info-line, #a85fd5); }}
+  .upd-step.running .upd-ico {{ color: var(--warn-line, #f59e0b); animation: upd-pulse 1.1s ease-in-out infinite; }}
+  .upd-step.done .upd-ico {{ color: var(--ok, #3fb984); }}
+  .upd-step.error {{ border-color: var(--err, #e4485c); }}
+  .upd-step.error .upd-ico {{ color: var(--err, #e4485c); }}
+  .upd-logs {{
+    margin: 0; padding: .65rem .8rem; max-height: 150px; overflow-y: auto;
+    border-radius: 10px; border: 1px solid var(--line); background: var(--canvas, var(--bg));
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: .76rem; line-height: 1.45; white-space: pre-wrap; color: var(--muted);
+  }}
+  .upd-verdict {{
+    padding: .65rem .85rem; border-radius: 10px; font-size: .87rem; font-weight: 600;
+    border: 1px solid var(--line); background: var(--canvas, var(--bg));
+  }}
+  .upd-verdict.ok {{ border-color: var(--ok, #3fb984); color: var(--ok, #3fb984); }}
+  .upd-verdict.err {{ border-color: var(--err, #e4485c); color: var(--err, #e4485c); }}
+  .upd-modal-foot {{
+    display: flex; justify-content: flex-end; gap: .6rem;
+    padding: .9rem 1.3rem; border-top: 1px solid var(--line);
+  }}
+  .upd-btn {{
+    font: inherit; font-size: .88rem; font-weight: 600; padding: .5rem 1rem;
+    border-radius: 9px; cursor: pointer;
+    border: 1px solid var(--line-strong, var(--line)); background: var(--canvas, var(--bg)); color: var(--text);
+  }}
+  .upd-btn:disabled {{ opacity: .48; cursor: not-allowed; }}
+  .upd-btn-primary {{
+    border: 0; color: #1b1200; background: var(--warn-line, #f59e0b);
+  }}
+  .upd-btn-primary:hover:not(:disabled) {{ filter: brightness(1.06); }}
+  @keyframes upd-pulse {{ 0%, 100% {{ opacity: 1; }} 50% {{ opacity: .35; }} }}
+  @media (prefers-reduced-motion: reduce) {{
+    .upd-bar-fill {{ transition: none; }}
+    .upd-step.running .upd-ico {{ animation: none; }}
+  }}
 </style>
 {ai_head}
 </head>
@@ -832,6 +923,7 @@ _TEMPLATE = """<!doctype html>
     }});
   }});
 </script>
+{update_modal}
 {live_script}</body>
 </html>
 """
@@ -843,6 +935,7 @@ _TEMPLATE = """<!doctype html>
 _OUTILS = """<div class="outils">
       <button class="outil" id="btn-doctor">{diagnostic}</button>
       <button class="outil" id="btn-maj">{maj}</button>
+      <button type="button" class="upgrade js-upd-all" id="btn-maj-all" hidden></button>
       <button class="outil" id="btn-sauvegarde">{sauvegarde}</button>
       <span class="outil-etat" id="outil-etat"></span>
     </div>
@@ -855,6 +948,44 @@ _OUTILS = """<div class="outils">
       </div>
       <pre class="rapport" id="rapport-logs"></pre>
     </div>"""
+
+_UPDATE_MODAL = """<dialog id="update-modal" class="upd-modal" aria-labelledby="upd-modal-title">
+  <div class="upd-modal-head">
+    <div>
+      <h3 id="upd-modal-title">{titre}</h3>
+      <span class="upd-pill" id="upd-modal-target"></span>
+    </div>
+    <span class="upd-timer" id="upd-modal-timer"></span>
+  </div>
+  <div class="upd-modal-body">
+    <div id="upd-preview" hidden>
+      <p class="note" id="upd-preview-loading"></p>
+      <ul class="upd-plan-list" id="upd-plan-list"></ul>
+    </div>
+    <div id="upd-progress" hidden>
+      <div class="upd-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="upd-bar-track">
+        <div class="upd-bar-fill" id="upd-bar-fill"></div>
+      </div>
+      <ul class="upd-steps" id="upd-steps"></ul>
+      <pre class="upd-logs" id="upd-logs" hidden></pre>
+      <div class="upd-verdict" id="upd-verdict" hidden></div>
+    </div>
+  </div>
+  <div class="upd-modal-foot">
+    <button type="button" class="upd-btn" id="upd-cancel">{annuler}</button>
+    <button type="button" class="upd-btn upd-btn-primary" id="upd-confirm" hidden>{lancer}</button>
+    <button type="button" class="upd-btn" id="upd-close" hidden>{fermer}</button>
+  </div>
+</dialog>"""
+
+
+def _update_modal() -> str:
+    return _UPDATE_MODAL.format(
+        titre=t("Mise à jour du service"),
+        annuler=t("Annuler"),
+        lancer=t("Lancer la mise à jour"),
+        fermer=t("Fermer"),
+    )
 
 
 def _commentaire_lanceur(marque: str, fin: str) -> str:
@@ -1021,7 +1152,19 @@ _LIVE_SCRIPT = """<script>
     });
   });
 
+  var pendingUpdates = [];
+
+  function majBoutonsTout() {
+    var label = L.update_all_btn.replace('{n}', String(pendingUpdates.length));
+    document.querySelectorAll('.js-upd-all').forEach(function (btn) {
+      btn.hidden = pendingUpdates.length === 0;
+      btn.disabled = updateRunning;
+      btn.textContent = label;
+    });
+  }
+
   function peindreMaj(services) {
+    pendingUpdates = (services || []).filter(function (s) { return !!s.available; });
     services.forEach(function (s) {
       var zone = document.querySelector('.upd[data-service="' + s.id + '"]');
       if (!zone) return;
@@ -1045,20 +1188,343 @@ _LIVE_SCRIPT = """<script>
         zone.appendChild(bouton);
       }
     });
+    majBoutonsTout();
+  }
+
+  var updModal = document.getElementById('update-modal');
+  var updTitle = document.getElementById('upd-modal-title');
+  var updTarget = document.getElementById('upd-modal-target');
+  var updTimer = document.getElementById('upd-modal-timer');
+  var updPreview = document.getElementById('upd-preview');
+  var updPreviewLoading = document.getElementById('upd-preview-loading');
+  var updPlanList = document.getElementById('upd-plan-list');
+  var updProgress = document.getElementById('upd-progress');
+  var updBarTrack = document.getElementById('upd-bar-track');
+  var updBarFill = document.getElementById('upd-bar-fill');
+  var updSteps = document.getElementById('upd-steps');
+  var updLogs = document.getElementById('upd-logs');
+  var updVerdict = document.getElementById('upd-verdict');
+  var updCancel = document.getElementById('upd-cancel');
+  var updConfirm = document.getElementById('upd-confirm');
+  var updClose = document.getElementById('upd-close');
+  var updateRunning = false;
+  var updPollId = null;
+  var updTickId = null;
+  var updStartedMs = 0;
+  var updPendingCtx = null;
+
+  function ouvrirModal() {
+    if (!updModal) return;
+    if (!updModal.open) {
+      if (typeof updModal.showModal === 'function') updModal.showModal();
+      else updModal.setAttribute('open', '');
+    }
+  }
+
+  function fermerModal() {
+    if (!updModal || updateRunning) return;
+    arreterSuiviMaj();
+    if (typeof updModal.close === 'function') updModal.close();
+    else updModal.removeAttribute('open');
+  }
+
+  function arreterSuiviMaj() {
+    if (updPollId !== null) { clearInterval(updPollId); updPollId = null; }
+    if (updTickId !== null) { clearInterval(updTickId); updTickId = null; }
+  }
+
+  function formaterDuree(sec) {
+    var s = Math.max(0, Math.floor(sec));
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return m + ':' + (r < 10 ? '0' : '') + r;
+  }
+
+  function majChrono(elapsedOverride) {
+    if (!updTimer) return;
+    var sec = typeof elapsedOverride === 'number'
+      ? elapsedOverride
+      : (updStartedMs ? (Date.now() - updStartedMs) / 1000 : 0);
+    updTimer.textContent = formaterDuree(sec);
+  }
+
+  function rendreEtapesMaj(steps) {
+    if (!updSteps) return;
+    updSteps.replaceChildren();
+    var icones = {pending: '○', running: '◌', done: '✓', error: '✕'};
+    (steps || []).forEach(function (st) {
+      var li = document.createElement('li');
+      var state = st.status || 'pending';
+      li.className = 'upd-step ' + state;
+      var ico = document.createElement('span');
+      ico.className = 'upd-ico';
+      ico.textContent = icones[state] || '○';
+      var txt = document.createElement('div');
+      txt.className = 'upd-step-txt';
+      var lbl = document.createElement('strong');
+      lbl.textContent = st.label || st.id || '';
+      txt.appendChild(lbl);
+      if (st.detail) {
+        var det = document.createElement('span');
+        det.className = 'upd-step-detail';
+        det.textContent = st.detail;
+        txt.appendChild(det);
+      }
+      li.appendChild(ico);
+      li.appendChild(txt);
+      updSteps.appendChild(li);
+    });
+  }
+
+  function appliquerProgression(d) {
+    if (!d) return;
+    if (d.service_name && updTitle) updTitle.textContent = L.upd_modal_title_prefix + d.service_name;
+    if (d.target && updTarget) updTarget.textContent = d.target;
+    var pct = Math.max(0, Math.min(100, Number(d.percent || 0)));
+    if (updBarFill) {
+      updBarFill.style.width = pct + '%';
+      updBarFill.classList.toggle('ok', !d.active && d.ok === true);
+      updBarFill.classList.toggle('err', !d.active && d.ok === false);
+    }
+    if (updBarTrack) updBarTrack.setAttribute('aria-valuenow', String(pct));
+    if (d.steps && d.steps.length) rendreEtapesMaj(d.steps);
+    if (updLogs && d.logs && d.logs.length) {
+      updLogs.hidden = false;
+      updLogs.textContent = d.logs.join('\\n');
+      updLogs.scrollTop = updLogs.scrollHeight;
+    }
+    if (typeof d.elapsed_s === 'number' && !updateRunning) majChrono(d.elapsed_s);
+  }
+
+  function passerModeProgression(nom, cible) {
+    if (updTitle) updTitle.textContent = L.upd_modal_title_prefix + nom;
+    if (updTarget) updTarget.textContent = cible;
+    if (updPreview) updPreview.hidden = true;
+    if (updProgress) updProgress.hidden = false;
+    if (updCancel) updCancel.hidden = true;
+    if (updConfirm) updConfirm.hidden = true;
+    if (updClose) { updClose.hidden = false; updClose.disabled = true; }
+    if (updVerdict) { updVerdict.hidden = true; updVerdict.className = 'upd-verdict'; updVerdict.textContent = ''; }
+    if (updLogs) { updLogs.hidden = true; updLogs.textContent = ''; }
+    if (updBarFill) { updBarFill.style.width = '5%'; updBarFill.className = 'upd-bar-fill'; }
+    if (updBarTrack) updBarTrack.setAttribute('aria-valuenow', '5');
+    rendreEtapesMaj([
+      {id: 'backup', label: L.upd_step_backup, status: 'pending', detail: ''},
+      {id: 'pull', label: L.upd_step_pull, status: 'pending', detail: ''},
+      {id: 'recreate', label: L.upd_step_recreate, status: 'pending', detail: ''},
+      {id: 'verify', label: L.upd_step_verify, status: 'pending', detail: ''}
+    ]);
+    updStartedMs = Date.now();
+    majChrono(0);
+    arreterSuiviMaj();
+    updTickId = setInterval(function () { majChrono(); }, 1000);
+    updPollId = setInterval(function () {
+      fetch('/api/update/progress', {credentials: 'same-origin'})
+        .then(function (r) { return r.json(); })
+        .then(function (p) {
+          appliquerProgression(p);
+          if (updateRunning && !p.active && p.ok !== null) {
+            terminerModalMaj(p.ok, p.message || '', p.validation || null, null, nom);
+          }
+        })
+        .catch(function () {});
+    }, 700);
+    ouvrirModal();
+  }
+
+  function terminerModalMaj(ok, message, validation, zone, nom) {
+    updateRunning = false;
+    majBoutonsTout();
+    arreterSuiviMaj();
+    if (updBarFill) {
+      updBarFill.style.width = '100%';
+      updBarFill.classList.toggle('ok', !!ok);
+      updBarFill.classList.toggle('err', !ok);
+    }
+    if (updBarTrack) updBarTrack.setAttribute('aria-valuenow', '100');
+    if (updClose) updClose.disabled = false;
+    var failures = ((validation || {}).checks || []).filter(function (c) { return !c.ok; })
+      .map(function (c) { return c.name; }).join(', ');
+    if (updVerdict) {
+      updVerdict.hidden = false;
+      updVerdict.className = 'upd-verdict ' + (ok ? 'ok' : 'err');
+      updVerdict.textContent = ok
+        ? L.update_success + (message || '')
+        : L.update_failure + (message ? ' ' + message : '') + (failures ? ' — ' + failures : '');
+    }
+    if (zone) {
+      zone.replaceChildren();
+      var resultat = document.createElement('span');
+      resultat.className = 'tag';
+      resultat.textContent = ok ? L.update_success + message : L.update_failure;
+      zone.appendChild(resultat);
+    }
+    setTimeout(function () { rafraichir(); verifierMaj(); }, 1500);
+  }
+
+  if (updModal) {
+    updModal.addEventListener('cancel', function (e) {
+      if (updateRunning) e.preventDefault();
+    });
+  }
+  if (updCancel) updCancel.addEventListener('click', fermerModal);
+  if (updClose) updClose.addEventListener('click', fermerModal);
+  if (updConfirm) {
+    updConfirm.addEventListener('click', function () {
+      if (!updPendingCtx) return;
+      if (updPendingCtx.all) appliquerMajTout(updPendingCtx.all);
+      else appliquerMaj(updPendingCtx.service, updPendingCtx.zone);
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var btnAll = e.target && e.target.closest ? e.target.closest('.js-upd-all') : null;
+    if (btnAll && !btnAll.disabled) lancerMajTout();
+  });
+
+  function lancerMajTout() {
+    if (updateRunning) { ouvrirModal(); return; }
+    var items = pendingUpdates.slice();
+    if (!items.length) return;
+    updPendingCtx = {all: items};
+    var titre = L.update_all_btn.replace('{n}', String(items.length));
+    if (!updModal) {
+      appliquerMajTout(items);
+      return;
+    }
+    if (updTitle) updTitle.textContent = titre;
+    if (updTarget) {
+      updTarget.textContent = items.map(function (s) {
+        return s.name + ' ' + (s.latest || (s.current || L.unknown_tag));
+      }).join(', ');
+    }
+    if (updTimer) updTimer.textContent = '';
+    if (updPreview) updPreview.hidden = false;
+    if (updProgress) updProgress.hidden = true;
+    if (updPreviewLoading) { updPreviewLoading.hidden = false; updPreviewLoading.textContent = L.upd_loading_plan; }
+    if (updPlanList) updPlanList.replaceChildren();
+    if (updCancel) updCancel.hidden = false;
+    if (updConfirm) { updConfirm.hidden = false; updConfirm.disabled = true; }
+    if (updClose) updClose.hidden = true;
+    ouvrirModal();
+
+    var ids = items.map(function (s) { return s.id; }).join(',');
+    fetch('/api/update-plan?services=' + encodeURIComponent(ids), {credentials: 'same-origin'})
+      .then(function (r) { if (!r.ok) throw new Error('preview'); return r.json(); })
+      .then(function (plan) {
+        if (updPreviewLoading) updPreviewLoading.hidden = true;
+        if (updPlanList) {
+          updPlanList.replaceChildren();
+          [
+            plan.impact,
+            plan.recreation_detail,
+            plan.interruption,
+            plan.compatibility,
+            plan.backup,
+            plan.checks,
+            plan.rollback
+          ].filter(Boolean).forEach(function (line) {
+            var li = document.createElement('li');
+            li.textContent = line;
+            updPlanList.appendChild(li);
+          });
+        }
+        if (updConfirm) updConfirm.disabled = false;
+      }).catch(function () {
+        if (updPreviewLoading) { updPreviewLoading.hidden = false; updPreviewLoading.textContent = L.update_preview_error; }
+      });
+  }
+
+  function appliquerMajTout(items) {
+    items.forEach(function (s) {
+      var zone = document.querySelector('.upd[data-service="' + s.id + '"]');
+      if (!zone) return;
+      zone.replaceChildren();
+      var pending = document.createElement('span');
+      pending.className = 'tag';
+      pending.textContent = L.updating;
+      zone.appendChild(pending);
+    });
+    updateRunning = true;
+    majBoutonsTout();
+    var titre = L.update_all_btn.replace('{n}', String(items.length));
+    var cible = items.map(function (s) { return s.name; }).join(', ');
+    passerModeProgression(titre, cible);
+    fetch('/api/update-all', {
+      method: 'POST', credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        items: items.map(function (s) { return {service: s.id, target: s.latest || null}; }),
+        backup_first: true
+      })
+    }).then(function (r) { return r.json(); })
+      .then(function (d) {
+        (d.results || []).forEach(function (res) {
+          var zone = document.querySelector('.upd[data-service="' + res.service + '"]');
+          if (!zone) return;
+          zone.replaceChildren();
+          var tag = document.createElement('span');
+          tag.className = 'tag';
+          tag.textContent = res.ok ? L.update_success + (res.message || '') : L.update_failure;
+          zone.appendChild(tag);
+        });
+        fetch('/api/update/progress', {credentials: 'same-origin'})
+          .then(function (rp) { return rp.json(); })
+          .then(function (p) { appliquerProgression(p); })
+          .catch(function () {})
+          .then(function () {
+            terminerModalMaj(!!d.ok, d.message || d.error || '', d.validation || null, null, titre);
+          });
+      })
+      .catch(function () {
+        terminerModalMaj(false, L.server_unreachable, null, null, titre);
+      });
   }
 
   function lancerMaj(s, zone) {
+    if (updateRunning) { ouvrirModal(); return; }
+    updPendingCtx = {service: s, zone: zone};
+    if (!updModal) {
+      appliquerMaj(s, zone);
+      return;
+    }
+    var cible = s.latest || s.current || L.unknown_tag;
+    if (updTitle) updTitle.textContent = L.upd_modal_title_prefix + s.name;
+    if (updTarget) updTarget.textContent = s.latest ? (s.current + ' → ' + s.latest) : (cible + L.rebuilt_suffix);
+    if (updTimer) updTimer.textContent = '';
+    if (updPreview) updPreview.hidden = false;
+    if (updProgress) updProgress.hidden = true;
+    if (updPreviewLoading) { updPreviewLoading.hidden = false; updPreviewLoading.textContent = L.upd_loading_plan; }
+    if (updPlanList) updPlanList.replaceChildren();
+    if (updCancel) updCancel.hidden = false;
+    if (updConfirm) { updConfirm.hidden = false; updConfirm.disabled = true; }
+    if (updClose) updClose.hidden = true;
+    ouvrirModal();
+
     fetch('/api/update-plan?service=' + encodeURIComponent(s.id)
       + '&target=' + encodeURIComponent(s.latest || ''), {credentials: 'same-origin'})
       .then(function (r) { if (!r.ok) throw new Error('preview'); return r.json(); })
       .then(function (plan) {
-        var question = s.name + ' : ' + (s.latest || s.current)
-          + '\\n\\n' + plan.impact + '\\n' + plan.recreation_detail
-          + '\\n' + plan.interruption + '\\n' + plan.compatibility
-          + '\\n\\n' + plan.backup + '\\n' + plan.checks
-          + '\\n\\n' + plan.rollback;
-        if (confirm(question)) appliquerMaj(s, zone);
-      }).catch(function () { alert(L.update_preview_error); });
+        if (updPreviewLoading) updPreviewLoading.hidden = true;
+        if (updPlanList) {
+          updPlanList.replaceChildren();
+          [
+            plan.impact,
+            plan.recreation_detail,
+            plan.interruption,
+            plan.compatibility,
+            plan.backup,
+            plan.checks,
+            plan.rollback
+          ].filter(Boolean).forEach(function (line) {
+            var li = document.createElement('li');
+            li.textContent = line;
+            updPlanList.appendChild(li);
+          });
+        }
+        if (updConfirm) updConfirm.disabled = false;
+      }).catch(function () {
+        if (updPreviewLoading) { updPreviewLoading.hidden = false; updPreviewLoading.textContent = L.update_preview_error; }
+      });
   }
 
   function appliquerMaj(s, zone) {
@@ -1067,6 +1533,10 @@ _LIVE_SCRIPT = """<script>
     pending.className = 'tag';
     pending.textContent = L.updating;
     zone.appendChild(pending);
+    updateRunning = true;
+    majBoutonsTout();
+    var cible = s.latest ? (s.current + ' → ' + s.latest) : ((s.current || L.unknown_tag) + L.rebuilt_suffix);
+    passerModeProgression(s.name, cible);
     fetch('/api/update', {
       method: 'POST', credentials: 'same-origin',
       headers: {'Content-Type': 'application/json'},
@@ -1077,26 +1547,16 @@ _LIVE_SCRIPT = """<script>
       })
     }).then(function (r) { return r.json(); })
       .then(function (d) {
-        zone.replaceChildren();
-        var resultat = document.createElement('span');
-        resultat.className = 'tag';
-        resultat.textContent = d.ok
-          ? L.update_success + d.message
-          : L.update_failure;
-        zone.appendChild(resultat);
-        if (!d.ok) {
-          var failures = ((d.validation || {}).checks || []).filter(function (c) { return !c.ok; })
-            .map(function (c) { return c.name; }).join(', ');
-          alert(s.name + ' : ' + (d.message || d.error) + (failures ? '\\n' + failures : ''));
-        }
-        setTimeout(function () { rafraichir(); verifierMaj(); }, 1500);
+        fetch('/api/update/progress', {credentials: 'same-origin'})
+          .then(function (rp) { return rp.json(); })
+          .then(function (p) { appliquerProgression(p); })
+          .catch(function () {})
+          .then(function () {
+            terminerModalMaj(!!d.ok, d.message || d.error || '', d.validation || null, zone, s.name);
+          });
       })
       .catch(function () {
-        zone.replaceChildren();
-        var err = document.createElement('span');
-        err.className = 'tag';
-        err.textContent = L.server_unreachable;
-        zone.appendChild(err);
+        terminerModalMaj(false, L.server_unreachable, null, zone, s.name);
       });
   }
 
@@ -1112,6 +1572,18 @@ _LIVE_SCRIPT = """<script>
   // Le controle interroge les registres : lent, et sans urgence.
   verifierMaj();
   setInterval(verifierMaj, 900000);
+  if (updModal) {
+    fetch('/api/update/progress', {credentials: 'same-origin'})
+      .then(function (r) { return r.json(); })
+      .then(function (p) {
+        if (p && p.active) {
+          updateRunning = true;
+          passerModeProgression(p.service_name || p.service || '', p.target || '');
+          appliquerProgression(p);
+        }
+      })
+      .catch(function () {});
+  }
 
   // -- barre d'outils ------------------------------------------------------
 
@@ -1368,10 +1840,17 @@ def _live_i18n() -> dict:
         "check_incomplete": t(" · verification incomplete"),
         "up_to_date_suffix": t(" · a jour"),
         "update_btn": t("mettre a jour"),
+        "update_all_btn": t("Tout mettre à jour ({n})"),
         "updating": t("mise a jour…"),
         "update_preview_error": t("Pré-rapport indisponible. Mise à jour annulée."),
         "update_success": t("Sauvegarde vérifiée, services et liaisons vérifiés : "),
         "update_failure": t("Échec ou contrôle après mise à jour en échec."),
+        "upd_modal_title_prefix": t("Mise à jour : "),
+        "upd_loading_plan": t("Chargement du pré-rapport…"),
+        "upd_step_backup": t("Sauvegarde"),
+        "upd_step_pull": t("Téléchargement de l'image"),
+        "upd_step_recreate": t("Recréation du conteneur"),
+        "upd_step_verify": t("Vérification des services"),
         "querying_registries": t("interrogation des registres…"),
         "plugarr_available": t("PlugArr {latest} disponible (vous avez la {current}). "),
         "updates_available_suffix": t(" mise(s) a jour disponible(s)"),

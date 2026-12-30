@@ -278,6 +278,9 @@ def _gluetun_card(cfg: StackConfig, live: bool) -> str:
     )
 
 
+_WEB_PATHS = {"plex": "/web"}
+
+
 def _cards(cfg: StackConfig, host: str, live: bool = False) -> str:
     blocks = []
     if cfg.vpn_enabled:
@@ -286,7 +289,7 @@ def _cards(cfg: StackConfig, host: str, live: bool = False) -> str:
         if not cfg.enabled(sid):
             continue
         spec, inst = catalog.get(sid), cfg.services[sid]
-        url = f"http://{host}:{inst.host_port}"
+        url = f"http://{host}:{inst.host_port}{_WEB_PATHS.get(spec.id, '')}"
         accent = (_BRAND_ACCENTS if live else _ACCENTS).get(spec.category, "#64748b")
         rows = ""
         if inst.username:

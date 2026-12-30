@@ -960,6 +960,46 @@ class Wirer:
         )
         return StepResult("tautulli/setup", ok=True, detail=msg, created=written)
 
+    def step_notifiarr_setup(self) -> StepResult:
+        """Attend Notifiarr et complete son notifiarr.conf avec les *arr et Plex."""
+        from pathlib import Path
+
+        from . import seed
+
+        ready = self.step_http_ready("notifiarr", timeout=60.0)
+        if not ready.ok or self.cfg.services["notifiarr"].adopted:
+            return ready
+        arr_apps = []
+        for arr_id in ("sonarr", "radarr", "lidarr", "prowlarr"):
+            if self.cfg.enabled(arr_id) and self.cfg.services[arr_id].api_key:
+                arr_spec = catalog.get(arr_id)
+                arr_apps.append(
+                    (
+                        arr_id,
+                        arr_spec.display_name,
+                        f"http://{arr_id}:{arr_spec.internal_port}",
+                        self.cfg.services[arr_id].api_key or "",
+                    )
+                )
+        plex_pair: tuple[str, str] | None = None
+        if self.cfg.enabled("plex"):
+            plex_token = self.cfg.services["plex"].api_key or plex_mod.read_token(
+                Path(self.cfg.config_path("plex"))
+            )
+            if plex_token:
+                plex_pair = (
+                    f"http://plex:{catalog.get('plex').internal_port}",
+                    plex_token,
+                )
+        written, msg = seed.sync_notifiarr(
+            Path(self.cfg.config_path("notifiarr")),
+            arr_apps=arr_apps,
+            port=catalog.get("notifiarr").internal_port,
+            plex=plex_pair,
+        )
+        detail = f"{ready.detail} — {msg}" if written else ready.detail
+        return StepResult("notifiarr/ready", ok=True, detail=detail, created=written)
+
     def step_jellyfin_notification(self, arr_id: str) -> StepResult:
         """Fait rafraichir la bibliotheque Jellyfin apres chaque import."""
         client = self.arr(arr_id)
@@ -2160,7 +2200,7 @@ class Wirer:
         if cfg.enabled("wizarr"):
             steps.append(WiringStep("wizarr/setup", self.step_wizarr_setup))
         if cfg.enabled("notifiarr"):
-            steps.append(WiringStep("notifiarr/ready", lambda: self.step_http_ready("notifiarr", timeout=60.0)))
+            steps.append(WiringStep("notifiarr/ready", self.step_notifiarr_setup))
         if cfg.enabled("jellystat"):
             steps.append(WiringStep("jellystat/ready", lambda: self.step_http_ready("jellystat", timeout=90.0)))
         if cfg.enabled("tautulli"):

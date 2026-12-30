@@ -258,3 +258,15 @@ def test_wiring_plan_includes_plex_setup_notifications_and_tautulli(tmp_path: Pa
     assert plan.index("plex/setup") < plan.index("sonarr/notification/plex")
     assert plan.index("plex/setup") < plan.index("tautulli/setup")
     assert plan.index("plex/setup") < plan.index("seerr/setup")
+
+
+def test_dashboard_plex_card_links_to_web_ui(tmp_path: Path):
+    from plugarr import dashboard
+
+    cfg = orchestrator.build_config(
+        services=["plex"],
+        config_root=str(tmp_path / "config"),
+        data_root=str(tmp_path / "data"),
+    )
+    page = dashboard.render(cfg, live=True)
+    assert ":32400/web\"" in page

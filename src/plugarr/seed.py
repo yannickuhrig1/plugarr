@@ -695,6 +695,72 @@ def seed_notifiarr(
     return True, f"notifiarr.conf pre-seme ({len(arr_apps)} application(s) *arr)"
 
 
+def sync_notifiarr(
+    config_dir: Path,
+    *,
+    arr_apps: list[tuple[str, str, str, str]],
+    port: int = 5454,
+    plex: tuple[str, str] | None = None,
+) -> tuple[bool, str]:
+    """Complete de facon additive un `notifiarr.conf` existant sans ecraser la cle."""
+    import tomllib
+
+    conf = config_dir / "notifiarr.conf"
+    if not conf.exists():
+        return seed_notifiarr(config_dir, arr_apps=arr_apps, port=port, plex=plex)
+
+    existing_text = conf.read_text(encoding="utf-8", errors="replace")
+    try:
+        existing = tomllib.loads(existing_text)
+    except tomllib.TOMLDecodeError:
+        return False, "notifiarr.conf existant, laisse tel quel"
+
+    added_lines: list[str] = []
+    added_names: list[str] = []
+    for section, name, url, api_key in arr_apps:
+        if existing.get(section):
+            continue
+        added_lines.extend(
+            [
+                f"[[{section}]]",
+                f"name = {_toml_str(name)}",
+                "enable = true",
+                f"url = {_toml_str(url)}",
+                f"api_key = {_toml_str(api_key)}",
+                "sync = false",
+                "",
+            ]
+        )
+        added_names.append(section)
+
+    if plex and plex[1] and not existing.get("plex"):
+        added_lines.extend(
+            [
+                "[plex]",
+                f"url = {_toml_str(plex[0])}",
+                f"token = {_toml_str(plex[1])}",
+                "",
+            ]
+        )
+        added_names.append("plex")
+
+    if not added_names:
+        return False, "notifiarr.conf deja a jour"
+
+    updated = existing_text.rstrip() + "\n\n" + "\n".join(added_lines).rstrip() + "\n"
+    try:
+        tomllib.loads(updated)
+    except tomllib.TOMLDecodeError:
+        return False, "notifiarr.conf existant, laisse tel quel"
+
+    conf.write_text(updated, encoding="utf-8", newline="\n")
+    try:
+        conf.chmod(0o600)
+    except (OSError, NotImplementedError):
+        pass
+    return True, f"notifiarr.conf complete ({', '.join(added_names)})"
+
+
 def seed_tautulli(
     config_dir: Path,
     *,

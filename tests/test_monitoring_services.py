@@ -110,3 +110,30 @@ def test_wiring_plan_includes_ready_steps(tmp_path: Path):
     assert "notifiarr/ready" in plan
     assert "jellystat/ready" in plan
     assert "tracearr/ready" in plan
+
+
+def test_sync_notifiarr_appends_missing_arrs_and_plex_without_overwriting_api_key(tmp_path: Path):
+    conf_path = tmp_path / "notifiarr.conf"
+    conf_path.write_text('api_key = "user-notifiarr-key"\nbind_addr = "0.0.0.0:5454"\n', encoding="utf-8")
+
+    arr_apps = [
+        ("sonarr", "Sonarr", "http://sonarr:8989", "s-key"),
+        ("radarr", "Radarr", "http://radarr:7878", "r-key"),
+        ("prowlarr", "Prowlarr", "http://prowlarr:9696", "p-key"),
+    ]
+    written, _ = seed.sync_notifiarr(
+        tmp_path, arr_apps=arr_apps, plex=("http://plex:32400", "plex-tok")
+    )
+    assert written is True
+
+    parsed = tomllib.loads(conf_path.read_text(encoding="utf-8"))
+    assert parsed["api_key"] == "user-notifiarr-key"
+    assert parsed["sonarr"][0]["url"] == "http://sonarr:8989"
+    assert parsed["radarr"][0]["url"] == "http://radarr:7878"
+    assert parsed["prowlarr"][0]["url"] == "http://prowlarr:9696"
+    assert parsed["plex"] == {"url": "http://plex:32400", "token": "plex-tok"}
+
+    written_again, _ = seed.sync_notifiarr(
+        tmp_path, arr_apps=arr_apps, plex=("http://plex:32400", "plex-tok")
+    )
+    assert written_again is False

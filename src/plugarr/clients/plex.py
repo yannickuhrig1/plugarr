@@ -32,6 +32,16 @@ _SECTION_DEFAULTS: dict[str, tuple[str, str]] = {
     "artist": ("tv.plex.agents.music", "Plex Music"),
 }
 
+_PLEX_LOCALES: dict[str, str] = {
+    "fr": "fr-FR",
+    "en": "en-US",
+    "de": "de-DE",
+    "es": "es-ES",
+    "it": "it-IT",
+    "pt": "pt-BR",
+    "nl": "nl-NL",
+}
+
 
 def preferences_path(config_dir: Path) -> Path:
     return Path(config_dir) / PREFERENCES_REL
@@ -174,7 +184,12 @@ class PlexClient:
                     return False
 
         agent, scanner = _SECTION_DEFAULTS[lib_type]
-        lang = (language or "fr").split("-")[0].split("_")[0].lower() or "en"
+        raw_lang = (language or "fr").strip().replace("_", "-")
+        if "-" in raw_lang:
+            part_l, part_r = raw_lang.split("-", 1)
+            lang = f"{part_l.lower()}-{part_r.upper()}"
+        else:
+            lang = _PLEX_LOCALES.get(raw_lang.lower(), "en-US")
         params = {
             "name": name,
             "type": lib_type,

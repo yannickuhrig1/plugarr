@@ -52,6 +52,7 @@ a = Analysis(
         # eux, l'ecran VPN de l'assistant leve `FileNotFoundError` — donc des
         # qu'un client de telechargement est coche, c'est-a-dire toujours.
         (str(SRC / "plugarr" / "data" / "vpn_countries.json"), "plugarr/data"),
+        (str(SRC / "plugarr" / "data" / "changelog.json"), "plugarr/data"),
         (str(SRC / "plugarr" / "data" / "connection_icons.json"), "plugarr/data"),
         (str(SRC / "plugarr" / "data" / "recyclarr_templates.json"), "plugarr/data"),
         (str(SRC / "plugarr" / "data" / "recyclarr_templates.source.json"), "plugarr/data"),
@@ -87,6 +88,7 @@ a = Analysis(
         # Le gestionnaire est importe par le lanceur seulement quand
         # l'executable s'appelle plugarr-admin.exe.
         "plugarr.gestionnaire",
+        "plugarr.changelog",
         "plugarr.fenetre",
         "plugarr.tunnel",
         "plugarr.coffre",

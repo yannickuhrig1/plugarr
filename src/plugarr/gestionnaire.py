@@ -63,6 +63,7 @@ from . import (
     ai_http,
     ai_tools,
     catalog,
+    changelog,
     chemins,
     coffre,
     compose,
@@ -231,6 +232,15 @@ _TEXTES = {
     "erreurSession": phrase("Session absente ou expiree. Relancez PlugArr."),
     "erreurReseau": phrase("Le gestionnaire ne repond plus. Relancez PlugArr."),
     "fermeture": phrase("PlugArr est ferme. Vous pouvez fermer cette fenetre."),
+    "nouveautesTitre": phrase("Nouveautes de PlugArr {version}"),
+    "nouveautesIntro": phrase("PlugArr a ete mis a jour vers la version {version}."),
+    "nouveautesDepuis": phrase("PlugArr a ete mis a jour de {depuis} vers {version}."),
+    "nouveautesHistorique": phrase("Historique des versions"),
+    "nouveautesGitHub": phrase("Voir sur GitHub"),
+    "nouveautesCompris": phrase("Compris"),
+    "nouveautesVide": phrase("Aucune note locale pour cette version."),
+    "langueLabel": phrase("Langue"),
+    "voirNouveautes": phrase("Voir les nouveautes"),
 }
 
 
@@ -615,6 +625,7 @@ class Gestionnaire:
             for serveur, _url in consoles:
                 _fermer_serveur(serveur)
             self.en_fermeture = True
+            changelog.enregistrer_version_vue(__version__)
             selfupdate.lancer_installateur(setup)
             threading.Timer(1.5, self.arreter).start()
 
@@ -693,10 +704,16 @@ class Gestionnaire:
             taches = [tache.vue(lignes=0) for tache in self.taches.values()]
         return {
             "version": __version__,
+            "langue": i18n.langue(),
             "installe": chemins.installe(),
             "donnees": str(chemins.racine()),
             "fermeture": self.en_fermeture,
             "maj": maj,
+            "nouveautes": changelog.nouveautes_en_attente(
+                __version__,
+                langue=i18n.langue(),
+                a_installations=bool(self._locales() or distantes.lire()),
+            ),
             "instances": self.instances(),
             "taches": taches,
         }
@@ -1359,6 +1376,17 @@ class _Gestion(BaseHTTPRequestHandler):
             self._repondre({"clients": mcp_clients.status()})
         elif route == "/api/etat":
             self._repondre(self.gestion.vue())
+        elif route == "/api/changelog":
+            self._repondre(
+                {
+                    "version": __version__,
+                    "langue": i18n.langue(),
+                    "entries": changelog.extraire(
+                        __version__, langue=i18n.langue(), limite=12
+                    ),
+                    "release_url": changelog.RELEASE_BASE + __version__,
+                }
+            )
         elif route.startswith("/api/taches/"):
             ident = unquote(route.removeprefix("/api/taches/"))
             with self.gestion.verrou:
@@ -1406,6 +1434,17 @@ class _Gestion(BaseHTTPRequestHandler):
                 self._repondre({"ok": True})
             elif route == "/api/maj":
                 self._repondre({"tache": gestion.installer_maj().vue()})
+            elif route == "/api/nouveautes/vu":
+                changelog.enregistrer_version_vue(__version__)
+                self._repondre({"ok": True})
+            elif route == "/api/langue":
+                code = str(corps.get("langue") or "").strip().lower()
+                try:
+                    code = changelog.enregistrer_langue_preferee(code)
+                except ValueError as exc:
+                    raise ActionRefusee(t("Langue non prise en charge.")) from exc
+                i18n.utiliser(code)
+                self._repondre({"langue": code, "textes": textes()})
             elif route == "/api/quitter":
                 gestion.en_fermeture = True
                 self._repondre({"ok": True})
@@ -1536,7 +1575,7 @@ def principal(*, ouvrir: bool = True, port: int = 0, afficher: Callable[[str], N
     Si une autre version (plus ancienne) tourne encore, elle est fermee avant
     d'ouvrir la nouvelle afin de ne jamais laisser deux fenetres actives.
     """
-    i18n.utiliser(i18n.langue_du_systeme())
+    i18n.utiliser(changelog.langue_initiale())
     existant = deja_ouvert()
     if existant:
         if ouvrir:

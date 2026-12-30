@@ -1,0 +1,262 @@
+[
+  {
+    "version": "0.22.6",
+    "date": "2026-12-30",
+    "fr": {
+      "title": "Nouveautés au premier lancement et choix de langue",
+      "items": [
+        "Ouverture automatique d'une fenêtre « Nouveautés » au premier lancement après une mise à jour de PlugArr, dans la langue sélectionnée (FR/EN).",
+        "Sélecteur de langue FR / EN persistant dans la barre supérieure du gestionnaire PlugArr.",
+        "Le badge de version en haut à droite est cliquable pour rouvrir l'historique des versions à tout moment."
+      ]
+    },
+    "en": {
+      "title": "What's New popup and language selector",
+      "items": [
+        "Automatic \"What's New\" popup on the first launch after a PlugArr update, displayed in your selected language (FR/EN).",
+        "Persistent FR / EN language switcher in the PlugArr Manager top bar.",
+        "Click the version badge at the top right to reopen the release history at any time."
+      ]
+    }
+  },
+  {
+    "version": "0.22.5",
+    "date": "2026-12-30",
+    "fr": {
+      "title": "Fin des fausses alertes après sauvegarde ou redémarrage",
+      "items": [
+        "Période de grâce de 3 minutes après une sauvegarde à froid pour laisser les conteneurs redémarrer et passer leurs healthchecks.",
+        "Période de grâce de 60 secondes après un démarrage/redémarrage manuel, une mise à jour ou un changement de serveur VPN.",
+        "La pause se lève automatiquement dès que tous les services actifs sont revenus en marche."
+      ]
+    },
+    "en": {
+      "title": "No more false alerts after backups or restarts",
+      "items": [
+        "3-minute grace window after a cold backup so containers can boot and pass healthchecks.",
+        "60-second grace window after manual start/restart, updates, or VPN server changes.",
+        "Automatically clears as soon as every active service is healthy again."
+      ]
+    }
+  },
+  {
+    "version": "0.22.4",
+    "date": "2026-12-30",
+    "fr": {
+      "title": "Test global des connexions et état VPN en direct",
+      "items": [
+        "Nouveau bouton « Tester les connexions » sur la Carte des connexions pour vérifier toutes les liaisons API en parallèle.",
+        "Affichage en direct de l'état VPN (protégé ou à vérifier, IP de sortie, ville/pays et fournisseur) dans la barre latérale, la Vue d'ensemble, la carte Gluetun, Connexions et Veille & Métriques."
+      ]
+    },
+    "en": {
+      "title": "Test All Connections and live VPN status",
+      "items": [
+        "New \"Test all connections\" button on the Connections map to verify every API link in parallel.",
+        "Live VPN status (protected or check needed, exit IP, city/country, and provider) in the sidebar, Overview, Gluetun card, Connections banner, and Monitoring."
+      ]
+    }
+  },
+  {
+    "version": "0.22.3",
+    "date": "2026-12-30",
+    "fr": {
+      "title": "Correction de la carte cross-seed",
+      "items": [
+        "cross-seed est désormais identifié comme service API sans interface web pour éviter un lien mort dans la console.",
+        "Synchronisation des flux Torznab depuis Prowlarr vérifiée."
+      ]
+    },
+    "en": {
+      "title": "cross-seed card fix",
+      "items": [
+        "cross-seed is now marked as a headless API daemon to avoid a broken web link in the console.",
+        "Verified Torznab feed syncing from Prowlarr."
+      ]
+    }
+  },
+  {
+    "version": "0.22.2",
+    "date": "2026-12-30",
+    "fr": {
+      "title": "Progression de sauvegarde, téléchargement et fermeture auto",
+      "items": [
+        "Fenêtre d'avancement en direct lors d'une sauvegarde, avec téléchargement direct de l'archive depuis Maintenance.",
+        "Liste des dernières sauvegardes téléchargeables dans la carte Sauvegarde.",
+        "Fermeture automatique de l'ancienne fenêtre et du processus PlugArr après une mise à jour de l'application."
+      ]
+    },
+    "en": {
+      "title": "Backup progress modal, downloads, and auto-close",
+      "items": [
+        "Live progress modal during backups with direct archive download from Maintenance.",
+        "List of recent downloadable backup archives inside the Backup card.",
+        "Automatic close of the old PlugArr window and process after updating PlugArr itself."
+      ]
+    }
+  },
+  {
+    "version": "0.22.1",
+    "date": "2026-12-30",
+    "fr": {
+      "title": "Configuration automatique de DroppedNeedle v3.5+",
+      "items": [
+        "Extraction automatique du code d'initialisation (setup_code) depuis les journaux du conteneur DroppedNeedle v3.5+.",
+        "Câblage automatique du compte administrateur."
+      ]
+    },
+    "en": {
+      "title": "Automatic DroppedNeedle v3.5+ setup",
+      "items": [
+        "Automatic extraction of the setup_code from DroppedNeedle v3.5+ container logs.",
+        "Automatic admin account wiring."
+      ]
+    }
+  },
+  {
+    "version": "0.22.0",
+    "date": "2026-12-30",
+    "fr": {
+      "title": "Revendication et câblage automatique de Plex",
+      "items": [
+        "Champ facultatif « Jeton Plex Claim » lors de l'installation de Plex depuis la console.",
+        "Détection automatique en arrière-plan d'une connexion manuelle à Plex et câblage des intégrations."
+      ]
+    },
+    "en": {
+      "title": "Plex Claim input and automatic wiring",
+      "items": [
+        "Optional Plex Claim token field when installing Plex from the console.",
+        "Automatic background detection after signing in to Plex manually, followed by integration wiring."
+      ]
+    }
+  },
+  {
+    "version": "0.21.9",
+    "date": "2026-12-30",
+    "fr": {
+      "title": "Compatibilité linguistique Plex 1.43+",
+      "items": [
+        "Utilisation des codes régionaux BCP-47 (fr-FR, en-US, etc.) lors de la création des bibliothèques Plex 1.43+."
+      ]
+    },
+    "en": {
+      "title": "Plex 1.43+ locale compatibility",
+      "items": [
+        "Uses BCP-47 locale codes (fr-FR, en-US, etc.) when creating Plex 1.43+ libraries."
+      ]
+    }
+  },
+  {
+    "version": "0.21.8",
+    "date": "2026-12-30",
+    "fr": {
+      "title": "Correctifs cross-seed et DroppedNeedle",
+      "items": [
+        "Correction d'un appel interne dans le câblage de cross-seed avec Prowlarr.",
+        "Arrêt rapide en cas de réponse HTTP 503 UPGRADE_REQUIRED de DroppedNeedle lors d'une migration v2 vers v3."
+      ]
+    },
+    "en": {
+      "title": "cross-seed and DroppedNeedle fixes",
+      "items": [
+        "Fixed an internal helper call during cross-seed Prowlarr wiring.",
+        "Fast-fail on HTTP 503 UPGRADE_REQUIRED from DroppedNeedle during v2-to-v3 upgrades."
+      ]
+    }
+  },
+  {
+    "version": "0.21.7",
+    "date": "2026-12-30",
+    "fr": {
+      "title": "Accès web Plex et synchronisation Notifiarr",
+      "items": [
+        "Le lien de la carte Plex ouvre directement l'interface /web.",
+        "Ajout d'une synchronisation additive sûre de la configuration Notifiarr."
+      ]
+    },
+    "en": {
+      "title": "Plex web link and Notifiarr sync",
+      "items": [
+        "The Plex card link now opens /web directly.",
+        "Added safe additive Notifiarr configuration syncing."
+      ]
+    }
+  },
+  {
+    "version": "0.21.6",
+    "date": "2026-12-30",
+    "fr": {
+      "title": "Correctifs de pré-semis, Whisparr et Plex",
+      "items": [
+        "Pré-semis ciblé lors de l'ajout de services (cross-seed, notifiarr, tautulli, bazarr).",
+        "Création des dossiers /data et catégories SABnzbd pour Whisparr v2/v3.",
+        "Ignorer les notifications Plex tant que le serveur n'est pas revendiqué et nettoyer l'affichage des tags."
+      ]
+    },
+    "en": {
+      "title": "Seeding, Whisparr, and Plex fixes",
+      "items": [
+        "Targeted seeding when adding services (cross-seed, notifiarr, tautulli, bazarr).",
+        "Creates /data subdirectories and SABnzbd categories for Whisparr v2/v3.",
+        "Skips unclaimed Plex notifications and cleans up tag display."
+      ]
+    }
+  },
+  {
+    "version": "0.21.5",
+    "date": "2026-12-30",
+    "fr": {
+      "title": "Installation multiple de services",
+      "items": [
+        "Cases à cocher pour sélectionner plusieurs services à installer d'un coup depuis la console.",
+        "Fenêtre d'avancement en direct pendant l'installation groupée."
+      ]
+    },
+    "en": {
+      "title": "Multi-service batch installation",
+      "items": [
+        "Checkboxes to select and install multiple services at once from the console.",
+        "Live progress modal during batch installation."
+      ]
+    }
+  },
+  {
+    "version": "0.21.4",
+    "date": "2026-12-30",
+    "fr": {
+      "title": "Modale de mise à jour et « Tout mettre à jour »",
+      "items": [
+        "Nouvelle fenêtre d'avancement en direct pour les mises à jour de conteneurs.",
+        "Bouton « Tout mettre à jour » avec une seule sauvegarde à froid et une seule vérification finale."
+      ]
+    },
+    "en": {
+      "title": "Update progress modal and Update All",
+      "items": [
+        "New live progress modal for container updates.",
+        "\"Update all\" button with a single cold backup and a single final verification."
+      ]
+    }
+  },
+  {
+    "version": "0.21.3",
+    "date": "2026-12-30",
+    "fr": {
+      "title": "Correctif de recâblage après mise à jour et masquage des secrets",
+      "items": [
+        "Correction de l'erreur AttributeError lors du recâblage après plugarr upgrade.",
+        "Attente des services *arr et clients de téléchargement avant le recâblage.",
+        "Caviardage des secrets connus dans les traces d'erreur."
+      ]
+    },
+    "en": {
+      "title": "Upgrade re-wiring fix and secret redaction",
+      "items": [
+        "Fixed AttributeError during re-wiring after plugarr upgrade.",
+        "Waits for *arr apps and download clients before re-wiring.",
+        "Redacts known secrets from error tracebacks."
+      ]
+    }
+  }
+]

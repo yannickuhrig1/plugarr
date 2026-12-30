@@ -1875,4 +1875,15 @@ EN.update({
     "Redémarrage des conteneurs": "Restarting containers",
     "Préparation de l'arrêt à froid…": "Preparing cold stop…",
     "Sauvegarde interrompue": "Backup interrupted",
+    # -- Nouveautes apres mise a jour & langue du gestionnaire ----------------
+    "Nouveautes de PlugArr {version}": "What's new in PlugArr {version}",
+    "PlugArr a ete mis a jour vers la version {version}.": "PlugArr has been updated to version {version}.",
+    "PlugArr a ete mis a jour de {depuis} vers {version}.": "PlugArr has been updated from {depuis} to {version}.",
+    "Historique des versions": "Release history",
+    "Voir sur GitHub": "View on GitHub",
+    "Compris": "Got it",
+    "Aucune note locale pour cette version.": "No local release notes for this version.",
+    "Langue": "Language",
+    "Voir les nouveautes": "View what's new",
+    "Langue non prise en charge.": "Unsupported language.",
 })

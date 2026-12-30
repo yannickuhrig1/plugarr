@@ -84,4 +84,19 @@ table.pack th{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color
 table.pack td{font-variant-numeric:tabular-nums}
 .ecartes{margin:0;padding-left:18px;color:var(--muted);font-size:.84rem;display:grid;gap:4px}
 
+.top-controls{display:flex;align-items:center;gap:10px}
+.lang-switch{display:inline-flex;border:1px solid var(--line-strong);border-radius:999px;overflow:hidden;background:var(--canvas)}
+.lang-btn{min-height:28px;padding:3px 10px;border:0;border-radius:0;background:transparent;color:var(--muted);font-size:.72rem;font-weight:700;letter-spacing:.04em;cursor:pointer}
+.lang-btn:hover{color:var(--text)}
+.lang-btn.active{background:rgba(139,54,201,.28);color:#f5edff}
+.badge-btn{cursor:pointer;font:inherit;transition:border-color .15s,background .15s}
+.badge-btn:hover{border-color:#a85fd5;background:#1c2030}
+.changelog-list{display:grid;gap:12px;max-height:52vh;overflow:auto;padding-right:2px}
+.changelog-release{padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:var(--canvas);display:grid;gap:6px}
+.changelog-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.changelog-ver{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.8rem;font-weight:700;color:#e9d5ff;background:rgba(139,54,201,.22);border:1px solid rgba(168,95,213,.4);border-radius:999px;padding:2px 9px}
+.changelog-date{font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.changelog-title{font-weight:660;font-size:.92rem;color:var(--text)}
+.changelog-items{margin:0;padding-left:18px;display:grid;gap:4px;font-size:.83rem;color:#d6d4e2}
+
 @media(max-width:760px){.kpi-strip{grid-template-columns:1fr}.carte{padding:15px}.plus-menu{left:auto;right:0}}

@@ -25,6 +25,10 @@
   });
 
   let T = {};
+  let langueActive = 'fr';
+  let nouveautesAffichees = false;
+  let nouveautesMode = null;
+  let nouveautesMarquees = false;
   let dernier = '';
   let etat = null;
   const ouverts = new Set();
@@ -108,6 +112,72 @@
   function fermerDialogue() {
     const d = $('dialogue');
     if (d.open) d.close();
+  }
+
+  function majBoutonsLangue() {
+    for (const b of document.querySelectorAll('.lang-btn[data-lang]')) {
+      const actif = b.dataset.lang === langueActive;
+      b.classList.toggle('active', actif);
+      b.setAttribute('aria-pressed', String(actif));
+    }
+  }
+
+  function marquerNouveautesVues() {
+    if (nouveautesMarquees) return;
+    nouveautesMarquees = true;
+    api('/api/nouveautes/vu', {}).catch(() => {});
+  }
+
+  function afficherNouveautes(donnees, auto) {
+    const contenu = [];
+    if (auto) {
+      const intro = donnees.depuis
+        ? fmt(T.nouveautesDepuis, {depuis: donnees.depuis, version: donnees.version})
+        : fmt(T.nouveautesIntro, {version: donnees.version});
+      contenu.push(el('p', {text: intro}));
+    }
+    const entries = donnees.entries || [];
+    if (entries.length) {
+      const liste = el('div', {class: 'changelog-list'});
+      for (const entry of entries) {
+        const bloc = el('article', {class: 'changelog-release'});
+        const tete = el('div', {class: 'changelog-head'},
+          el('span', {class: 'changelog-ver', text: 'v' + entry.version}));
+        if (entry.date) tete.append(el('span', {class: 'changelog-date', text: entry.date}));
+        bloc.append(tete);
+        if (entry.title) bloc.append(el('div', {class: 'changelog-title', text: entry.title}));
+        if (entry.items && entry.items.length) {
+          bloc.append(el('ul', {class: 'changelog-items'},
+            ...entry.items.map(item => el('li', {text: item}))));
+        }
+        liste.append(bloc);
+      }
+      contenu.push(liste);
+    } else {
+      contenu.push(el('p', {class: 'muted', text: T.nouveautesVide}));
+    }
+    const actions = [];
+    if (donnees.release_url) {
+      actions.push(el('a', {
+        class: 'secondary lien-bouton',
+        href: donnees.release_url,
+        target: '_blank',
+        rel: 'noopener',
+        text: T.nouveautesGitHub,
+      }));
+    }
+    actions.push(bouton(auto ? T.nouveautesCompris : T.fermer, fermerDialogue, 'primary'));
+    const titre = auto
+      ? fmt(T.nouveautesTitre, {version: donnees.version})
+      : T.nouveautesHistorique;
+    nouveautesMode = auto ? 'auto' : 'manuel';
+    dialogue(titre, contenu, actions);
+    const d = $('dialogue');
+    const onClose = () => {
+      if (nouveautesMode === 'auto') marquerNouveautesVues();
+      nouveautesMode = null;
+    };
+    d.addEventListener('close', onClose, {once: true});
   }
 
   function confirmer(titre, texte, libelle, action) {
@@ -371,6 +441,11 @@
   function rendre() {
     $('chargement').hidden = true;
     $('version').textContent = 'PlugArr ' + etat.version;
+    $('version').title = T.voirNouveautes;
+    if (etat.langue && etat.langue !== langueActive) {
+      langueActive = etat.langue;
+      majBoutonsLangue();
+    }
     $('donnees').textContent = etat.donnees;
     const instances = etat.instances || [];
     $('liste').replaceChildren(...instances.map(carte));
@@ -400,6 +475,10 @@
       $('maj-installer').hidden = !maj.installable;
       $('maj-page').hidden = Boolean(maj.installable) || !maj.page;
       if (maj.page) $('maj-page').href = maj.page;
+    }
+    if (etat.nouveautes && !nouveautesAffichees && !$('dialogue').open) {
+      nouveautesAffichees = true;
+      afficherNouveautes(etat.nouveautes, true);
     }
   }
 
@@ -448,7 +527,9 @@
     try {
       const reponse = await api('/api/textes');
       T = reponse.textes;
-      document.documentElement.lang = reponse.langue;
+      langueActive = reponse.langue || 'fr';
+      document.documentElement.lang = langueActive;
+      majBoutonsLangue();
       if (reponse.icone) {
         $('icone').src = reponse.icone;
         $('icone').hidden = false;
@@ -501,6 +582,41 @@
       window.PlugArrAI.mount($('plugarr-ai-root'), {
         lang: document.documentElement.lang,
         authHeaders: () => ({ Authorization: 'Bearer ' + jeton }),
+      });
+    }
+    $('version').addEventListener('click', async () => {
+      if (!jeton) return;
+      try {
+        const donnees = await api('/api/changelog');
+        afficherNouveautes(donnees, false);
+      } catch (e) {
+        erreur(e.message);
+      }
+    });
+    for (const btn of document.querySelectorAll('.lang-btn[data-lang]')) {
+      btn.addEventListener('click', async () => {
+        const cible = btn.dataset.lang;
+        if (!jeton || !cible) return;
+        try {
+          const rep = await api('/api/langue', {langue: cible});
+          T = rep.textes;
+          langueActive = rep.langue;
+          document.documentElement.lang = langueActive;
+          majBoutonsLangue();
+          traduirePage();
+          dernier = '';
+          await rafraichir();
+          if ($('dialogue').open && nouveautesMode) {
+            if (nouveautesMode === 'auto' && etat && etat.nouveautes) {
+              afficherNouveautes(etat.nouveautes, true);
+            } else {
+              const hist = await api('/api/changelog');
+              afficherNouveautes(hist, false);
+            }
+          }
+        } catch (e) {
+          erreur(e.message);
+        }
       });
     }
     await rafraichir();

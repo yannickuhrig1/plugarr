@@ -835,6 +835,19 @@ _TEMPLATE = """<!doctype html>
     padding: .55rem .75rem; border-radius: 10px;
     background: var(--canvas, var(--bg)); border: 1px solid var(--line);
   }}
+  .upd-plex-claim {{
+    margin-top: .7rem; padding: .75rem .85rem; border-radius: 10px;
+    background: var(--canvas, var(--bg)); border: 1px solid var(--line);
+    display: grid; gap: .4rem;
+  }}
+  .upd-plex-claim label {{ font-size: .84rem; font-weight: 600; }}
+  .upd-plex-claim input {{
+    width: 100%; padding: .5rem .7rem; border-radius: 8px; font: inherit; font-size: .86rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    border: 1px solid var(--line-strong, var(--line));
+    background: var(--panel); color: var(--text);
+  }}
+  .upd-plex-claim .note {{ margin: 0; font-size: .78rem; color: var(--muted); }}
   .upd-bar-track {{
     height: 10px; width: 100%; border-radius: 999px; overflow: hidden;
     background: var(--canvas, var(--bg)); border: 1px solid var(--line);
@@ -989,6 +1002,11 @@ _UPDATE_MODAL = """<dialog id="update-modal" class="upd-modal" aria-labelledby="
     <div id="upd-preview" hidden>
       <p class="note" id="upd-preview-loading"></p>
       <ul class="upd-plan-list" id="upd-plan-list"></ul>
+      <div class="upd-plex-claim" id="upd-plex-claim-box" hidden>
+        <label for="upd-plex-claim-input">{plex_claim_label}</label>
+        <input id="upd-plex-claim-input" type="text" autocomplete="off" spellcheck="false" placeholder="claim-xxxxxxxxxxxxxxxxxxxx">
+        <p class="note">{plex_claim_help}</p>
+      </div>
     </div>
     <div id="upd-progress" hidden>
       <div class="upd-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="upd-bar-track">
@@ -1013,6 +1031,11 @@ def _update_modal() -> str:
         annuler=t("Annuler"),
         lancer=t("Lancer la mise à jour"),
         fermer=t("Fermer"),
+        plex_claim_label=t("Jeton Plex Claim (facultatif)"),
+        plex_claim_help=t(
+            "Collez un jeton depuis plex.tv/claim pour revendiquer et câbler Plex dès le démarrage. "
+            "Sinon, connectez-vous sur /web après l'installation : PlugArr détectera automatiquement votre connexion."
+        ),
     )
 
 
@@ -1265,6 +1288,8 @@ _LIVE_SCRIPT = """<script>
   var updPreview = document.getElementById('upd-preview');
   var updPreviewLoading = document.getElementById('upd-preview-loading');
   var updPlanList = document.getElementById('upd-plan-list');
+  var updPlexClaimBox = document.getElementById('upd-plex-claim-box');
+  var updPlexClaimInput = document.getElementById('upd-plex-claim-input');
   var updProgress = document.getElementById('upd-progress');
   var updBarTrack = document.getElementById('upd-bar-track');
   var updBarFill = document.getElementById('upd-bar-fill');
@@ -1506,6 +1531,9 @@ _LIVE_SCRIPT = """<script>
         updPlanList.appendChild(li);
       });
     }
+    var hasPlex = items.some(function (it) { return it.id === 'plex'; });
+    if (updPlexClaimBox) updPlexClaimBox.hidden = !hasPlex;
+    if (updPlexClaimInput) updPlexClaimInput.value = '';
     if (updCancel) updCancel.hidden = false;
     if (updConfirm) {
       updConfirm.hidden = false;
@@ -1534,6 +1562,9 @@ _LIVE_SCRIPT = """<script>
     ];
     passerModeProgression(titre, cible, installSteps, 'install');
     var payload = ids.length === 1 ? {service: ids[0]} : {services: ids};
+    var hasPlex = ids.indexOf('plex') !== -1;
+    var claimVal = (hasPlex && updPlexClaimInput) ? updPlexClaimInput.value.trim() : '';
+    if (claimVal) payload.plex_claim = claimVal;
     fetch('/api/add', {
       method: 'POST', credentials: 'same-origin',
       headers: {'Content-Type': 'application/json'},
@@ -1578,6 +1609,7 @@ _LIVE_SCRIPT = """<script>
     if (updProgress) updProgress.hidden = true;
     if (updPreviewLoading) { updPreviewLoading.hidden = false; updPreviewLoading.textContent = L.upd_loading_plan; }
     if (updPlanList) updPlanList.replaceChildren();
+    if (updPlexClaimBox) updPlexClaimBox.hidden = true;
     if (updCancel) updCancel.hidden = false;
     if (updConfirm) { updConfirm.hidden = false; updConfirm.disabled = true; updConfirm.textContent = L.update_confirm_btn; }
     if (updClose) updClose.hidden = true;
@@ -1671,6 +1703,7 @@ _LIVE_SCRIPT = """<script>
     if (updProgress) updProgress.hidden = true;
     if (updPreviewLoading) { updPreviewLoading.hidden = false; updPreviewLoading.textContent = L.upd_loading_plan; }
     if (updPlanList) updPlanList.replaceChildren();
+    if (updPlexClaimBox) updPlexClaimBox.hidden = true;
     if (updCancel) updCancel.hidden = false;
     if (updConfirm) { updConfirm.hidden = false; updConfirm.disabled = true; updConfirm.textContent = L.update_confirm_btn; }
     if (updClose) updClose.hidden = true;

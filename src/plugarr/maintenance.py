@@ -22,6 +22,7 @@ class Maintenance:
         #: ne doit s'executer dessous : la console lit `state` a chaque
         #: rafraichissement.
         self.lock = threading.RLock()
+        self._plex_last_try = 0.0
         #: Une seule operation longue a la fois (sauvegarde manuelle,
         #: sauvegarde planifiee). Ce verrou-la peut etre tenu des minutes, mais
         #: il n'empeche aucune lecture d'etat.
@@ -111,6 +112,9 @@ class Maintenance:
             getattr(self.cfg.vpn, key, "")
             for key in ("wireguard_private_key", "openvpn_password", "openvpn_user")
         )
+        claim = getattr(self.cfg, "plex_claim", "")
+        if claim:
+            secrets.append(claim)
         for secret in sorted(filter(None, secrets), key=len, reverse=True):
             detail = detail.replace(secret, "<masque>")
         detail = re.sub(
@@ -175,6 +179,65 @@ class Maintenance:
             self.alert('backup', False, 'Sauvegarde echouee')
             return report
 
+    def check_plex_claim(self) -> bool:
+        """Detecte une revendication Plex manuelle et cable les integrations automatiquement."""
+        if (
+            not self.cfg.enabled("plex")
+            or self.cfg.services["plex"].adopted
+            or self.cfg.services["plex"].api_key
+        ):
+            return False
+        now_m = time.monotonic()
+        if self._plex_last_try and (now_m - self._plex_last_try) < 60.0:
+            return False
+
+        from .clients import plex as plex_mod
+
+        token = plex_mod.read_token(Path(self.cfg.config_path("plex")))
+        if not token:
+            return False
+        if not self.operation.acquire(blocking=False):
+            return False
+        try:
+            if self.cfg.services["plex"].api_key:
+                return False
+            self._plex_last_try = time.monotonic()
+            self.cfg.services["plex"].api_key = token
+            self.cfg.project_dir = self.project_dir
+
+            from . import compose, dashboard
+            from .wiring import Wirer
+
+            wanted = {
+                "plex/setup",
+                "sonarr/notification/plex",
+                "radarr/notification/plex",
+                "lidarr/notification/plex",
+                "tautulli/setup",
+                "seerr/setup",
+                "notifiarr/ready",
+            }
+            wirer = Wirer(self.cfg)
+            try:
+                plan_names = {s.name for s in wirer.build_plan()}
+                selected = wanted & plan_names
+                results = wirer.execute(selected_steps=selected)
+            finally:
+                wirer.close()
+
+            plex_step = next((r for r in results if r.name == "plex/setup"), None)
+            if plex_step is not None and not plex_step.ok:
+                self.cfg.services["plex"].api_key = ""
+                self.event("cablage automatique Plex", False, "plex")
+                return False
+
+            compose.write_artifacts(self.cfg, self.project_dir)
+            dashboard.write(self.cfg, self.project_dir)
+            self.event("cablage automatique Plex", all(r.ok for r in results), "plex")
+            return True
+        finally:
+            self.operation.release()
+
     def tick(self, now=None):
         now = now or datetime.now().astimezone()
         with self.lock:
@@ -185,9 +248,13 @@ class Maintenance:
         # figer la console qu'une sauvegarde demandee a la main.
         if due:
             self.backup()
+        try:
+            self.check_plex_claim()
+        except Exception:  # noqa: BLE001 - ne doit jamais perturber la maintenance
+            logging.getLogger(__name__).warning('Auto Plex wiring failed; see console history')
 
     def run(self):
-        while not self.stop.wait(30):
+        while not self.stop.wait(15):
             try:
                 self.tick()
             except Exception:  # noqa: BLE001 - keep API/worker failures contained and secrets out of responses

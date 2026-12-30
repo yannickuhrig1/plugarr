@@ -270,3 +270,43 @@ def test_dashboard_plex_card_links_to_web_ui(tmp_path: Path):
     )
     page = dashboard.render(cfg, live=True)
     assert ":32400/web\"" in page
+
+
+def test_maintenance_auto_wires_plex_once_claimed(tmp_path: Path, monkeypatch):
+    from plugarr import compose, dashboard
+    from plugarr.maintenance import Maintenance
+
+    cfg = orchestrator.build_config(
+        services=["plex", "sonarr"],
+        config_root=str(tmp_path / "config"),
+        data_root=str(tmp_path / "data"),
+    )
+    cfg.services["plex"].api_key = ""
+    worker = Maintenance(cfg, tmp_path, persistent=False)
+
+    # No Preferences.xml yet -> no-op
+    assert worker.check_plex_claim() is False
+
+    # User signs in on /web -> Plex writes PlexOnlineToken
+    pref = plex_mod.preferences_path(Path(cfg.config_path("plex")))
+    pref.parent.mkdir(parents=True, exist_ok=True)
+    pref.write_text('<Preferences PlexOnlineToken="auto-tok" />', encoding="utf-8")
+
+    captured = {}
+
+    def fake_execute(self, *, selected_steps=None, **_kw):
+        captured["steps"] = set(selected_steps or ())
+        return [wiring.StepResult(name="plex/setup", ok=True, detail="ok")]
+
+    monkeypatch.setattr(wiring.Wirer, "execute", fake_execute)
+    monkeypatch.setattr(compose, "write_artifacts", lambda *_a, **_kw: [])
+    monkeypatch.setattr(dashboard, "write", lambda *_a, **_kw: None)
+
+    assert worker.check_plex_claim() is True
+    assert cfg.services["plex"].api_key == "auto-tok"
+    assert "plex/setup" in captured["steps"]
+    assert "sonarr/notification/plex" in captured["steps"]
+    assert any(e["action"] == "cablage automatique Plex" for e in worker.state["events"])
+
+    # Already claimed -> idempotent no-op
+    assert worker.check_plex_claim() is False

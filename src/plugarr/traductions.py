@@ -1860,4 +1860,8 @@ EN.update({
     "Fermer et actualiser": "Close and reload",
     "{service} attend sa migration v2 -> v3": "{service} is waiting for its v2 -> v3 migration",
     "ouvrez {url} dans le navigateur pour terminer la migration, puis relancez `plugarr wire`": "open {url} in your browser to finish the migration, then re-run `plugarr wire`",
+    # -- Plex Claim modal & auto-wiring ---------------------------------------
+    "Jeton Plex Claim (facultatif)": "Plex Claim token (optional)",
+    "Collez un jeton depuis plex.tv/claim pour revendiquer et câbler Plex dès le démarrage. Sinon, connectez-vous sur /web après l'installation : PlugArr détectera automatiquement votre connexion.": "Paste a token from plex.tv/claim to claim and wire Plex on startup. Otherwise, sign in at /web after installing: PlugArr will detect your connection automatically.",
+    "Jeton Plex Claim invalide (doit commencer par claim-).": "Invalid Plex Claim token (must start with claim-).",
 })

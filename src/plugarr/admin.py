@@ -25,6 +25,7 @@ from __future__ import annotations
 import hmac
 import json
 import os
+import re
 import secrets
 import shutil
 import sys
@@ -1482,6 +1483,17 @@ class _Handler(BaseHTTPRequestHandler):
                     )
                     return
 
+            raw_claim = str(payload.get("plex_claim") or "").strip()
+            if raw_claim:
+                if not re.fullmatch(r"claim-[A-Za-z0-9_-]{4,120}", raw_claim):
+                    self._json(
+                        {"error": t("Jeton Plex Claim invalide (doit commencer par claim-).")},
+                        HTTPStatus.BAD_REQUEST,
+                    )
+                    return
+                if "plex" in requested:
+                    self.cfg.plex_claim = raw_claim
+
             nouveaux = [
                 sid
                 for sid in catalog.resolve_dependencies([*requested, *self.cfg.services])
@@ -1574,6 +1586,9 @@ class _Handler(BaseHTTPRequestHandler):
                     HTTPStatus.OK if ok else HTTPStatus.INTERNAL_SERVER_ERROR,
                 )
             finally:
+                if raw_claim and self.cfg.enabled("plex") and self.cfg.services["plex"].api_key:
+                    self.cfg.plex_claim = ""
+                    compose.write_artifacts(self.cfg, self.project_dir)
                 if not finished:
                     self.update_progress.finish(False, t("Installation interrompue"))
             return

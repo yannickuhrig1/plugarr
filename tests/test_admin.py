@@ -745,3 +745,33 @@ def test_connections_entries_skips_unclaimed_plex_notifications(tmp_path):
     cfg.services["plex"].api_key = "fake-plex-token"
     ids_claimed = {e["id"] for e in connections.entries(cfg)}
     assert "sonarr/notification/plex" in ids_claimed
+
+
+def test_add_plex_accepts_valid_claim_and_rejects_invalid_claim(server, cfg, monkeypatch):
+    base, _ = server
+    captured = {}
+
+    def fake_add_services(cfg_arg, _dir, service_ids, **_kw):
+        captured["services"] = list(service_ids)
+        captured["claim"] = cfg_arg.plex_claim
+        return True, "Plex installe", list(service_ids)
+
+    monkeypatch.setattr(admin.orchestrator, "add_services", fake_add_services)
+
+    status_bad, _body_bad, _ = call(
+        base + "/api/add",
+        method="POST",
+        payload={"service": "plex", "plex_claim": "bad-token"},
+    )
+    assert status_bad == 400
+    assert captured == {}
+
+    status_ok, body_ok, _ = call(
+        base + "/api/add",
+        method="POST",
+        payload={"service": "plex", "plex_claim": "claim-ValidToken123"},
+    )
+    assert status_ok == 200
+    assert json.loads(body_ok)["ok"] is True
+    assert captured == {"services": ["plex"], "claim": "claim-ValidToken123"}
+    cfg.plex_claim = ""

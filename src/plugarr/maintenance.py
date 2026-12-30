@@ -2,12 +2,13 @@
 import json
 import logging
 import re
+import shutil
 import threading
 import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import sauvegarde
+from . import notifications, sauvegarde
 
 #: Periode de grace apres une sauvegarde a froid pour laisser les conteneurs
 #: redemarrer et passer leurs healthchecks sans declencher de fausses alertes.
@@ -39,7 +40,11 @@ class Maintenance:
         self.path = project_dir / '.plugarr-maintenance.json'
         self.state = {'events': [], 'connections': {}, 'alerts': {}, 'last_backup': None,
                       'schedule': {'enabled': False, 'days': 1, 'hour': 3, 'keep': 7},
-                      'notifications': {'services': True, 'backup': True, 'vpn': True},
+                      'notifications': {
+                          'services': True, 'backup': True, 'vpn': True,
+                          'disk': True, 'disk_threshold_gb': 20, 'disk_threshold_pct': 10,
+                      },
+                      'notification_channels': {},
                       'last_attempt': None, 'last_backup_error': None,
                       'intentional_stops': [], 'archives': []}
         if persistent and self.path.exists():
@@ -56,7 +61,11 @@ class Maintenance:
 
     def snapshot(self):
         with self.lock:
-            return json.loads(json.dumps(self.state))
+            snap = json.loads(json.dumps(self.state))
+        snap['notification_channels'] = notifications.redact_channels(
+            snap.get('notification_channels')
+        )
+        return snap
 
     def event(self, action, ok, service=''):
         with self.lock:
@@ -98,6 +107,7 @@ class Maintenance:
             return time.monotonic() < self._surveillance_en_pause_jusqua
 
     def alert(self, key, active, title):
+        dispatch_payload = None
         with self.lock:
             previous = self.state['alerts'].get(key)
             if previous and previous['active'] == active:
@@ -106,10 +116,32 @@ class Maintenance:
                 return
             self.state['alerts'][key] = {'active': active, 'title': title, 'at': stamp()}
             self.event('alerte' if active else 'retour a la normale', not active, key)
+            category = str(key).split(':')[0]
+            if self.state['notifications'].get(category) is True:
+                channels = json.loads(json.dumps(self.state.get('notification_channels') or {}))
+                if any(isinstance(v, dict) and v.get('enabled') for v in channels.values()):
+                    dispatch_payload = (channels, str(self.cfg.project_name), str(key), bool(active), str(title))
+        if dispatch_payload is not None:
+            channels, project, akey, aactive, atitle = dispatch_payload
+            threading.Thread(
+                target=self._send_external_alert,
+                args=(channels, project, akey, aactive, atitle),
+                daemon=True,
+            ).start()
+
+    @staticmethod
+    def _send_external_alert(channels, project, key, active, title):
+        try:
+            notifications.dispatch_alert(
+                channels, project=project, key=key, active=active, title=title
+            )
+        except Exception:  # noqa: BLE001 - ne doit jamais perturber la maintenance
+            logging.getLogger(__name__).warning('External notification dispatch failed')
 
     def configure(self, payload):
-        schedule, notifications = payload.get('schedule', {}), payload.get('notifications', {})
-        if not isinstance(schedule, dict) or not isinstance(notifications, dict):
+        schedule, notif = payload.get('schedule', {}), payload.get('notifications', {})
+        channels_in = payload.get('channels')
+        if not isinstance(schedule, dict) or not isinstance(notif, dict):
             raise TypeError('Parametres invalides')
         if set(schedule) - {'enabled', 'days', 'hour', 'keep'}:
             raise ValueError('Parametre de planification inconnu')
@@ -118,11 +150,25 @@ class Maintenance:
                 raise ValueError(f'{key}: valeur hors limites')
         if 'enabled' in schedule and type(schedule['enabled']) is not bool:
             raise ValueError('enabled doit etre un booleen')
-        if set(notifications) - {'services', 'backup', 'vpn'} or any(type(v) is not bool for v in notifications.values()):
+        allowed_notif = {'services', 'backup', 'vpn', 'disk', 'disk_threshold_gb', 'disk_threshold_pct'}
+        if set(notif) - allowed_notif:
             raise ValueError('Preferences de notification invalides')
+        for key in ('services', 'backup', 'vpn', 'disk'):
+            if key in notif and type(notif[key]) is not bool:
+                raise ValueError('Preferences de notification invalides')
+        for key, low, high in [('disk_threshold_gb', 1, 5000), ('disk_threshold_pct', 1, 50)]:
+            if key in notif and (type(notif[key]) is not int or not low <= notif[key] <= high):
+                raise ValueError(f'{key}: valeur hors limites')
         with self.lock:
+            merged_channels = None
+            if channels_in is not None:
+                merged_channels = notifications.merge_channels(
+                    self.state.get('notification_channels'), channels_in
+                )
             self.state['schedule'].update(schedule)
-            self.state['notifications'].update(notifications)
+            self.state['notifications'].update(notif)
+            if merged_channels is not None:
+                self.state['notification_channels'] = merged_channels
             self.save()
 
     def safe_error(self, exc: Exception) -> str:
@@ -140,6 +186,10 @@ class Maintenance:
         claim = getattr(self.cfg, "plex_claim", "")
         if claim:
             secrets.append(claim)
+        with self.lock:
+            secrets.extend(
+                notifications.collect_secrets(self.state.get("notification_channels"))
+            )
         for secret in sorted(filter(None, secrets), key=len, reverse=True):
             detail = detail.replace(secret, "<masque>")
         detail = re.sub(
@@ -343,6 +393,42 @@ class Maintenance:
         finally:
             self.operation.release()
 
+    def check_disk_space(self) -> list[dict]:
+        """Controle l'espace libre des racines DATA_ROOT et CONFIG_ROOT."""
+        with self.lock:
+            notif = dict(self.state['notifications'])
+        if not notif.get('disk', True):
+            return []
+        min_gb = int(notif.get('disk_threshold_gb', 20))
+        min_pct = int(notif.get('disk_threshold_pct', 10))
+        seen_devs: set[int] = set()
+        checks: list[dict] = []
+        for label, raw_path in (('data', self.cfg.data_root), ('config', self.cfg.config_root)):
+            p = Path(raw_path)
+            while not p.exists() and p != p.parent:
+                p = p.parent
+            if not p.exists():
+                continue
+            try:
+                dev = p.stat().st_dev
+                if dev in seen_devs:
+                    continue
+                seen_devs.add(dev)
+                usage = shutil.disk_usage(p)
+            except OSError:
+                continue
+            free_gb = usage.free / 1_073_741_824
+            free_pct = (usage.free / usage.total * 100.0) if usage.total else 100.0
+            low = free_gb < min_gb or free_pct < min_pct
+            title = (
+                f"Espace disque faible ({label}) : {free_gb:.1f} Go libres ({free_pct:.0f} %)"
+                if low
+                else f"Espace disque ({label})"
+            )
+            self.alert(f"disk:{label}", low, title)
+            checks.append({"label": label, "free_gb": round(free_gb, 1), "free_pct": round(free_pct, 1), "low": low})
+        return checks
+
     def tick(self, now=None):
         now = now or datetime.now().astimezone()
         with self.lock:
@@ -353,6 +439,10 @@ class Maintenance:
         # figer la console qu'une sauvegarde demandee a la main.
         if due:
             self.backup()
+        try:
+            self.check_disk_space()
+        except Exception:  # noqa: BLE001
+            logging.getLogger(__name__).warning('Disk space check failed; see console history')
         try:
             self.check_plex_claim()
         except Exception:  # noqa: BLE001 - ne doit jamais perturber la maintenance

@@ -89,6 +89,7 @@ a = Analysis(
         # l'executable s'appelle plugarr-admin.exe.
         "plugarr.gestionnaire",
         "plugarr.changelog",
+        "plugarr.notifications",
         "plugarr.fenetre",
         "plugarr.tunnel",
         "plugarr.coffre",

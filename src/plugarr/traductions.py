@@ -1939,4 +1939,16 @@ EN.update({
     "{n} liaison(s) réparée(s).": "{n} link(s) repaired.",
     "{rep} réparée(s), {fail} encore en échec.": "{rep} repaired, {fail} still failing.",
     "Réparation interrompue": "Repair interrupted",
+    # -- Notifications externes & espace disque (v0.23.3) ---------------------
+    "URL de notification invalide.": "Invalid notification URL.",
+    "L'URL doit commencer par http:// ou https://.": "URL must start with http:// or https://.",
+    "Valeur de notification invalide.": "Invalid notification value.",
+    "Configuration de notifications invalide.": "Invalid notification configuration.",
+    "Fournisseur de notification inconnu.": "Unknown notification provider.",
+    "Jeton Telegram ou chat_id manquant.": "Missing Telegram bot token or chat_id.",
+    "Topic ntfy manquant.": "Missing ntfy topic.",
+    "Jeton Gotify manquant.": "Missing Gotify token.",
+    "Notification envoyée ({code}).": "Notification sent ({code}).",
+    "Refus du serveur ({code}).": "Server rejected request ({code}).",
+    "Message de test PlugArr": "PlugArr test message",
 })

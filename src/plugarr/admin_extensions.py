@@ -2,11 +2,12 @@
 from concurrent.futures import ThreadPoolExecutor
 from http import HTTPStatus
 
-from . import connections, selfupdate, veille, wizard_graph
+from . import connections, notifications, selfupdate, veille, wizard_graph
 
 GET_ROUTES = {'/api/maintenance', '/api/connections', '/api/self-update', '/api/veille'}
 POST_ROUTES = {
     '/api/maintenance',
+    '/api/notifications/test',
     '/api/connections/test',
     '/api/connections/test-all',
     '/api/connections/repair',
@@ -37,6 +38,25 @@ def post(handler, route, payload):
             handler._json({'ok': True})
         except (ValueError, TypeError) as exc:
             handler._json({'error': str(exc)}, HTTPStatus.BAD_REQUEST)
+        return
+    if route == '/api/notifications/test':
+        provider = str(payload.get('provider') or '').strip()
+        raw_cfg = payload.get('config') if isinstance(payload.get('config'), dict) else {}
+        if provider not in notifications.PROVIDERS:
+            handler._json({'ok': False, 'error': 'Fournisseur de notification inconnu.'}, HTTPStatus.BAD_REQUEST)
+            return
+        with maintenance.lock:
+            existing = maintenance.state.get('notification_channels') or {}
+        try:
+            merged = notifications.merge_channels(existing, {provider: raw_cfg})
+        except ValueError as exc:
+            handler._json({'ok': False, 'error': str(exc)}, HTTPStatus.BAD_REQUEST)
+            return
+        ok, message = notifications.test_channel(
+            provider, merged[provider], project=handler.cfg.project_name
+        )
+        maintenance.event('test notification', ok, provider)
+        handler._json({'ok': ok, 'message': message}, HTTPStatus.OK if ok else HTTPStatus.BAD_GATEWAY)
         return
     if route == '/api/self-update':
         try:

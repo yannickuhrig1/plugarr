@@ -481,8 +481,57 @@ PANELS = connection_map.MARKUP + '''
     <label><input id="notify-services" type="checkbox" checked>Services</label>
     <label><input id="notify-backup" type="checkbox" checked>Sauvegardes</label>
     <label><input id="notify-vpn" type="checkbox" checked>VPN</label>
+    <label><input id="notify-disk" type="checkbox" checked>Espace disque</label>
+    <div class="actions">
+      <label>Seuil disque (Go) <input id="disk-threshold-gb" type="number" min="1" max="5000" value="20" required></label>
+      <label>Seuil disque (%) <input id="disk-threshold-pct" type="number" min="1" max="50" value="10" required></label>
+    </div>
     <p><button type="submit">Enregistrer les préférences</button></p>
     <p id="settings-status" class="note" role="status"></p>
+  </form>
+  <form id="notif-channels-form">
+    <h3>Notifications externes</h3>
+    <p class="note">Recevez les alertes sur Discord, Telegram, ntfy, Gotify ou un webhook. Les secrets déjà enregistrés restent masqués : laissez un champ secret vide pour le conserver.</p>
+    <div class="idx-item">
+      <label><input id="nc-discord-enabled" type="checkbox"> <strong>Discord</strong></label>
+      <label>Webhook URL <input id="nc-discord-webhook_url" type="password" autocomplete="off" placeholder="https://discord.com/api/webhooks/…"></label>
+      <button type="button" class="outil" data-test-notif="discord">Envoyer un test</button>
+    </div>
+    <div class="idx-item">
+      <label><input id="nc-telegram-enabled" type="checkbox"> <strong>Telegram</strong></label>
+      <div class="actions">
+        <label>Bot Token <input id="nc-telegram-bot_token" type="password" autocomplete="off"></label>
+        <label>Chat ID <input id="nc-telegram-chat_id" type="text" autocomplete="off"></label>
+      </div>
+      <button type="button" class="outil" data-test-notif="telegram">Envoyer un test</button>
+    </div>
+    <div class="idx-item">
+      <label><input id="nc-ntfy-enabled" type="checkbox"> <strong>ntfy</strong></label>
+      <div class="actions">
+        <label>URL serveur <input id="nc-ntfy-url" type="url" placeholder="https://ntfy.sh"></label>
+        <label>Topic <input id="nc-ntfy-topic" type="text"></label>
+        <label>Jeton (optionnel) <input id="nc-ntfy-token" type="password" autocomplete="off"></label>
+      </div>
+      <button type="button" class="outil" data-test-notif="ntfy">Envoyer un test</button>
+    </div>
+    <div class="idx-item">
+      <label><input id="nc-gotify-enabled" type="checkbox"> <strong>Gotify</strong></label>
+      <div class="actions">
+        <label>URL serveur <input id="nc-gotify-url" type="url" placeholder="https://gotify.exemple.fr"></label>
+        <label>App Token <input id="nc-gotify-token" type="password" autocomplete="off"></label>
+      </div>
+      <button type="button" class="outil" data-test-notif="gotify">Envoyer un test</button>
+    </div>
+    <div class="idx-item">
+      <label><input id="nc-webhook-enabled" type="checkbox"> <strong>Webhook générique</strong></label>
+      <div class="actions">
+        <label>URL <input id="nc-webhook-url" type="url" placeholder="https://…"></label>
+        <label>En-tête secret (optionnel) <input id="nc-webhook-secret_header" type="password" autocomplete="off"></label>
+      </div>
+      <button type="button" class="outil" data-test-notif="webhook">Envoyer un test</button>
+    </div>
+    <p><button type="submit">Enregistrer les canaux</button></p>
+    <p id="notif-channels-status" class="note" role="status"></p>
   </form>
   <form id="storage-form">
     <h3>Répertoires de téléchargement et catégories</h3>
@@ -775,7 +824,19 @@ async function refresh(){
     });
     if(!loadedSettings){
       ['enabled','days','hour','keep'].forEach(k=>{const el=$('schedule-'+k);if(k==='enabled')el.checked=d.schedule[k];else el.value=d.schedule[k]});
-      ['services','backup','vpn'].forEach(k=>$('notify-'+k).checked=d.notifications[k]);
+      ['services','backup','vpn','disk'].forEach(k=>{const el=$('notify-'+k);if(el&&k in d.notifications)el.checked=!!d.notifications[k]});
+      if($('disk-threshold-gb')&&d.notifications.disk_threshold_gb)$('disk-threshold-gb').value=d.notifications.disk_threshold_gb;
+      if($('disk-threshold-pct')&&d.notifications.disk_threshold_pct)$('disk-threshold-pct').value=d.notifications.disk_threshold_pct;
+      const ch=d.notification_channels||{};
+      ['discord','telegram','ntfy','gotify','webhook'].forEach(p=>{
+        const c=ch[p]||{};
+        const en=$('nc-'+p+'-enabled');if(en)en.checked=!!c.enabled;
+        Object.entries(c).forEach(([k,v])=>{
+          if(k==='enabled'||k.startsWith('has_'))return;
+          const inp=$('nc-'+p+'-'+k);
+          if(inp&&typeof v==='string'&&v)inp.value=v;
+        });
+      });
       loadedSettings=true;
     }
   }catch(e){$('settings-status').textContent=e.message}
@@ -783,10 +844,44 @@ async function refresh(){
 $('schedule-form').onsubmit=async e=>{
   e.preventDefault();
   try{
-    await api('maintenance',{schedule:{enabled:$('schedule-enabled').checked,days:+$('schedule-days').value,hour:+$('schedule-hour').value,keep:+$('schedule-keep').value},notifications:{services:$('notify-services').checked,backup:$('notify-backup').checked,vpn:$('notify-vpn').checked}});
+    await api('maintenance',{schedule:{enabled:$('schedule-enabled').checked,days:+$('schedule-days').value,hour:+$('schedule-hour').value,keep:+$('schedule-keep').value},notifications:{services:$('notify-services').checked,backup:$('notify-backup').checked,vpn:$('notify-vpn').checked,disk:$('notify-disk').checked,disk_threshold_gb:+$('disk-threshold-gb').value,disk_threshold_pct:+$('disk-threshold-pct').value}});
     $('settings-status').textContent='Préférences enregistrées.';
   }catch(err){$('settings-status').textContent=err.message}
 };
+function readChannelForm(p){
+  const map={
+    discord:['webhook_url'],
+    telegram:['bot_token','chat_id'],
+    ntfy:['url','topic','token'],
+    gotify:['url','token'],
+    webhook:['url','secret_header']
+  };
+  const cfg={enabled:!!($('nc-'+p+'-enabled')&&$('nc-'+p+'-enabled').checked)};
+  (map[p]||[]).forEach(f=>{const inp=$('nc-'+p+'-'+f);if(inp)cfg[f]=inp.value||'';});
+  return cfg;
+}
+const ncForm=$('notif-channels-form');
+if(ncForm)ncForm.onsubmit=async e=>{
+  e.preventDefault();
+  const channels={};
+  ['discord','telegram','ntfy','gotify','webhook'].forEach(p=>{channels[p]=readChannelForm(p);});
+  try{
+    await api('maintenance',{channels});
+    $('notif-channels-status').textContent='Canaux enregistrés.';
+  }catch(err){$('notif-channels-status').textContent=err.message;}
+};
+document.querySelectorAll('[data-test-notif]').forEach(btn=>{
+  btn.onclick=async()=>{
+    const p=btn.dataset.testNotif;
+    btn.disabled=true;
+    $('notif-channels-status').textContent='Envoi du test ('+p+')…';
+    try{
+      const d=await api('notifications/test',{provider:p,config:readChannelForm(p)});
+      $('notif-channels-status').textContent=d.message||d.error||(d.ok?'OK':'Échec');
+    }catch(err){$('notif-channels-status').textContent=err.message;}
+    finally{btn.disabled=false;}
+  };
+});
 
 const graph=()=>window.PlugArrMap.load(api,refresh);
 $('check-self').onclick=async()=>{

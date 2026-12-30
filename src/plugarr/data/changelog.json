@@ -1,5 +1,25 @@
 [
   {
+    "version": "0.23.3",
+    "date": "2026-12-30",
+    "fr": {
+      "title": "Notifications externes et alertes d'espace disque",
+      "items": [
+        "Prise en charge de Discord, Telegram, ntfy, Gotify et Webhook générique pour recevoir les alertes de la console.",
+        "Bouton « Envoyer un test » par canal et masquage strict des secrets côté serveur.",
+        "Alertes d'espace disque configurables (seuil en Go et en %) dans l'onglet Paramètres."
+      ]
+    },
+    "en": {
+      "title": "External notifications and disk space alerts",
+      "items": [
+        "Support for Discord, Telegram, ntfy, Gotify, and generic Webhooks for console alerts.",
+        "Per-channel \"Send test\" button with strict server-side secret redaction.",
+        "Configurable disk space alerts (GB and % thresholds) in the Settings tab."
+      ]
+    }
+  },
+  {
     "version": "0.23.2",
     "date": "2026-12-30",
     "fr": {

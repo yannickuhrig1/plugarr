@@ -588,6 +588,28 @@ PANELS = connection_map.MARKUP + '''
     <p><button type="submit">Appliquer les répertoires</button></p>
     <p id="storage-status" class="note" role="status"></p>
   </form>
+  <form id="reverse-proxy-form">
+    <h3>Export Reverse Proxy (HTTPS)</h3>
+    <p class="note">Générez un fichier prêt à l’emploi pour exposer vos interfaces web derrière Caddy, Traefik, Nginx ou Tailscale Serve.</p>
+    <div class="actions">
+      <label>Domaine <input id="rp-domain" type="text" placeholder="media.exemple.fr" required></label>
+      <label>Format
+        <select id="rp-format">
+          <option value="caddy">Caddyfile</option>
+          <option value="traefik">Traefik (YAML)</option>
+          <option value="nginx">Nginx</option>
+          <option value="tailscale">Tailscale Serve</option>
+        </select>
+      </label>
+    </div>
+    <div class="actions">
+      <button type="submit">Générer</button>
+      <button type="button" class="outil" id="rp-copy" hidden>Copier</button>
+      <button type="button" class="outil" id="rp-download" hidden>Télécharger</button>
+    </div>
+    <p id="rp-status" class="note" role="status"></p>
+    <pre id="rp-output" class="rapport" hidden></pre>
+  </form>
 </section>'''
 
 SCRIPT = r'''<script>
@@ -963,6 +985,29 @@ if(gsForm)gsForm.onsubmit=async e=>{
   }catch(err){$('gs-status').textContent=err.message;}
 };
 
+const rpForm=$('reverse-proxy-form');
+let rpLast={content:'',filename:''};
+if(rpForm){
+  rpForm.onsubmit=async e=>{
+    e.preventDefault();
+    const dom=($('rp-domain').value||'').trim();
+    const fmt=$('rp-format').value;
+    try{
+      const d=await api('reverse-proxy?format='+encodeURIComponent(fmt)+'&domain='+encodeURIComponent(dom));
+      rpLast={content:d.content||'',filename:d.filename||'proxy.conf'};
+      const out=$('rp-output');out.textContent=rpLast.content;out.hidden=false;
+      $('rp-copy').hidden=false;$('rp-download').hidden=false;
+      $('rp-status').textContent=d.services.length+' service(s) exporté(s) ('+rpLast.filename+').';
+    }catch(err){$('rp-status').textContent=err.message;}
+  };
+  $('rp-copy').onclick=()=>{if(rpLast.content)navigator.clipboard.writeText(rpLast.content).then(()=>{$('rp-status').textContent='Copié !';});};
+  $('rp-download').onclick=()=>{
+    if(!rpLast.content)return;
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([rpLast.content],{type:'text/plain;charset=utf-8'}));
+    a.download=rpLast.filename;a.click();
+  };
+}
 const graph=()=>window.PlugArrMap.load(api,refresh);
 $('check-self').onclick=async()=>{
   const button=$('check-self');button.disabled=true;$('self-status').textContent='Recherche…';
@@ -1079,7 +1124,9 @@ async function veille(){
   }catch(e){$('veille-etat').textContent='Veille indisponible : '+e.message}finally{veilleEnCours=false}
 }
 
-function renderConfiguredIndexers(rows){
+let idxDownloadClients=[];
+function renderConfiguredIndexers(rows,clients){
+  if(Array.isArray(clients))idxDownloadClients=clients;
   const box=$('idx-configured');if(!box)return;
   const badge=$('nav-indexers-count');
   if(badge)badge.textContent=String((rows||[]).length);
@@ -1087,16 +1134,36 @@ function renderConfiguredIndexers(rows){
   if(!rows||!rows.length){
     const p=el('p','Aucun indexeur configuré dans Prowlarr.');p.className='note';box.append(p);return;
   }
+  const showRouting=idxDownloadClients.length>=2;
   const tbl=el('table');tbl.className='idx-table';
   const thead=el('thead'),hr=el('tr');
-  ['Nom','Protocole','État'].forEach(h=>hr.append(el('th',h)));
+  (showRouting?['Nom','Protocole','Client','État']:['Nom','Protocole','État']).forEach(h=>hr.append(el('th',h)));
   thead.append(hr);tbl.append(thead);
   const tbody=el('tbody');
   rows.forEach(r=>{
     const tr=el('tr');
     const st=el('span',r.enable?'Actif':'Désactivé');st.className='idx-tag '+(r.enable?'ok':'warn');
     const tdSt=el('td');tdSt.append(st);
-    tr.append(el('td',r.name||'?'),el('td',r.protocol||'—'),tdSt);
+    tr.append(el('td',r.name||'?'),el('td',r.protocol||'—'));
+    if(showRouting){
+      const tdCli=el('td');
+      const sel=document.createElement('select');
+      const optAuto=document.createElement('option');optAuto.value='0';optAuto.textContent='Automatique';sel.append(optAuto);
+      idxDownloadClients.filter(c=>!r.protocol||!c.protocol||c.protocol.toLowerCase()===r.protocol.toLowerCase()).forEach(c=>{
+        const o=document.createElement('option');o.value=String(c.id);o.textContent=c.name;sel.append(o);
+      });
+      sel.value=String(r.download_client_id||0);
+      sel.onchange=async()=>{
+        sel.disabled=true;
+        try{
+          await api('indexers/download-client',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({indexer_id:r.id,download_client_id:+sel.value})});
+        }catch(err){alert(err.message||'Erreur');}
+        finally{sel.disabled=false;}
+      };
+      tdCli.append(sel);
+      tr.append(tdCli);
+    }
+    tr.append(tdSt);
     tbody.append(tr);
   });
   tbl.append(tbody);box.append(tbl);
@@ -1129,7 +1196,7 @@ async function loadIndexers(){
     }
     banner.hidden=true;
     setIndexersControlsEnabled(true);
-    renderConfiguredIndexers(d.configured||[]);
+    renderConfiguredIndexers(d.configured||[],d.download_clients||[]);
   }catch(err){
     banner.textContent=err.message||'Impossible de lire Prowlarr.';
     banner.hidden=false;

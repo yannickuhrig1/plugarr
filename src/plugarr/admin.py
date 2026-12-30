@@ -61,6 +61,7 @@ from . import (
     mcp_http,
     orchestrator,
     phone_share,
+    reverse_proxy_export,
     sauvegarde,
     storage_manager,
     telephone,
@@ -1145,6 +1146,14 @@ class _Handler(BaseHTTPRequestHandler):
                     "loopback_only": listening in ("127.0.0.1", "localhost", "::1"),
                 }
             )
+        elif route == "/api/reverse-proxy":
+            query = parse_qs(urlparse(self.path).query)
+            fmt = query.get("format", ["caddy"])[0]
+            domain = query.get("domain", [""])[0]
+            try:
+                self._json(reverse_proxy_export.generate(self.cfg, fmt, domain))
+            except ValueError as exc:
+                self._json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
         elif route == "/api/storage":
             self._json(storage_manager.snapshot(self.cfg))
         elif route == "/api/indexers":
@@ -1617,6 +1626,10 @@ class _Handler(BaseHTTPRequestHandler):
             elif route == "/api/indexers/backup/import":
                 result = self.indexer_session.import_backup(self.cfg, payload)
                 self.maintenance.event("import indexeur", result["ok"], result["name"])
+                self._json(result)
+            elif route == "/api/indexers/download-client":
+                result = self.indexer_session.set_download_client(self.cfg, payload)
+                self.maintenance.event("routage indexeur", result["ok"], str(result["indexer_id"]))
                 self._json(result)
         except ValueError as exc:
             self._json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)

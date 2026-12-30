@@ -90,6 +90,7 @@ a = Analysis(
         "plugarr.gestionnaire",
         "plugarr.changelog",
         "plugarr.notifications",
+        "plugarr.reverse_proxy_export",
         "plugarr.fenetre",
         "plugarr.tunnel",
         "plugarr.coffre",

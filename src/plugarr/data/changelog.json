@@ -1,5 +1,27 @@
 [
   {
+    "version": "0.23.5",
+    "date": "2026-12-30",
+    "fr": {
+      "title": "Routage par indexeur, export Reverse Proxy et script Proxmox VE",
+      "items": [
+        "Routage par indexeur dans l'onglet Indexeurs : assignez un client de téléchargement précis à chaque indexeur Prowlarr lorsque plusieurs clients sont présents.",
+        "Nouvel export Reverse Proxy (HTTPS) dans Paramètres : générez vos fichiers Caddyfile, Traefik YAML, Nginx ou Tailscale Serve prêts à copier/télécharger.",
+        "Nouveau script helper Proxmox VE (scripts/proxmox/plugarr-lxc.sh) et documentation docs/PROXMOX.md avec option passthrough GPU.",
+        "Synchronisation complète de la documentation (README, ROADMAP FR/EN) et du site web."
+      ]
+    },
+    "en": {
+      "title": "Per-indexer routing, Reverse Proxy export & Proxmox VE script",
+      "items": [
+        "Per-indexer download client routing in the Indexers tab when multiple Prowlarr download clients are configured.",
+        "New HTTPS Reverse Proxy export in Settings: generate ready-to-use Caddyfile, Traefik YAML, Nginx, or Tailscale Serve configs.",
+        "New Proxmox VE LXC helper script (scripts/proxmox/plugarr-lxc.sh) and docs/PROXMOX.md with optional GPU passthrough.",
+        "Full sync of documentation (README, ROADMAP FR/EN) and project website."
+      ]
+    }
+  },
+  {
     "version": "0.23.4",
     "date": "2026-12-30",
     "fr": {

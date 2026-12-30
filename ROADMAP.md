@@ -5,9 +5,9 @@
 Où en est PlugArr, ce qui vient ensuite, et pourquoi. Tenue à jour à chaque
 séance de travail.
 
-**Dernière mise à jour : 30 décembre 2026** — version publiée : **0.23.4**
+**Dernière mise à jour : 30 décembre 2026** — version publiée : **0.23.5**
 
-> **État courant (`main`)** : **Deluge** passe désormais derrière Gluetun lorsque le VPN est actif, `plex_claim` est caviardé dans tous les journaux/sorties IA, et la console d'administration intègre un **lecteur de journaux caviardés** (`GET /api/logs`, bouton *journaux* sur chaque carte). Ils complètent **Plex `1.43.6`**, **Tautulli `2.19.2`**, **Notifiarr `0.11.0`**, **Jellystat `1.1.12`** (+ PostgreSQL `15.20-alpine`), **Tracearr `supervised-3.5.0`**, le **pilotage Gluetun dans la console**, la **console intégralement traduite en anglais** et l'export mobile **Dashboarr**.
+> **État courant (`main`)** : PlugArr `0.23.5` intègre la **désinstallation propre** d'un service, la **restauration de sauvegardes** (archive locale ou import `.zip`), le **recâblage / réparation en un clic**, les **filtres et actions groupées** sur l'onglet Services, les **notifications externes** (Discord, Telegram, ntfy, Gotify, Webhook) + **alertes disque**, le **transcodage matériel GPU** (Intel/AMD `/dev/dri`, NVIDIA) pour Jellyfin & Plex, le **routage par indexeur Prowlarr**, l'**export Reverse Proxy HTTPS** (Caddy, Traefik, Nginx, Tailscale) et le **script LXC Proxmox VE** ([docs/PROXMOX.md](docs/PROXMOX.md)). Restent en attente de matériel ou de signature externe : la signature de code Windows/`winget` et la validation matérielle Unraid / Synology / UGREEN.
 
 ---
 
@@ -303,7 +303,7 @@ Tous les services initialement prévus dans cette section (**Bazarr**, **Wizarr*
 
 ### Distribution à étudier
 
-- [ ] **Proxmox VE Helper-Scripts / Community Scripts** — Étudier l’ajout de PlugArr au catalogue des scripts communautaires Proxmox afin de simplifier son installation. Vérifier les critères d’admission, le mode de déploiement adapté et la maintenance du script avant toute proposition.
+- [x] **Proxmox VE Helper-Scripts / Community Scripts** — Script LXC Debian 12 non privilégié fourni (`scripts/proxmox/plugarr-lxc.sh`) et documenté (`docs/PROXMOX.md`), avec option passthrough GPU `/dev/dri`. Soumission au catalogue communautaire à suivre.
 
 ---
 
@@ -700,10 +700,7 @@ Où en est chaque point :
       regroupe déjà par protocole : il suffira d'inscrire le nouveau client dans
       `downloadclients.ORDRE_AUTO`. Reste ouvert tant qu'aucun second client
       Usenet n'existe pour le vérifier.
-- [ ] Étudier l'affectation **par indexeur**, que Prowlarr et les *arr offrent en
-      option avancée (« Download Client - Select and specify which download
-      client is used for grabs from this indexer »). C'est plus fin que le choix
-      global, et c'est la seule voie officielle pour router par source.
+- [x] Affectation **par indexeur** dans la console d'administration (onglet Indexeurs) : lorsqu'au moins deux clients de téléchargement existent dans Prowlarr, un sélecteur par ligne permet de choisir le client cible (`POST /api/indexers/download-client`).
 
 **Une précision sur la demande.** Seerr n'entre pas dans ce choix : il ne
 connaît aucun client de téléchargement. Il déclare Sonarr et Radarr, et c'est

@@ -1958,4 +1958,7 @@ EN.update({
     "Le mot de passe doit contenir au moins 8 caractères.": "Password must be at least 8 characters long.",
     "Suppression du mot de passe interdite hors 127.0.0.1.": "Clearing the password is not allowed outside 127.0.0.1.",
     "Paramètres enregistrés.": "Settings saved.",
+    # -- Export reverse proxy (v0.23.5) ---------------------------------------
+    "Nom de domaine invalide.": "Invalid domain name.",
+    "Format de reverse proxy inconnu.": "Unknown reverse proxy format.",
 })

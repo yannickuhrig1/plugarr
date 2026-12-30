@@ -27,6 +27,7 @@ JSON_ROUTES = frozenset(
         "/api/indexers/search",
         "/api/indexers/add",
         "/api/indexers/backup/import",
+        "/api/indexers/download-client",
     }
 )
 POST_ROUTES = JSON_ROUTES | frozenset({"/api/indexers/backup"})
@@ -100,11 +101,35 @@ class AdminIndexerSession:
                 "name": str(entry.get("name", "?")),
                 "protocol": str(entry.get("protocol", "")),
                 "enable": bool(entry.get("enable", True)),
+                "download_client_id": int(entry.get("downloadClientId") or 0),
             }
             for entry in indexers.configured()
         ]
         rows.sort(key=lambda r: r["name"].casefold())
         return rows
+
+    @staticmethod
+    def _download_clients(client: ArrClient | None) -> list[dict[str, Any]]:
+        if client is None:
+            return []
+        try:
+            raw = client.get("/downloadclient")
+        except (WiringError, OSError, ValueError):
+            return []
+        if not isinstance(raw, list):
+            return []
+        out: list[dict[str, Any]] = []
+        for entry in raw:
+            if not isinstance(entry, dict) or entry.get("id") is None:
+                continue
+            out.append(
+                {
+                    "id": int(entry["id"]),
+                    "name": str(entry.get("name", "?")),
+                    "protocol": str(entry.get("protocol", "")),
+                }
+            )
+        return out
 
     def overview(self, cfg: StackConfig) -> dict[str, Any]:
         if not cfg.enabled("prowlarr"):
@@ -113,6 +138,7 @@ class AdminIndexerSession:
                 "reachable": False,
                 "count": 0,
                 "configured": [],
+                "download_clients": [],
             }
         try:
             indexers = self._open(cfg)
@@ -123,6 +149,7 @@ class AdminIndexerSession:
                 "reachable": True,
                 "count": count,
                 "configured": configured,
+                "download_clients": self._download_clients(self._client),
             }
         except (WiringError, OSError, ValueError) as exc:
             return {
@@ -131,7 +158,31 @@ class AdminIndexerSession:
                 "error": self._redact(cfg, str(exc)),
                 "count": 0,
                 "configured": [],
+                "download_clients": [],
             }
+
+    def set_download_client(self, cfg: StackConfig, payload: dict[str, Any]) -> dict[str, Any]:
+        indexer_id = payload.get("indexer_id")
+        download_client_id = payload.get("download_client_id", 0)
+        if type(indexer_id) is not int or indexer_id <= 0:
+            raise ValueError("Identifiant d'indexeur invalide.")
+        if type(download_client_id) is not int or download_client_id < 0:
+            raise ValueError("Identifiant de client invalide.")
+        indexers = self._open(cfg)
+        client = self._client
+        if client is None:
+            raise ValueError("Prowlarr est indisponible.")
+        entry = client.get(f"/indexer/{indexer_id}")
+        if not isinstance(entry, dict):
+            raise ValueError("Indexeur introuvable.")  # noqa: TRY004
+        entry["downloadClientId"] = download_client_id
+        client.put(f"/indexer/{indexer_id}", entry)
+        return {
+            "ok": True,
+            "indexer_id": indexer_id,
+            "download_client_id": download_client_id,
+            "configured": self._configured_rows(indexers),
+        }
 
     def search(self, cfg: StackConfig, payload: dict[str, Any]) -> dict[str, Any]:
         query = str(payload.get("query", "")).strip()

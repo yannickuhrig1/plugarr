@@ -9,6 +9,10 @@ from pathlib import Path
 
 from . import sauvegarde
 
+#: Periode de grace apres une sauvegarde a froid pour laisser les conteneurs
+#: redemarrer et passer leurs healthchecks sans declencher de fausses alertes.
+GRACE_REPRISE_SECONDES = 180.0
+
 
 def stamp():
     return datetime.now(UTC).isoformat()
@@ -30,6 +34,7 @@ class Maintenance:
         #: Leve pendant qu'une sauvegarde a froid arrete volontairement la pile.
         #: Sans lui, la console sonnait l'alarme sur SA PROPRE sauvegarde.
         self.arret_pour_sauvegarde = threading.Event()
+        self._surveillance_en_pause_jusqua = 0.0
         self.stop = threading.Event()
         self.path = project_dir / '.plugarr-maintenance.json'
         self.state = {'events': [], 'connections': {}, 'alerts': {}, 'last_backup': None,
@@ -71,6 +76,26 @@ class Maintenance:
         with self.lock:
             self.state['connections'][edge_id] = result
             self.save()
+
+    def pause_surveillance(self, duree: float = GRACE_REPRISE_SECONDES) -> None:
+        """Suspend temporairement les alertes de services (reprise apres arret)."""
+        with self.lock:
+            self._surveillance_en_pause_jusqua = max(
+                self._surveillance_en_pause_jusqua,
+                time.monotonic() + max(0.0, float(duree)),
+            )
+
+    def fin_pause_surveillance(self) -> None:
+        """Met fin a la periode de grace des que la pile est entierement active."""
+        with self.lock:
+            self._surveillance_en_pause_jusqua = 0.0
+
+    def surveillance_en_pause(self) -> bool:
+        """Vrai pendant une sauvegarde a froid ou sa fenetre de reprise."""
+        if self.arret_pour_sauvegarde.is_set():
+            return True
+        with self.lock:
+            return time.monotonic() < self._surveillance_en_pause_jusqua
 
     def alert(self, key, active, title):
         with self.lock:
@@ -159,6 +184,10 @@ class Maintenance:
                 self.alert('backup', True, 'Sauvegarde echouee')
                 raise
             finally:
+                # Laisser une fenetre de reprise avant de lever le drapeau
+                # d'arret : aucun sondage ne peut glisser une fausse alerte
+                # entre la fin de la sauvegarde et le retour des healthchecks.
+                self.pause_surveillance()
                 self.arret_pour_sauvegarde.clear()
             with self.lock:
                 self.state['last_backup'] = stamp()

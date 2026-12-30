@@ -121,6 +121,65 @@ def test_a_backup_does_not_raise_alerts_about_the_stack_it_stopped(live, monkeyp
     assert not (alerte and alerte['active']), 'la console a sonne l alarme sur sa propre sauvegarde'
 
 
+def test_post_backup_grace_period_suppresses_false_alerts_until_services_recover(
+    live, monkeypatch, tmp_path
+):
+    client, maintenance = live
+    archive = tmp_path / 'grace.zip'
+    archive.write_bytes(b'archive')
+
+    monkeypatch.setattr(
+        'plugarr.maintenance.sauvegarde.sauvegarder',
+        lambda *_a, **_k: SimpleNamespace(archive=archive, fichiers=1, volumes=[], mega=0.1, arret=True),
+    )
+    assert client.post('/api/backup', timeout=30).status_code == 200
+    assert not maintenance.arret_pour_sauvegarde.is_set()
+    assert maintenance.surveillance_en_pause()
+
+    # Right after backup, containers may still be booting / health: starting.
+    monkeypatch.setattr(
+        'plugarr.admin.status_payload',
+        lambda *_: {'services': [{'id': 'sonarr', 'name': 'Sonarr', 'up': False}], 'engine_available': True},
+    )
+    resp = client.get('/api/status', timeout=10).json()
+    assert resp['services'][0]['intentional_stop'] is False
+    alerte = maintenance.snapshot()['alerts'].get('services:sonarr')
+    assert not (alerte and alerte['active'])
+    assert not any(e['action'] == 'alerte' for e in maintenance.snapshot()['events'])
+
+    # Once every service is back up, the grace window clears immediately.
+    monkeypatch.setattr(
+        'plugarr.admin.status_payload',
+        lambda *_: {'services': [{'id': 'sonarr', 'name': 'Sonarr', 'up': True}], 'engine_available': True},
+    )
+    assert client.get('/api/status', timeout=10).status_code == 200
+    assert not maintenance.surveillance_en_pause()
+
+    # A genuine crash afterwards MUST raise an alert.
+    monkeypatch.setattr(
+        'plugarr.admin.status_payload',
+        lambda *_: {'services': [{'id': 'sonarr', 'name': 'Sonarr', 'up': False}], 'engine_available': True},
+    )
+    assert client.get('/api/status', timeout=10).status_code == 200
+    assert maintenance.snapshot()['alerts']['services:sonarr']['active'] is True
+
+
+def test_post_backup_grace_period_expires_if_service_stays_down(live, monkeypatch):
+    client, maintenance = live
+    maintenance.pause_surveillance(10.0)
+    monkeypatch.setattr(
+        'plugarr.admin.status_payload',
+        lambda *_: {'services': [{'id': 'sonarr', 'name': 'Sonarr', 'up': False}], 'engine_available': True},
+    )
+    assert client.get('/api/status', timeout=10).status_code == 200
+    assert not maintenance.snapshot()['alerts'].get('services:sonarr')
+
+    # Simulate expiry of the grace window while Sonarr is still down.
+    maintenance._surveillance_en_pause_jusqua = 0.0
+    assert client.get('/api/status', timeout=10).status_code == 200
+    assert maintenance.snapshot()['alerts']['services:sonarr']['active'] is True
+
+
 def test_extensions_require_auth(live):
     client, _ = live
     client.cookies.clear()

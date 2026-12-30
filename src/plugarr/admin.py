@@ -1137,19 +1137,29 @@ class _Handler(BaseHTTPRequestHandler):
         elif route in admin_extensions.GET_ROUTES:
             admin_extensions.get(self, route)
         elif route == "/api/status":
+            # Echantillonner AVANT status_payload : un releve lance pendant la
+            # sauvegarde et termine juste apres ne doit pas sonner l'alarme.
+            avant_sauvegarde = self.maintenance.arret_pour_sauvegarde.is_set()
+            avant_pause = self.maintenance.surveillance_en_pause()
             result = status_payload(self.cfg, self.compose)
-            # Une sauvegarde a froid arrete la pile : c'est son fonctionnement
-            # normal, pas une panne. Sans cette condition, chaque sauvegarde
-            # affichait six alertes « X indisponible » et laissait douze
-            # evenements mensongers dans l'historique.
-            sauvegarde_en_cours = self.maintenance.arret_pour_sauvegarde.is_set()
+            sauvegarde_en_cours = avant_sauvegarde or self.maintenance.arret_pour_sauvegarde.is_set()
+            en_reprise = avant_pause or self.maintenance.surveillance_en_pause()
             volontaires = set(self.maintenance.snapshot()['intentional_stops'])
+            tous_actifs = bool(result['services']) and all(
+                entry['up'] or entry['id'] in volontaires
+                for entry in result['services']
+            )
+            if tous_actifs and not sauvegarde_en_cours:
+                self.maintenance.fin_pause_surveillance()
+                en_reprise = False
             for entry in result['services']:
                 volontaire = entry['id'] in volontaires or sauvegarde_en_cours
                 entry['intentional_stop'] = volontaire
-                self.maintenance.alert('services:' + entry['id'],
-                    not entry['up'] and not volontaire,
-                    entry['name'] + ' indisponible')
+                self.maintenance.alert(
+                    'services:' + entry['id'],
+                    not entry['up'] and not volontaire and not en_reprise,
+                    entry['name'] + ' indisponible',
+                )
             self._json(result)
         elif route == "/api/updates":
             query = parse_qs(urlparse(self.path).query)
@@ -1805,6 +1815,8 @@ class _Handler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 self._json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
                 return
+            if result["ok"]:
+                self.maintenance.pause_surveillance(60.0)
             self.maintenance.event("changement serveur VPN", result["ok"], "gluetun")
             self._json(result, HTTPStatus.OK if result["ok"] else HTTPStatus.INTERNAL_SERVER_ERROR)
             return
@@ -1921,6 +1933,7 @@ class _Handler(BaseHTTPRequestHandler):
                     self.update_progress.step("recreate", "error", fail_detail)
 
                 if any_ok:
+                    self.maintenance.pause_surveillance(60.0)
                     self.update_progress.step(
                         "verify", "running", t("Contrôle de l'état Docker et des API…")
                     )
@@ -2062,6 +2075,7 @@ class _Handler(BaseHTTPRequestHandler):
                     message = self.maintenance.safe_error(RuntimeError(message))
 
                 if ok:
+                    self.maintenance.pause_surveillance(60.0)
                     self.update_progress.step(
                         "verify", "running", t("Contrôle de l'état Docker et des API…")
                     )
@@ -2135,6 +2149,8 @@ class _Handler(BaseHTTPRequestHandler):
 
         ok, message = self.compose.control(action, service)
         if ok:
+            if action in ("start", "restart"):
+                self.maintenance.pause_surveillance(60.0)
             stopped = self.maintenance.state['intentional_stops']
             if action == 'stop' and service not in stopped:
                 stopped.append(service)

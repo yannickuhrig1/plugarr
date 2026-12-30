@@ -1,5 +1,25 @@
 [
   {
+    "version": "0.23.2",
+    "date": "2026-12-30",
+    "fr": {
+      "title": "Recâblage/réparation en un clic et filtres avancés",
+      "items": [
+        "Nouveaux boutons « Recâbler la pile » et « Réparer automatiquement » dans l'onglet Maintenance.",
+        "Filtre par catégorie (Téléchargement, *arr, Média, Interfaces, VPN) et pastille « MAJ dispo » dans l'onglet Services.",
+        "Actions groupées « Tout démarrer », « Tout redémarrer » et « Tout arrêter » pour piloter les grandes piles en un clic."
+      ]
+    },
+    "en": {
+      "title": "One-click rewire/repair and advanced service filters",
+      "items": [
+        "New \"Rewire stack\" and \"Auto-repair\" buttons in the Maintenance tab.",
+        "Category filter (Downloads, *arr, Media, UIs, VPN) and \"Update available\" pill in the Services tab.",
+        "Batch actions (\"Start all\", \"Restart all\", \"Stop all\") to manage large stacks in one click."
+      ]
+    }
+  },
+  {
     "version": "0.23.1",
     "date": "2026-12-30",
     "fr": {

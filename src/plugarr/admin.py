@@ -50,6 +50,7 @@ from . import (
     autoupdate,
     catalog,
     compose,
+    connections,
     dashboard,
     diagnostics,
     imageref,
@@ -1632,6 +1633,9 @@ class _Handler(BaseHTTPRequestHandler):
         if route not in (
             {
                 "/api/action",
+                "/api/action-all",
+                "/api/rewire",
+                "/api/doctor/repair",
                 "/api/update",
                 "/api/update-all",
                 "/api/rotate",
@@ -1844,6 +1848,204 @@ class _Handler(BaseHTTPRequestHandler):
                     compose.write_artifacts(self.cfg, self.project_dir)
                 if not finished:
                     self.update_progress.finish(False, t("Installation interrompue"))
+            return
+
+        if route == "/api/action-all":
+            action = str(payload.get("action") or "")
+            if action not in ACTIONS:
+                self._json({"error": "action invalide"}, HTTPStatus.BAD_REQUEST)
+                return
+            raw_services = payload.get("services")
+            allowed = [
+                sid
+                for sid, inst in self.cfg.services.items()
+                if not inst.adopted
+            ]
+            if self.cfg.vpn_enabled:
+                allowed.append("gluetun")
+            if raw_services is not None:
+                if not isinstance(raw_services, list) or not raw_services:
+                    self._json({"error": "liste de services invalide"}, HTTPStatus.BAD_REQUEST)
+                    return
+                targets = list(
+                    dict.fromkeys(
+                        str(s).strip() for s in raw_services if str(s).strip() in allowed
+                    )
+                )
+                if not targets:
+                    self._json({"error": "aucun service valide"}, HTTPStatus.BAD_REQUEST)
+                    return
+            else:
+                targets = allowed
+
+            self.maintenance.pause_surveillance(60.0)
+            failed: list[str] = []
+            with self.maintenance.lock:
+                stops = set(self.maintenance.state["intentional_stops"])
+            for sid in targets:
+                ok, _detail = self.compose.control(action, sid)
+                if ok:
+                    if action == "stop":
+                        stops.add(sid)
+                    else:
+                        stops.discard(sid)
+                else:
+                    failed.append(sid)
+            with self.maintenance.lock:
+                self.maintenance.state["intentional_stops"] = sorted(stops)
+                self.maintenance.save()
+            ok_all = not failed
+            self.maintenance.event(f"{action} pile", ok_all, f"{len(targets) - len(failed)}/{len(targets)}")
+            msg = (
+                t("{n} service(s) : action {action} effectuée.", n=len(targets), action=action)
+                if ok_all
+                else t(
+                    "{ok}/{total} service(s) ok, échec sur : {failed}",
+                    ok=len(targets) - len(failed),
+                    total=len(targets),
+                    failed=", ".join(failed),
+                )
+            )
+            self._json(
+                {"ok": ok_all, "action": action, "services": targets, "failed": failed, "message": msg},
+                HTTPStatus.OK if ok_all else HTTPStatus.INTERNAL_SERVER_ERROR,
+            )
+            return
+
+        if route == "/api/rewire":
+            from .wiring import Wirer
+
+            steps = [
+                ("wait", t("Attente des services")),
+                ("wire", t("Câblage des applications")),
+                ("done", t("Finalisation de la configuration")),
+            ]
+            self.update_progress.begin(
+                "rewire",
+                t("Recâblage complet de la pile"),
+                self.cfg.project_name,
+                steps=steps,
+                kind="rewire",
+            )
+            self.maintenance.pause_surveillance(60.0)
+            finished = False
+            try:
+                self.update_progress.step("wait", "running", t("Vérification des API…"))
+                orchestrator.wait_for_arrs(self.cfg)
+                orchestrator.wait_for_download_clients(self.cfg)
+                self.update_progress.step("wait", "done")
+                self.update_progress.step("wire", "running", t("Exécution du câblage…"))
+
+                def _on_step(res) -> None:
+                    detail = f"{res.name} : {res.detail}" if getattr(res, "detail", "") else res.name
+                    self.update_progress.step("wire", "running", detail)
+
+                wirer = Wirer(self.cfg)
+                try:
+                    results = wirer.execute(on_step=_on_step)
+                finally:
+                    wirer.close()
+                failed = [r.name for r in results if not r.ok]
+                self.update_progress.step("wire", "done" if not failed else "error")
+                self.update_progress.step("done", "running", t("Écriture des artefacts…"))
+                compose.write_artifacts(self.cfg, self.project_dir)
+                dashboard.write(self.cfg, self.project_dir, failed=len(failed))
+                self.update_progress.step("done", "done")
+                ok = not failed
+                summary = (
+                    t("{n} étape(s) de câblage réussie(s).", n=len(results))
+                    if ok
+                    else t("{ok}/{total} étape(s) OK — échec : {failed}", ok=len(results) - len(failed), total=len(results), failed=", ".join(failed[:5]))
+                )
+                self.maintenance.event("recablage", ok, f"{len(results) - len(failed)}/{len(results)}")
+                self.update_progress.finish(ok, summary)
+                finished = True
+                self._json(
+                    {"ok": ok, "steps": len(results), "failed": failed, "message": summary},
+                    HTTPStatus.OK if ok else HTTPStatus.INTERNAL_SERVER_ERROR,
+                )
+            except Exception as exc:  # noqa: BLE001
+                safe_err = self.maintenance.safe_error(exc)
+                self.update_progress.step("wire", "error", safe_err)
+                self.update_progress.finish(False, safe_err)
+                finished = True
+                self.maintenance.event("recablage", False)
+                self._json({"ok": False, "error": safe_err}, HTTPStatus.INTERNAL_SERVER_ERROR)
+            finally:
+                if not finished:
+                    self.update_progress.finish(False, t("Recâblage interrompu"))
+            return
+
+        if route == "/api/doctor/repair":
+            steps = [
+                ("links", t("Réparation des liaisons API")),
+                ("vpn", t("Vérification du port entrant VPN")),
+            ]
+            self.update_progress.begin(
+                "repair",
+                t("Réparation automatique"),
+                self.cfg.project_name,
+                steps=steps,
+                kind="repair",
+            )
+            self.maintenance.pause_surveillance(60.0)
+            finished = False
+            repaired: list[str] = []
+            failed: list[str] = []
+            try:
+                self.update_progress.step("links", "running", t("Test des liaisons…"))
+                for edge in connections.entries(self.cfg):
+                    if self.cfg.services[edge["source"]].adopted:
+                        continue
+                    res = connections.test(self.cfg, edge)
+                    self.maintenance.record_connection(edge["id"], res)
+                    if res["state"] == "verifiee":
+                        continue
+                    try:
+                        ok_rep = connections.repair(self.cfg, edge)
+                    except Exception:  # noqa: BLE001
+                        ok_rep = False
+                    after = connections.test(self.cfg, edge)
+                    self.maintenance.record_connection(edge["id"], after)
+                    if ok_rep and after["state"] == "verifiee":
+                        repaired.append(edge["id"])
+                    else:
+                        failed.append(edge["id"])
+                self.update_progress.step("links", "done" if not failed else "error")
+
+                self.update_progress.step("vpn", "running", t("Contrôle VPN…"))
+                if self.cfg.vpn_enabled:
+                    try:
+                        vpncheck.reparer_port(self.cfg)
+                    except Exception as exc:  # noqa: BLE001
+                        journal.LOGGER.warning(
+                            "reparation port VPN: %s", self.maintenance.safe_error(exc)
+                        )
+                self.update_progress.step("vpn", "done")
+
+                ok = not failed
+                summary = (
+                    t("{n} liaison(s) réparée(s).", n=len(repaired))
+                    if ok
+                    else t("{rep} réparée(s), {fail} encore en échec.", rep=len(repaired), fail=len(failed))
+                )
+                self.maintenance.event("reparation", ok, f"{len(repaired)}/{len(repaired) + len(failed)}")
+                self.update_progress.finish(ok, summary)
+                finished = True
+                self._json(
+                    {"ok": ok, "repaired": repaired, "failed": failed, "message": summary},
+                    HTTPStatus.OK if ok else HTTPStatus.INTERNAL_SERVER_ERROR,
+                )
+            except Exception as exc:  # noqa: BLE001
+                safe_err = self.maintenance.safe_error(exc)
+                self.update_progress.step("links", "error", safe_err)
+                self.update_progress.finish(False, safe_err)
+                finished = True
+                self.maintenance.event("reparation", False)
+                self._json({"ok": False, "error": safe_err}, HTTPStatus.INTERNAL_SERVER_ERROR)
+            finally:
+                if not finished:
+                    self.update_progress.finish(False, t("Réparation interrompue"))
             return
 
         if route == "/api/remove":

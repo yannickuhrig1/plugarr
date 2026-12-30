@@ -279,7 +279,7 @@ def _gluetun_card(cfg: StackConfig, live: bool) -> str:
         else ""
     )
     return (
-        f'      <article class="card" data-service="gluetun" style="--accent:{accent}">\n'
+        f'      <article class="card" data-service="gluetun" data-category="vpn" style="--accent:{accent}">\n'
         f'        <div class="title headless">{_gluetun_badge()}'
         f'<span><strong>Gluetun</strong>'
         f'<span class="url">{html.escape(subtitle)}</span></span></div>\n'
@@ -349,7 +349,7 @@ def _cards(cfg: StackConfig, host: str, live: bool = False) -> str:
                 "</span></div>"
             )
         blocks.append(
-            f"""      <article class="card" style="--accent:{accent}">
+            f"""      <article class="card" data-service="{spec.id}" data-category="{spec.category.value}" style="--accent:{accent}">
         {title}
         <p class="note">{html.escape(t(spec.notes))}</p>
 {controls}        <details><summary>{html.escape(t("Identifiants et clés API"))}</summary><div class="creds">{rows}</div></details>

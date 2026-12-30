@@ -443,6 +443,10 @@ PANELS = connection_map.MARKUP + '''
       <h3>Diagnostic</h3>
       <p>Contrôle Docker, les liaisons entre services et la sortie VPN.</p>
       <div id="doctor-slot" class="actions"></div>
+      <div class="actions" style="margin-top:6px">
+        <button id="btn-rewire" type="button">Recâbler la pile</button>
+        <button id="btn-doctor-repair" type="button">Réparer automatiquement</button>
+      </div>
     </div>
     <div class="maint-card">
       <h3>PlugArr lui-même</h3>
@@ -513,7 +517,7 @@ if(servicesTitle){
   servicesTitle.parentNode.insertBefore(servicesView,servicesTitle);
   const toolbar=document.createElement('div');
   toolbar.className='pa-toolbar';
-  toolbar.innerHTML='<input id="pa-service-search" class="pa-search" type="search" placeholder="Rechercher un service…" aria-label="Rechercher un service"><div class="pa-pills" id="pa-service-filters"><button type="button" class="pa-pill active" data-filter="all">Tous</button><button type="button" class="pa-pill" data-filter="up">En marche</button><button type="button" class="pa-pill" data-filter="down">Arrêtés</button><button type="button" class="pa-pill" data-filter="add">À ajouter</button></div><button type="button" class="upgrade js-upd-all" id="pa-btn-maj-all" hidden></button>';
+  toolbar.innerHTML='<input id="pa-service-search" class="pa-search" type="search" placeholder="Rechercher un service…" aria-label="Rechercher un service"><select id="pa-service-cat" aria-label="Filtrer par catégorie" style="max-width:12rem"><option value="all">Toutes catégories</option><option value="download">Téléchargement</option><option value="arr">Automatisation (*arr)</option><option value="media">Média</option><option value="ui">Interfaces</option><option value="vpn">VPN</option></select><div class="pa-pills" id="pa-service-filters"><button type="button" class="pa-pill active" data-filter="all">Tous</button><button type="button" class="pa-pill" data-filter="up">En marche</button><button type="button" class="pa-pill" data-filter="down">Arrêtés</button><button type="button" class="pa-pill" data-filter="upd">MAJ dispo</button><button type="button" class="pa-pill" data-filter="add">À ajouter</button></div><div class="actions" id="pa-batch-actions"><button type="button" class="outil" data-batch="start">Tout démarrer</button><button type="button" class="outil" data-batch="restart">Tout redémarrer</button><button type="button" class="outil" data-batch="stop">Tout arrêter</button></div><button type="button" class="upgrade js-upd-all" id="pa-btn-maj-all" hidden></button>';
   servicesView.append(servicesTitle,toolbar);
   let node=servicesView.nextSibling;
   while(node&&!(node.nodeType===1&&(node.id==='indexers'||node.id==='connections'||node.id==='mobile'||node.id==='maintenance'||node.id==='preferences'||node.tagName==='FOOTER'))){
@@ -594,25 +598,31 @@ document.querySelectorAll('.console-nav a[data-view],.shortcut-card').forEach(a=
   });
 });
 
-// Filtres de recherche et d'etat sur Services
-let svcFilter='all',svcQuery='';
+// Filtres de recherche, categorie et etat sur Services
+let svcFilter='all',svcQuery='',svcCat='all';
 function applyServiceFilters(){
   if(!servicesView)return;
   servicesView.querySelectorAll('.card').forEach(card=>{
     const isAdd=card.classList.contains('add');
     const dot=card.querySelector('.dot');
     const isUp=dot&&dot.classList.contains('up');
+    const hasUpd=!!card.querySelector('button.upgrade');
+    const cat=card.dataset.category||'';
     const text=(card.textContent||'').toLowerCase();
     const matchQuery=!svcQuery||text.includes(svcQuery);
+    const matchCat=svcCat==='all'||isAdd||cat===svcCat;
     let matchFilter=true;
     if(svcFilter==='up')matchFilter=!isAdd&&isUp;
     else if(svcFilter==='down')matchFilter=!isAdd&&!isUp;
+    else if(svcFilter==='upd')matchFilter=!isAdd&&hasUpd;
     else if(svcFilter==='add')matchFilter=isAdd;
-    card.classList.toggle('pa-hidden',!(matchQuery&&matchFilter));
+    card.classList.toggle('pa-hidden',!(matchQuery&&matchCat&&matchFilter));
   });
 }
 const searchInput=$('pa-service-search');
 if(searchInput)searchInput.addEventListener('input',e=>{svcQuery=(e.target.value||'').trim().toLowerCase();applyServiceFilters();});
+const catSelect=$('pa-service-cat');
+if(catSelect)catSelect.addEventListener('change',e=>{svcCat=e.target.value||'all';applyServiceFilters();});
 document.querySelectorAll('#pa-service-filters .pa-pill').forEach(btn=>{
   btn.addEventListener('click',()=>{
     document.querySelectorAll('#pa-service-filters .pa-pill').forEach(b=>b.classList.toggle('active',b===btn));
@@ -620,6 +630,34 @@ document.querySelectorAll('#pa-service-filters .pa-pill').forEach(btn=>{
     applyServiceFilters();
   });
 });
+document.querySelectorAll('#pa-batch-actions [data-batch]').forEach(btn=>{
+  btn.addEventListener('click',async()=>{
+    const action=btn.dataset.batch;
+    if((action==='stop'||action==='restart')&&!window.confirm('Appliquer « '+btn.textContent+' » à tous les services gérés ?'))return;
+    btn.disabled=true;
+    const status=$('outil-etat');
+    try{
+      const d=await api('action-all',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
+      if(status)status.textContent=d.message||d.error||'OK';
+      window.dispatchEvent(new CustomEvent('plugarr:refresh-status'));
+    }catch(err){if(status)status.textContent=err.message||'Erreur';}
+    finally{btn.disabled=false;}
+  });
+});
+async function runMaintAction(path,btn){
+  btn.disabled=true;
+  const status=$('outil-etat');
+  if(status)status.textContent='En cours…';
+  try{
+    const d=await api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    if(status)status.textContent=d.message||d.error||(d.ok?'Terminé':'Échec');
+  }catch(err){if(status)status.textContent=err.message||'Erreur';}
+  finally{btn.disabled=false;}
+}
+const btnRewire=$('btn-rewire');
+if(btnRewire)btnRewire.onclick=()=>runMaintAction('rewire',btnRewire);
+const btnRepair=$('btn-doctor-repair');
+if(btnRepair)btnRepair.onclick=()=>runMaintAction('doctor/repair',btnRepair);
 
 // Intercepteur fetch existant + mise a jour des compteurs
 window.fetch=async(input,options)=>{

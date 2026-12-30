@@ -718,6 +718,7 @@ _DEFAULT_APPLY_UPDATE = apply_update
 _DEFAULT_VERIFY = update_operation.verify
 _DEFAULT_ADD_SERVICE = orchestrator.add_service
 _DEFAULT_ADD_SERVICES = orchestrator.add_services
+_DEFAULT_REMOVE_SERVICE = orchestrator.remove_service
 _DEFAULT_MAINTENANCE_BACKUP = Maintenance.backup
 
 
@@ -1267,6 +1268,13 @@ class _Handler(BaseHTTPRequestHandler):
                     self.cfg, update_operation.affected_services(self.cfg),
                     wiring=False, recreate=recreate,
                 ))
+        elif route == "/api/remove-plan":
+            query = parse_qs(urlparse(self.path).query)
+            service = query.get("service", [""])[0]
+            try:
+                self._json(orchestrator.remove_plan(self.cfg, service))
+            except ValueError as exc:
+                self._json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
         elif route == "/api/doctor":
             result = doctor_payload(self.cfg, self.project_dir, self.compose)
             self.maintenance.event('diagnostic', result['failed'] == 0)
@@ -1468,6 +1476,7 @@ class _Handler(BaseHTTPRequestHandler):
                 "/api/update-all",
                 "/api/rotate",
                 "/api/add",
+                "/api/remove",
                 "/api/backup",
                 "/api/mcp/config",
                 "/api/storage",
@@ -1675,6 +1684,108 @@ class _Handler(BaseHTTPRequestHandler):
                     compose.write_artifacts(self.cfg, self.project_dir)
                 if not finished:
                     self.update_progress.finish(False, t("Installation interrompue"))
+            return
+
+        if route == "/api/remove":
+            if not service or not self.cfg.enabled(service):
+                self._json(
+                    {"error": t("service inconnu ou non installe : {service}", service=service)},
+                    HTTPStatus.BAD_REQUEST,
+                )
+                return
+            delete_config = bool(payload.get("delete_config", False))
+            try:
+                plan = orchestrator.remove_plan(self.cfg, service)
+            except ValueError as exc:
+                self._json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+            if plan["blocked_by"]:
+                self._json(
+                    {
+                        "ok": False,
+                        "error": t(
+                            "Impossible de retirer {service} : requis par {deps}.",
+                            service=plan["name"],
+                            deps=", ".join(plan["blocked_by_names"]),
+                        ),
+                    },
+                    HTTPStatus.CONFLICT,
+                )
+                return
+
+            remove_steps = [
+                ("stop", t("Arrêt et suppression des conteneurs")),
+                ("clean", t("Nettoyage des fichiers de configuration")),
+                ("wire", t("Recâblage des services restants")),
+            ]
+            self.update_progress.begin(
+                service,
+                t("Suppression : {service}", service=plan["name"]),
+                plan["name"],
+                steps=remove_steps,
+                kind="remove",
+            )
+            rstate = {"current": "stop", "done": set()}
+
+            def _mark_remove_before(stage_id: str) -> None:
+                order = ("stop", "clean", "wire")
+                for sid in order:
+                    if sid == stage_id:
+                        break
+                    if sid not in rstate["done"]:
+                        self.update_progress.step(sid, "done")
+                        rstate["done"].add(sid)
+
+            def _on_remove_progress(etape) -> None:
+                phase = getattr(etape, "phase", "")
+                msg = getattr(etape, "message", "")
+                if phase == "arret":
+                    stage = "stop"
+                elif phase == "nettoyage":
+                    stage = "clean"
+                else:
+                    stage = "wire"
+                _mark_remove_before(stage)
+                rstate["current"] = stage
+                self.update_progress.step(stage, "running", msg)
+
+            self.maintenance.pause_surveillance(60.0)
+            finished = False
+            try:
+                self.update_progress.step("stop", "running", plan["name"])
+                if orchestrator.remove_service is _DEFAULT_REMOVE_SERVICE:
+                    ok, message, removed = orchestrator.remove_service(
+                        self.cfg,
+                        self.project_dir,
+                        service,
+                        delete_config=delete_config,
+                        on_progress=_on_remove_progress,
+                    )
+                else:
+                    ok, message, removed = orchestrator.remove_service(
+                        self.cfg, self.project_dir, service, delete_config=delete_config
+                    )
+                if ok:
+                    for sid, _lbl in remove_steps:
+                        if sid not in rstate["done"]:
+                            self.update_progress.step(sid, "done")
+                            rstate["done"].add(sid)
+                    with self.updates_cache_lock:
+                        self.updates_cache[0] = 0.0
+                        self.updates_cache[1] = None
+                else:
+                    message = self.maintenance.safe_error(RuntimeError(message))
+                    self.update_progress.step(rstate["current"], "error", message)
+                self.maintenance.event("suppression service", ok, service)
+                self.update_progress.finish(ok, message)
+                finished = True
+                self._json(
+                    {"ok": ok, "service": service, "removed": removed, "message": message},
+                    HTTPStatus.OK if ok else HTTPStatus.INTERNAL_SERVER_ERROR,
+                )
+            finally:
+                if not finished:
+                    self.update_progress.finish(False, t("Suppression interrompue"))
             return
 
         if route == "/api/backup":

@@ -722,6 +722,23 @@ class Compose:
         proc = _run(self._cmd(action, service), cwd=self.dir, timeout=180)
         return proc.returncode == 0, (proc.stderr or proc.stdout).strip()
 
+    def remove(
+        self,
+        services: list[str],
+        *,
+        remove_volumes: bool = False,
+        timeout: int = 300,
+    ) -> tuple[bool, str]:
+        """Arrete et supprime les conteneurs des services indiques."""
+        if not services:
+            return True, ""
+        args = ["rm", "-f", "-s"]
+        if remove_volumes:
+            args.append("-v")
+        args.extend(services)
+        proc = _run(self._cmd(*args), cwd=self.dir, timeout=timeout)
+        return proc.returncode == 0, (proc.stderr or proc.stdout).strip()
+
     def pull(self, service: str, timeout: int = 900) -> tuple[bool, str]:
         proc = _run(self._cmd("pull", service), cwd=self.dir, timeout=timeout)
         return proc.returncode == 0, (proc.stderr or proc.stdout).strip()

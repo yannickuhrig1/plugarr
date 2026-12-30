@@ -185,18 +185,24 @@ _CONTROLS = """        <div class="state" data-service="{sid}">
             <button class="act" data-service="{sid}" data-action="start">{demarrer}</button>
             <button class="act" data-service="{sid}" data-action="restart">{redemarrer}</button>
             <button class="act danger" data-service="{sid}" data-action="stop">{arreter}</button>
-            <button class="logs" type="button" data-service="{sid}">{journaux}</button>
+            <button class="logs" type="button" data-service="{sid}">{journaux}</button>{remove_btn}
           </span>
         </div>
 """
 
 
-def _controls(sid: str) -> str:
+def _controls(sid: str, *, removable: bool = True) -> str:
     """Boutons d'un service, formes A L'AFFICHAGE.
 
     Meme raison que pour la barre d'outils : les former a l'import figerait
     leurs libelles dans la langue chargee a ce moment-la.
     """
+    remove_btn = (
+        f'\n            <button class="act danger remove-svc" type="button" '
+        f'data-service="{sid}">{t("retirer")}</button>'
+        if removable
+        else ""
+    )
     return _CONTROLS.format(
         sid=sid,
         etat_inconnu=t("etat inconnu"),
@@ -205,6 +211,7 @@ def _controls(sid: str) -> str:
         redemarrer=t("redemarrer"),
         arreter=t("arreter"),
         journaux=t("journaux"),
+        remove_btn=remove_btn,
     )
 
 
@@ -230,7 +237,7 @@ def _gluetun_card(cfg: StackConfig, live: bool) -> str:
     )
     subtitle = f"{info['provider']} · {info['vpn_type']}"
     current_loc = info.get("countries") or t("Automatique")
-    controls = _controls("gluetun") if live else ""
+    controls = _controls("gluetun", removable=False) if live else ""
     vpn_controls = ""
     if live:
         options = "".join(
@@ -1015,6 +1022,12 @@ _UPDATE_MODAL = """<dialog id="update-modal" class="upd-modal" aria-labelledby="
         <input id="upd-plex-claim-input" type="text" autocomplete="off" spellcheck="false" placeholder="claim-xxxxxxxxxxxxxxxxxxxx">
         <p class="note">{plex_claim_help}</p>
       </div>
+      <div class="upd-plex-claim" id="upd-remove-opts" hidden>
+        <label class="add-pick" style="margin:0">
+          <input id="upd-remove-delete-cfg" type="checkbox">
+          <span>{remove_delete_cfg_label}</span>
+        </label>
+      </div>
     </div>
     <div id="upd-progress" hidden>
       <div class="upd-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="upd-bar-track">
@@ -1045,6 +1058,9 @@ def _update_modal() -> str:
         plex_claim_help=t(
             "Collez un jeton depuis plex.tv/claim pour revendiquer et câbler Plex dès le démarrage. "
             "Sinon, connectez-vous sur /web après l'installation : PlugArr détectera automatiquement votre connexion."
+        ),
+        remove_delete_cfg_label=t(
+            "Supprimer aussi la configuration du service (les médias /data ne sont jamais touchés)"
         ),
     )
 
@@ -1300,6 +1316,8 @@ _LIVE_SCRIPT = """<script>
   var updPlanList = document.getElementById('upd-plan-list');
   var updPlexClaimBox = document.getElementById('upd-plex-claim-box');
   var updPlexClaimInput = document.getElementById('upd-plex-claim-input');
+  var updRemoveOpts = document.getElementById('upd-remove-opts');
+  var updRemoveDeleteCfg = document.getElementById('upd-remove-delete-cfg');
   var updProgress = document.getElementById('upd-progress');
   var updBarTrack = document.getElementById('upd-bar-track');
   var updBarFill = document.getElementById('upd-bar-fill');
@@ -1388,7 +1406,7 @@ _LIVE_SCRIPT = """<script>
     if (!d) return;
     if (d.kind) updActiveKind = d.kind;
     if (d.service_name && updTitle) {
-      var noPrefix = d.kind === 'install' || d.kind === 'backup';
+      var noPrefix = d.kind === 'install' || d.kind === 'backup' || d.kind === 'remove';
       updTitle.textContent = (noPrefix ? '' : L.upd_modal_title_prefix) + d.service_name;
     }
     if (d.target && updTarget) updTarget.textContent = d.target;
@@ -1415,7 +1433,7 @@ _LIVE_SCRIPT = """<script>
 
   function passerModeProgression(nom, cible, customSteps, kind) {
     updActiveKind = kind || 'update';
-    var noPrefix = updActiveKind === 'install' || updActiveKind === 'backup';
+    var noPrefix = updActiveKind === 'install' || updActiveKind === 'backup' || updActiveKind === 'remove';
     if (updTitle) updTitle.textContent = (noPrefix ? '' : L.upd_modal_title_prefix) + nom;
     if (updTarget) updTarget.textContent = cible;
     if (updPreview) updPreview.hidden = true;
@@ -1473,7 +1491,7 @@ _LIVE_SCRIPT = """<script>
         updDownload.hidden = true;
       }
     }
-    if (mode === 'install' && ok) {
+    if (mode === 'install' && ok || mode === 'remove' && ok) {
       updNeedsReload = true;
       if (updClose) { updClose.disabled = false; updClose.textContent = L.close_and_reload; }
     } else if (updClose) {
@@ -1485,7 +1503,7 @@ _LIVE_SCRIPT = """<script>
     if (updVerdict) {
       updVerdict.hidden = false;
       updVerdict.className = 'upd-verdict ' + (ok ? 'ok' : 'err');
-      if (mode === 'install' || mode === 'backup') {
+      if (mode === 'install' || mode === 'backup' || mode === 'remove') {
         updVerdict.textContent = ok
           ? (message || (mode === 'backup' ? L.backup_done : L.installed_reloading))
           : L.fail_prefix + (message || L.unknown);
@@ -1505,7 +1523,7 @@ _LIVE_SCRIPT = """<script>
     if (mode === 'backup') {
       window.dispatchEvent(new CustomEvent('plugarr:backups-updated'));
       setTimeout(rafraichir, 800);
-    } else if (mode !== 'install') {
+    } else if (mode !== 'install' && mode !== 'remove') {
       setTimeout(function () { rafraichir(); verifierMaj(); }, 1500);
     }
   }
@@ -1520,12 +1538,111 @@ _LIVE_SCRIPT = """<script>
   if (updConfirm) {
     updConfirm.addEventListener('click', function () {
       if (!updPendingCtx) return;
-      if (updPendingCtx.backup) appliquerSauvegarde();
+      if (updPendingCtx.remove) appliquerSuppression(updPendingCtx.remove);
+      else if (updPendingCtx.backup) appliquerSauvegarde();
       else if (updPendingCtx.install) appliquerInstall(updPendingCtx.install);
       else if (updPendingCtx.all) appliquerMajTout(updPendingCtx.all);
       else appliquerMaj(updPendingCtx.service, updPendingCtx.zone);
     });
   }
+
+  function cacherOptionsSpecifiques() {
+    if (updPlexClaimBox) updPlexClaimBox.hidden = true;
+    if (updRemoveOpts) updRemoveOpts.hidden = true;
+    if (updRemoveDeleteCfg) updRemoveDeleteCfg.checked = false;
+  }
+
+  function lancerSuppression(serviceId) {
+    if (updateRunning) { ouvrirModal(); return; }
+    updPendingCtx = {remove: {id: serviceId, name: serviceId}};
+    cacherOptionsSpecifiques();
+    if (updTitle) updTitle.textContent = L.remove_title_one + serviceId;
+    if (updTarget) updTarget.textContent = serviceId;
+    if (updTimer) updTimer.textContent = '';
+    if (updPreview) updPreview.hidden = false;
+    if (updProgress) updProgress.hidden = true;
+    if (updPreviewLoading) { updPreviewLoading.hidden = false; updPreviewLoading.textContent = L.upd_loading_plan; }
+    if (updPlanList) updPlanList.replaceChildren();
+    if (updCancel) updCancel.hidden = false;
+    if (updDownload) updDownload.hidden = true;
+    if (updConfirm) { updConfirm.hidden = false; updConfirm.disabled = true; updConfirm.textContent = L.remove_confirm_btn; }
+    if (updClose) updClose.hidden = true;
+    ouvrirModal();
+
+    fetch('/api/remove-plan?service=' + encodeURIComponent(serviceId), {credentials: 'same-origin'})
+      .then(function (r) { return r.json().then(function (d) { return {ok: r.ok, d: d}; }); })
+      .then(function (res) {
+        if (updPreviewLoading) updPreviewLoading.hidden = true;
+        if (!res.ok) {
+          if (updPreviewLoading) { updPreviewLoading.hidden = false; updPreviewLoading.textContent = (res.d && res.d.error) || L.update_preview_error; }
+          return;
+        }
+        var plan = res.d;
+        updPendingCtx = {remove: {id: plan.service, name: plan.name}};
+        if (updTitle) updTitle.textContent = L.remove_title_one + plan.name;
+        if (updTarget) updTarget.textContent = plan.service;
+        if (updPlanList) {
+          updPlanList.replaceChildren();
+          var lines = [];
+          if (plan.blocked_by_names && plan.blocked_by_names.length) {
+            lines.push(L.remove_blocked_msg.replace('{deps}', plan.blocked_by_names.join(', ')));
+          } else {
+            lines.push(L.remove_confirm_msg);
+            if (plan.also_removed_names && plan.also_removed_names.length) {
+              lines.push(L.remove_also_msg.replace('{deps}', plan.also_removed_names.join(', ')));
+            }
+            if (plan.adopted) lines.push(L.remove_adopted_msg);
+          }
+          lines.forEach(function (line) {
+            var li = document.createElement('li');
+            li.textContent = line;
+            updPlanList.appendChild(li);
+          });
+        }
+        var blocked = plan.blocked_by_names && plan.blocked_by_names.length > 0;
+        if (updRemoveOpts) updRemoveOpts.hidden = blocked || !!plan.adopted;
+        if (updConfirm) updConfirm.disabled = blocked;
+      })
+      .catch(function () {
+        if (updPreviewLoading) { updPreviewLoading.hidden = false; updPreviewLoading.textContent = L.server_unreachable; }
+      });
+  }
+
+  function appliquerSuppression(item) {
+    var delCfg = !!(updRemoveDeleteCfg && updRemoveDeleteCfg.checked);
+    updateRunning = true;
+    updNeedsReload = false;
+    majBoutonsTout();
+    majSelectionAjout();
+    var steps = [
+      {id: 'stop', label: L.remove_step_stop, status: 'pending', detail: ''},
+      {id: 'clean', label: L.remove_step_clean, status: 'pending', detail: ''},
+      {id: 'wire', label: L.remove_step_wire, status: 'pending', detail: ''}
+    ];
+    passerModeProgression(L.remove_title_one + item.name, item.name, steps, 'remove');
+    fetch('/api/remove', {
+      method: 'POST', credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({service: item.id, delete_config: delCfg})
+    }).then(function (r) { return r.json(); })
+      .then(function (d) {
+        fetch('/api/update/progress', {credentials: 'same-origin'})
+          .then(function (rp) { return rp.json(); })
+          .then(function (p) { appliquerProgression(p); })
+          .catch(function () {})
+          .then(function () {
+            terminerModalMaj(!!d.ok, d.message || d.error || '', null, null, item.name, 'remove');
+          });
+      })
+      .catch(function () {
+        terminerModalMaj(false, L.server_unreachable, null, null, item.name, 'remove');
+      });
+  }
+
+  document.addEventListener('click', function (e) {
+    var btnRm = e.target && e.target.closest ? e.target.closest('button.remove-svc') : null;
+    if (btnRm && !btnRm.disabled) lancerSuppression(btnRm.dataset.service);
+  });
 
   function lancerSauvegarde() {
     if (updateRunning) { ouvrirModal(); return; }
@@ -1541,6 +1658,7 @@ _LIVE_SCRIPT = """<script>
     if (updProgress) updProgress.hidden = true;
     if (updPreviewLoading) updPreviewLoading.hidden = true;
     if (updPlexClaimBox) updPlexClaimBox.hidden = true;
+    if (updRemoveOpts) updRemoveOpts.hidden = true;
     if (updDownload) updDownload.hidden = true;
     if (updPlanList) {
       updPlanList.replaceChildren();
@@ -1632,6 +1750,7 @@ _LIVE_SCRIPT = """<script>
     }
     var hasPlex = items.some(function (it) { return it.id === 'plex'; });
     if (updPlexClaimBox) updPlexClaimBox.hidden = !hasPlex;
+    if (updRemoveOpts) updRemoveOpts.hidden = true;
     if (updPlexClaimInput) updPlexClaimInput.value = '';
     if (updCancel) updCancel.hidden = false;
     if (updDownload) updDownload.hidden = true;
@@ -2202,6 +2321,15 @@ def _live_i18n() -> dict:
         "logs_loading": t("chargement des journaux…"),
         "logs_empty": t("aucun journal"),
         "logs_truncated": t("(tronque aux dernieres lignes / 12 Kio)"),
+        "remove_title_one": t("Désinstallation : "),
+        "remove_confirm_btn": t("Retirer le service"),
+        "remove_confirm_msg": t("Le conteneur sera arrêté et retiré, puis les services restants seront recâblés."),
+        "remove_blocked_msg": t("Impossible de retirer ce service : il est requis par {deps}."),
+        "remove_also_msg": t("Composants internes également retirés : {deps}."),
+        "remove_adopted_msg": t("Service adopté : il sera retiré de PlugArr sans arrêter le conteneur externe."),
+        "remove_step_stop": t("Arrêt et suppression des conteneurs"),
+        "remove_step_clean": t("Nettoyage des fichiers de configuration"),
+        "remove_step_wire": t("Recâblage des services restants"),
     }
 
 

@@ -1,5 +1,27 @@
 [
   {
+    "version": "0.23.0",
+    "date": "2026-12-30",
+    "fr": {
+      "title": "Désinstallation propre d'un service depuis la console",
+      "items": [
+        "Nouveau bouton « retirer » sur chaque carte de service avec modale de confirmation et suivi d'avancement en direct.",
+        "Détection automatique des dépendances bloquantes et des composants internes orphelins (ex. bases de données dédiées).",
+        "Option facultative pour supprimer aussi la configuration du service sans jamais toucher au dossier média /data.",
+        "Recâblage automatique des services restants après la suppression."
+      ]
+    },
+    "en": {
+      "title": "Clean service removal from the Admin Console",
+      "items": [
+        "New \"remove\" button on every service card with a confirmation modal and live progress tracking.",
+        "Automatic detection of blocking dependencies and orphaned internal companions (e.g. dedicated databases).",
+        "Optional toggle to also delete service configuration without ever touching /data media files.",
+        "Automatic rewiring of remaining services after removal."
+      ]
+    }
+  },
+  {
     "version": "0.22.6",
     "date": "2026-12-30",
     "fr": {

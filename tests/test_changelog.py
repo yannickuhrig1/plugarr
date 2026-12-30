@@ -39,13 +39,13 @@ def test_nouveautes_en_attente_lifecycle(tmp_path):
         is None
     )
 
-    # Upgrade from 0.22.3 -> current version: returns 0.22.6, 0.22.5, 0.22.4.
+    # Upgrade from 0.22.3 -> 0.22.6: returns 0.22.6, 0.22.5, 0.22.4.
     changelog.enregistrer_version_vue("0.22.3", tmp_path)
     fr = changelog.nouveautes_en_attente(
-        __version__, langue="fr", a_installations=True, racine=tmp_path
+        "0.22.6", langue="fr", a_installations=True, racine=tmp_path
     )
     en = changelog.nouveautes_en_attente(
-        __version__, langue="en", a_installations=True, racine=tmp_path
+        "0.22.6", langue="en", a_installations=True, racine=tmp_path
     )
     assert fr is not None and en is not None
     assert fr["depuis"] == "0.22.3"

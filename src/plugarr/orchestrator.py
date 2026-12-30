@@ -1958,3 +1958,161 @@ def add_service(
 ) -> tuple[bool, str, list[str]]:
     """Installe et cable un service absent de l'installation initiale."""
     return add_services(cfg, project_dir, [service_id], on_progress=on_progress)
+
+
+# ------------------------------------------------------- desinstallation
+
+
+def remove_plan(cfg: StackConfig, service_id: str) -> dict:
+    """Calcule l'impact de la desinstallation d'un service."""
+    sid = (service_id or "").strip()
+    if not sid or sid == "gluetun" or not cfg.enabled(sid):
+        raise ValueError(t("service inconnu ou non installe : {service}", service=sid))
+    spec = catalog.get(sid)
+    if spec.internal:
+        raise ValueError(
+            t("{service} est un composant interne gere avec son service parent.", service=spec.display_name)
+        )
+
+    remaining_non_internal = [
+        other
+        for other in cfg.services
+        if other != sid and not catalog.get(other).internal
+    ]
+    blocked_by: list[str] = []
+    for other in remaining_non_internal:
+        ospec = catalog.get(other)
+        if sid in ospec.requires:
+            blocked_by.append(other)
+        elif sid in ospec.requires_one_of:
+            autres_choix = [c for c in ospec.requires_one_of if c != sid and c in cfg.services]
+            if not autres_choix:
+                blocked_by.append(other)
+
+    needed_after = set(catalog.resolve_dependencies(remaining_non_internal)) if remaining_non_internal else set()
+    also_removed = [
+        other
+        for other in cfg.services
+        if other != sid and catalog.get(other).internal and other not in needed_after
+    ]
+
+    inst = cfg.services[sid]
+    cfg_path = Path(cfg.config_path(sid)) if spec.config_dir else None
+    has_config = bool(cfg_path and cfg_path.exists() and not inst.adopted)
+
+    return {
+        "service": sid,
+        "name": spec.display_name,
+        "also_removed": also_removed,
+        "also_removed_names": [catalog.get(s).display_name for s in also_removed],
+        "blocked_by": blocked_by,
+        "blocked_by_names": [catalog.get(s).display_name for s in blocked_by],
+        "adopted": bool(inst.adopted),
+        "has_config": has_config,
+        "config_path": str(cfg_path) if has_config else "",
+    }
+
+
+def _safe_remove_config_dir(cfg: StackConfig, service_id: str) -> bool:
+    """Supprime uniquement un sous-dossier de CONFIG_ROOT, jamais DATA_ROOT."""
+    spec = catalog.get(service_id)
+    if not spec.config_dir:
+        return False
+    root = Path(cfg.config_root).resolve()
+    target = Path(cfg.config_path(service_id)).resolve()
+    if target == root or not target.is_relative_to(root):
+        return False
+    if target.exists():
+        shutil.rmtree(target)
+        return True
+    return False
+
+
+def remove_service(
+    cfg: StackConfig,
+    project_dir: Path,
+    service_id: str,
+    *,
+    delete_config: bool = False,
+    on_progress: ProgressFn = _noop,
+) -> tuple[bool, str, list[str]]:
+    """Retire proprement un service (et ses compagnons internes orphelins).
+
+    Ne touche jamais a `DATA_ROOT`.
+    """
+    from .wiring import Wirer
+
+    plan = remove_plan(cfg, service_id)
+    if plan["blocked_by"]:
+        deps = ", ".join(plan["blocked_by_names"])
+        return (
+            False,
+            t(
+                "Impossible de retirer {service} : requis par {deps}.",
+                service=plan["name"],
+                deps=deps,
+            ),
+            [],
+        )
+
+    to_remove = [service_id, *plan["also_removed"]]
+    managed_remove = [sid for sid in to_remove if not cfg.services[sid].adopted]
+    volumes_to_remove = (
+        [vol for sid in managed_remove for vol in volumes_nommes(cfg, sid)]
+        if delete_config
+        else []
+    )
+    cfg.project_dir = project_dir
+
+    on_progress(Progress("arret", ", ".join(catalog.get(s).display_name for s in to_remove)))
+    if managed_remove:
+        runner = Compose(project_dir, cfg.project_name)
+        ok, detail = runner.remove(managed_remove, remove_volumes=delete_config)
+        if not ok:
+            return (
+                False,
+                t("Suppression Docker echouee : {detail}", detail=detail[:300]),
+                [],
+            )
+
+    for sid in to_remove:
+        cfg.services.pop(sid, None)
+    if cfg.client_prefere == service_id:
+        cfg.client_prefere = ""
+    if service_id == "plex":
+        cfg.plex_claim = ""
+
+    on_progress(Progress("nettoyage", t("Mise a jour des fichiers de la pile")))
+    compose.write_artifacts(cfg, project_dir)
+
+    if delete_config:
+        for sid in managed_remove:
+            _safe_remove_config_dir(cfg, sid)
+        for vol in volumes_to_remove:
+            if volume_exists(vol):
+                remove_volume(vol)
+
+    echecs: list[str] = []
+    if cfg.services:
+        def _forward_step(res) -> None:
+            detail = f"{res.name} : {res.detail}" if getattr(res, "detail", "") else res.name
+            on_progress(Progress("cablage", detail, ok=getattr(res, "ok", True)))
+
+        on_progress(Progress("cablage", t("Recablage des services restants")))
+        wirer = Wirer(cfg)
+        try:
+            results = wirer.execute(on_step=_forward_step)
+        finally:
+            wirer.close()
+        echecs = [r.name for r in results if not r.ok]
+        compose.write_artifacts(cfg, project_dir)
+
+    dashboard.write(cfg, project_dir, failed=len(echecs))
+    noms = ", ".join(catalog.get(s).display_name for s in to_remove)
+    if echecs:
+        return (
+            True,
+            t("{services} retire, mais {n} liaison(s) en echec", services=noms, n=len(echecs)),
+            to_remove,
+        )
+    return True, t("{services} retire proprement", services=noms), to_remove

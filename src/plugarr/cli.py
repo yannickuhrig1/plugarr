@@ -42,7 +42,7 @@ from . import (
 from .clients import recyclarr as recyclarr_cfg
 from .i18n import t
 from .interface import Interface
-from .layout import create_tree, default_profile, path_warning
+from .layout import create_tree, data_subdirs_for, default_profile, path_warning
 from .models import (
     INTERFACES_QBITTORRENT,
     VPN_PROVIDERS,
@@ -1054,7 +1054,11 @@ def wire(project_dir: Path = typer.Option(Path("."), help=t("Repertoire du stack
     # reelle apres l'ajout de l'anime. `create_tree` est idempotent : sur une
     # installation a jour il ne cree rien et ne dit rien.
     nouveaux = create_tree(
-        cfg.data_root, cfg.config_root, list(cfg.services), owner=(cfg.puid, cfg.pgid)
+        cfg.data_root,
+        cfg.config_root,
+        list(cfg.services),
+        owner=(cfg.puid, cfg.pgid),
+        subdirs=data_subdirs_for(cfg),
     )
     if nouveaux:
         console.print(f"  [dim]arborescence[/dim] {len(nouveaux)} dossier(s) cree(s)")

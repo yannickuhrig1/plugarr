@@ -838,17 +838,23 @@ def blocking_failures(checks: list[Check]) -> list[Check]:
     return [c for c in checks if not c.ok and c.blocking]
 
 
-def seed_all(cfg: StackConfig) -> list[str]:
+def seed_all(cfg: StackConfig, *, only: set[str] | None = None) -> list[str]:
     """Pre-seme les configurations. Renvoie les actions effectuees.
 
     Un fichier existant fait autorite pour ses secrets et ses choix applicatifs :
     on adopte sa cle plutot que de lui imposer la notre. Les rares valeurs qui
     decrivent la topologie generee, comme le port interne de SABnzbd, sont
     alignees sur le compose pour que le service reste joignable.
+
+    Avec `only`, seuls ces services sont pre-semes, mais ils voient tout de
+    meme les autres services deja presents dans `cfg` (indispensable pour
+    cross-seed, notifiarr, tautulli ou bazarr).
     """
     actions: list[str] = []
     paths = container_paths_for(cfg)
     for sid in seeded_services(cfg):
+        if only is not None and sid not in only:
+            continue
         spec, inst = catalog.get(sid), cfg.services[sid]
         cfg_dir = Path(cfg.config_path(sid))
 
@@ -1896,10 +1902,10 @@ def add_services(
     )
     compose.write_artifacts(cfg, project_dir)
 
-    # Pre-semis limite aux nouveaux : les anciens tournent.
-    partiel = cfg.model_copy(update={"services": {s: cfg.services[s] for s in nouveaux}})
-    partiel.project_dir = project_dir
-    for action in seed_all(partiel):
+    # Pre-semis limite aux nouveaux, tout en gardant la vue complete de `cfg`
+    # afin que cross-seed / notifiarr / tautulli / bazarr connaissent les
+    # services deja installes.
+    for action in seed_all(cfg, only=set(nouveaux)):
         on_progress(Progress("pre-semis", action))
     compose.write_artifacts(cfg, project_dir)
 

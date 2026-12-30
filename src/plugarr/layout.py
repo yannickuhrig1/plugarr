@@ -174,6 +174,20 @@ def data_subdirs_for(cfg=None) -> tuple[str, ...]:
 
     storage = getattr(cfg, "storage", None) or StorageConfig()
     libs = resolve_libraries(cfg)
+    extras: list[str] = []
+    if cfg is not None:
+        if getattr(cfg, "enabled", None) and cfg.enabled("whisparr"):
+            extras.extend([
+                f"{storage.torrents_dir}/whisparr-v2",
+                f"{storage.usenet_dir}/whisparr-v2",
+                f"{storage.media_dir}/whisparr-v2",
+            ])
+        if getattr(cfg, "enabled", None) and cfg.enabled("whisparr-v3"):
+            extras.extend([
+                f"{storage.torrents_dir}/whisparr-v3",
+                f"{storage.usenet_dir}/whisparr-v3",
+                f"{storage.media_dir}/whisparr-v3",
+            ])
     return (
         storage.torrents_dir,
         f"{storage.torrents_dir}/.incomplete",
@@ -184,6 +198,7 @@ def data_subdirs_for(cfg=None) -> tuple[str, ...]:
         *(f"{storage.usenet_dir}/{lib.subdir}" for lib in libs),
         storage.media_dir,
         *(f"{storage.media_dir}/{lib.subdir}" for lib in libs if lib.media),
+        *extras,
     )
 
 

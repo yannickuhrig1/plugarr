@@ -610,6 +610,10 @@ class _UpdateProgress:
             }
 
 
+def _display_tag(ref_str: str) -> str:
+    return imageref.parse(ref_str).tag or ref_str.rpartition(":")[2]
+
+
 def apply_update(
     cfg: StackConfig,
     runner: Compose,
@@ -651,7 +655,7 @@ def apply_update(
             return False, f"image a jour mais recreation echouee : {message[:300]}"
         emit("recreate", "done", t("Conteneurs recréés"))
         final = cfg.vpn.image or compose.GLUETUN_IMAGE
-        return True, f"{previous.rpartition(':')[2]} -> {final.rpartition(':')[2]}"
+        return True, f"{_display_tag(previous)} -> {_display_tag(final)}"
 
     inst = cfg.services[service]
     previous = inst.image or catalog.get(service).image
@@ -679,7 +683,7 @@ def apply_update(
         emit("recreate", "error", t("Recréation échouée"))
         return False, f"image a jour mais recreation echouee : {message[:300]}"
     emit("recreate", "done", t("Conteneur recréé"))
-    return True, f"{previous.rpartition(':')[2]} -> {inst.image.rpartition(':')[2]}"
+    return True, f"{_display_tag(previous)} -> {_display_tag(inst.image)}"
 
 
 _DEFAULT_APPLY_UPDATE = apply_update

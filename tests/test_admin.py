@@ -706,3 +706,42 @@ def test_add_rejects_already_installed_or_unknown_in_batch(server, monkeypatch):
         payload={"services": ["radarr", "not-a-service"]},
     )
     assert status_unk == 400
+
+
+def test_apply_update_formats_pinned_digest_tag_cleanly(tmp_path):
+    cfg = orchestrator.build_config(
+        services=["cross-seed"],
+        config_root=str(tmp_path / "config"),
+        data_root=str(tmp_path / "data"),
+    )
+    cfg.services["cross-seed"].image = (
+        "ghcr.io/cross-seed/cross-seed:6.13.10@sha256:" + "a" * 64
+    )
+
+    class OkRunner:
+        def pull(self, _svc):
+            return True, "ok"
+
+        def recreate(self, _svc):
+            return True, "ok"
+
+    ok, message = admin.apply_update(cfg, OkRunner(), tmp_path, "cross-seed", "6.13.11")
+    assert ok is True
+    assert message == "6.13.10 -> 6.13.11"
+
+
+def test_connections_entries_skips_unclaimed_plex_notifications(tmp_path):
+    from plugarr import connections
+
+    cfg = orchestrator.build_config(
+        services=["sonarr", "plex"],
+        config_root=str(tmp_path / "config"),
+        data_root=str(tmp_path / "data"),
+    )
+    cfg.services["plex"].api_key = ""
+    ids_unclaimed = {e["id"] for e in connections.entries(cfg)}
+    assert "sonarr/notification/plex" not in ids_unclaimed
+
+    cfg.services["plex"].api_key = "fake-plex-token"
+    ids_claimed = {e["id"] for e in connections.entries(cfg)}
+    assert "sonarr/notification/plex" in ids_claimed

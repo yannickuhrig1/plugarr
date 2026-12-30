@@ -67,3 +67,54 @@ def test_whisparr_cohabitation_compose_plan_prowlarr_et_autobrr(tmp_path):
     edges = {(e["source"], e["target"]) for e in connections.topology(cfg)["connections"]}
     assert ("prowlarr", "whisparr") in edges
     assert ("prowlarr", "whisparr-v3") in edges
+
+
+def test_whisparr_data_subdirs_and_sabnzbd_categories(tmp_path):
+    from plugarr import layout
+    from plugarr.clients import sabnzbd as sabnzbd_mod
+
+    cfg = orchestrator.build_config(
+        services=["whisparr", "whisparr-v3", "sabnzbd"],
+        config_root=str(tmp_path / "config"),
+        data_root=str(tmp_path / "data"),
+    )
+    subdirs = set(layout.data_subdirs_for(cfg))
+    for name in ("whisparr-v2", "whisparr-v3"):
+        assert f"torrents/{name}" in subdirs
+        assert f"usenet/{name}" in subdirs
+        assert f"media/{name}" in subdirs
+
+    recorded = {}
+
+    class FakeSab:
+        def __init__(self, *_a, **_kw):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_exc):
+            return None
+
+        def wait_ready(self):
+            return None
+
+        def ensure_category(self, name, path):
+            recorded[name] = path
+            return True
+
+        def categories(self):
+            return dict(recorded)
+
+    orig = sabnzbd_mod.SabnzbdClient
+    sabnzbd_mod.SabnzbdClient = FakeSab
+    wirer = Wirer(cfg)
+    try:
+        res = wirer.step_sabnzbd_categories()
+    finally:
+        wirer.close()
+        sabnzbd_mod.SabnzbdClient = orig
+
+    assert res.ok is True
+    assert recorded["whisparr-v2"] == "/data/usenet/whisparr-v2"
+    assert recorded["whisparr-v3"] == "/data/usenet/whisparr-v3"

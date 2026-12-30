@@ -868,6 +868,7 @@ _TEMPLATE = """<!doctype html>
   .upd-verdict {{
     padding: .65rem .85rem; border-radius: 10px; font-size: .87rem; font-weight: 600;
     border: 1px solid var(--line); background: var(--canvas, var(--bg));
+    overflow-wrap: anywhere;
   }}
   .upd-verdict.ok {{ border-color: var(--ok, #3fb984); color: var(--ok, #3fb984); }}
   .upd-verdict.err {{ border-color: var(--err, #e4485c); color: var(--err, #e4485c); }}

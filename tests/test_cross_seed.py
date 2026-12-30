@@ -126,3 +126,26 @@ def test_cross_seed_wiring_graph_and_topology():
     graph = wizard_graph.build(cfg)
     assert any(n["id"] == "cross-seed" for n in graph["noeuds"])
     assert any(e["source"] == "cross-seed" and e["etape"] == "cross-seed/setup" for e in graph["liens"])
+
+
+def test_seed_all_only_cross_seed_sees_existing_torrent_clients(tmp_path):
+    cfg = orchestrator.build_config(
+        services=["cross-seed", "qbittorrent", "sonarr"],
+        config_root=str(tmp_path / "config"),
+        data_root=str(tmp_path / "data"),
+    )
+    qb_dir = tmp_path / "config" / "qbittorrent" / "qBittorrent"
+    qb_dir.mkdir(parents=True, exist_ok=True)
+    qb_conf = qb_dir / "qBittorrent.conf"
+    qb_conf.write_text("[Preferences]\nkept=1\n", encoding="utf-8")
+
+    actions = orchestrator.seed_all(cfg, only={"cross-seed"})
+    assert any(a.startswith("cross-seed :") for a in actions)
+    assert not any(a.startswith("qbittorrent :") for a in actions)
+    assert qb_conf.read_text(encoding="utf-8") == "[Preferences]\nkept=1\n"
+
+    cs_conf = (tmp_path / "config" / "cross-seed" / "config.js").read_text(encoding="utf-8")
+    raw_json = cs_conf.split("module.exports = ", 1)[1].rstrip(";\n")
+    parsed = json.loads(raw_json)
+    assert any(u.startswith("qbittorrent:http://") for u in parsed["torrentClients"])
+    assert len(parsed["sonarr"]) == 1

@@ -1263,6 +1263,10 @@ class Wirer:
                 # doesn't exist in Sabnzbd. Go to Sabnzbd to create it. » Meme
                 # exigence que pour qBittorrent, et meme remede.
                 voulues["prowlarr"] = paths["usenet_root"]
+            if self.cfg.enabled("whisparr"):
+                voulues["whisparr-v2"] = f"/data/{self.cfg.storage.usenet_dir}/whisparr-v2"
+            if self.cfg.enabled("whisparr-v3"):
+                voulues["whisparr-v3"] = f"/data/{self.cfg.storage.usenet_dir}/whisparr-v3"
 
             posees = [nom for nom, chemin in voulues.items() if sab.ensure_category(nom, chemin)]
 

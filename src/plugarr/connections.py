@@ -116,6 +116,12 @@ def entries(cfg):
         for step in wirer.build_plan():
             parts = step.name.split('/')
             if len(parts) == 3 and parts[1] in RESOURCES and cfg.enabled(parts[2]):
+                if (
+                    parts[1] == 'notification'
+                    and parts[2] == 'plex'
+                    and not (cfg.services['plex'].api_key)
+                ):
+                    continue
                 result.append({'id': step.name, 'source': parts[0], 'target': parts[2],
                                'kind': parts[1], 'state': 'non verifiee', 'checked_at': None})
         return result

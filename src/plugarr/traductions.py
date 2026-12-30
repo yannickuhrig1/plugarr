@@ -1908,4 +1908,16 @@ EN.update({
     "Impossible de retirer ce service : il est requis par {deps}.": "Cannot remove this service: required by {deps}.",
     "Composants internes également retirés : {deps}.": "Internal components also removed: {deps}.",
     "Service adopté : il sera retiré de PlugArr sans arrêter le conteneur externe.": "Adopted service: it will be removed from PlugArr without stopping the external container.",
+    # -- Restauration de sauvegarde (v0.23.1) ---------------------------------
+    "Validation de l'archive": "Validating archive",
+    "Sauvegarde de sécurité préalable": "Pre-restore safety backup",
+    "Restauration des fichiers et volumes": "Restoring files and volumes",
+    "Restauration de la configuration": "Configuration restore",
+    "Restauration terminée (sauvegarde de sécurité : {nom})": "Restore complete (safety backup: {nom})",
+    "Restauration terminée": "Restore complete",
+    "Restauration interrompue": "Restore interrupted",
+    "Créer une sauvegarde de sécurité avant restauration": "Create a safety backup before restoring",
+    "Lancer la restauration": "Start restore",
+    "Les conteneurs seront arrêtés, la configuration et les volumes restaurés, puis la pile redémarrée. Les médias /data ne sont pas touchés.": "Containers will be stopped, configuration and volumes restored, and the stack restarted. /data media files are untouched.",
+    "Archive : {n} service(s), {vols} volume(s) — {date}": "Archive: {n} service(s), {vols} volume(s) — {date}",
 })

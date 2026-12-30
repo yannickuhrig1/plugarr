@@ -57,6 +57,7 @@ from . import (
     mcp_http,
     orchestrator,
     phone_share,
+    sauvegarde,
     storage_manager,
     telephone,
     update_operation,
@@ -720,6 +721,7 @@ _DEFAULT_ADD_SERVICE = orchestrator.add_service
 _DEFAULT_ADD_SERVICES = orchestrator.add_services
 _DEFAULT_REMOVE_SERVICE = orchestrator.remove_service
 _DEFAULT_MAINTENANCE_BACKUP = Maintenance.backup
+_DEFAULT_MAINTENANCE_RESTORE = Maintenance.restore
 
 
 _CONNEXION = """<!doctype html>
@@ -1201,6 +1203,26 @@ class _Handler(BaseHTTPRequestHandler):
                         "download_url": f"/api/backup/download?name={quote(p.name)}",
                     })
             self._json({"archives": items})
+        elif route == "/api/backup/inspect":
+            query = parse_qs(urlparse(self.path).query)
+            name = query.get("name", [""])[0]
+            target = _safe_backup_path(self.project_dir, name)
+            if target is None:
+                self._json({"error": "Archive introuvable."}, HTTPStatus.NOT_FOUND)
+                return
+            try:
+                manifest = sauvegarde.lire_manifeste(target)
+            except ValueError as exc:
+                self._json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+            self._json(
+                {
+                    "ok": True,
+                    "filename": target.name,
+                    "mega": round(target.stat().st_size / 1_048_576, 1),
+                    "manifest": manifest,
+                }
+            )
         elif route == "/api/backup/download":
             name = parse_qs(urlparse(self.path).query).get("name", [""])[0]
             if not re.fullmatch(r"plugarr-[A-Za-z0-9._-]+\.zip", name or ""):
@@ -1340,6 +1362,9 @@ class _Handler(BaseHTTPRequestHandler):
         if route_brute == "/api/phone-share":
             self._post_phone_share()
             return
+        if route_brute == "/api/backup/restore":
+            self._post_backup_restore()
+            return
         if route_brute in admin_indexers.POST_ROUTES:
             # Execute indexer searches, live tracker validations, and backup uploads
             # OUTSIDE self.maintenance.operation so slow tracker timeouts never freeze
@@ -1376,6 +1401,141 @@ class _Handler(BaseHTTPRequestHandler):
         except (ValueError, TypeError) as exc:
             vider_corps_requete(self)
             self._json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+
+    def _run_restore(self, archive: Path, *, safety_backup: bool) -> None:
+        steps = [
+            ("validate", t("Validation de l'archive")),
+            ("safety", t("Sauvegarde de sécurité préalable")),
+            ("restore", t("Restauration des fichiers et volumes")),
+            ("restart", t("Redémarrage des conteneurs")),
+        ]
+        self.update_progress.begin(
+            "restore",
+            t("Restauration de la configuration"),
+            archive.name,
+            steps=steps,
+            kind="restore",
+        )
+        state = {"current": "validate", "done": set()}
+
+        def _mark_before(stage_id: str) -> None:
+            order = ("validate", "safety", "restore", "restart")
+            for sid in order:
+                if sid == stage_id:
+                    break
+                if sid not in state["done"]:
+                    self.update_progress.step(sid, "done")
+                    state["done"].add(sid)
+
+        def _on_progress(stage: str, msg: str) -> None:
+            stage_id = stage if stage in ("validate", "safety", "restore", "restart") else state["current"]
+            _mark_before(stage_id)
+            state["current"] = stage_id
+            self.update_progress.step(stage_id, "running", msg)
+
+        finished = False
+        try:
+            self.update_progress.step("validate", "running", archive.name)
+            if (
+                "restore" not in getattr(self.maintenance, "__dict__", {})
+                and type(self.maintenance).restore is _DEFAULT_MAINTENANCE_RESTORE
+            ):
+                res = self.maintenance.restore(
+                    archive, safety_backup=safety_backup, on_progress=_on_progress
+                )
+            else:
+                res = self.maintenance.restore(archive, safety_backup=safety_backup)
+            for sid, _lbl in steps:
+                if sid not in state["done"]:
+                    self.update_progress.step(sid, "done")
+                    state["done"].add(sid)
+            with self.updates_cache_lock:
+                self.updates_cache[0] = 0.0
+                self.updates_cache[1] = None
+            safety_name = res.get("safety_archive") or ""
+            summary = (
+                t("Restauration terminée (sauvegarde de sécurité : {nom})", nom=safety_name)
+                if safety_name
+                else t("Restauration terminée")
+            )
+            self.update_progress.finish(True, summary)
+            finished = True
+            self._json(
+                {
+                    "ok": True,
+                    "message": summary,
+                    "manifest": res.get("manifest"),
+                    "safety_archive": safety_name or None,
+                }
+            )
+        except ValueError as exc:
+            safe_err = self.maintenance.safe_error(exc)
+            self.update_progress.step(state["current"], "error", safe_err)
+            self.update_progress.finish(False, safe_err)
+            finished = True
+            self._json({"ok": False, "error": safe_err}, HTTPStatus.BAD_REQUEST)
+        except Exception as exc:  # noqa: BLE001
+            journal.LOGGER.exception("restauration")
+            safe_err = self.maintenance.safe_error(exc)
+            self.update_progress.step(state["current"], "error", safe_err)
+            self.update_progress.finish(False, safe_err)
+            finished = True
+            self._json({"ok": False, "error": safe_err}, HTTPStatus.INTERNAL_SERVER_ERROR)
+        finally:
+            if not finished:
+                self.update_progress.finish(False, t("Restauration interrompue"))
+
+    def _post_backup_restore(self) -> None:
+        ctype = self.headers.get("Content-Type", "").split(";")[0].strip().lower()
+        if ctype == "application/octet-stream":
+            try:
+                if self.headers.get("Transfer-Encoding"):
+                    raise ValueError("Fichier de sauvegarde attendu.")
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= admin_indexers.MAX_BACKUP_UPLOAD:
+                    raise ValueError("Taille de fichier refusee (2 Go au plus).")
+            except (ValueError, TypeError) as exc:
+                vider_corps_requete(self)
+                self._json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+            query = parse_qs(urlparse(self.path).query)
+            safety_backup = query.get("safety_backup", ["1"])[0] != "0"
+            dossier = Path(tempfile.mkdtemp(prefix="plugarr-admin-restore-"))
+            try:
+                chemin = dossier / "upload.zip"
+                reste = length
+                with open(chemin, "wb") as fichier:
+                    while reste > 0:
+                        morceau = self.rfile.read(min(65536, reste))
+                        if not morceau:
+                            raise ValueError("Televersement interrompu.")
+                        fichier.write(morceau)
+                        reste -= len(morceau)
+                self._run_restore(chemin, safety_backup=safety_backup)
+            except ValueError as exc:
+                self._json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
+            finally:
+                shutil.rmtree(dossier, ignore_errors=True)
+            return
+
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+            if not 0 <= length <= 16384:
+                vider_corps_requete(self)
+                raise ValueError("body too large")
+            payload = json.loads(self.rfile.read(length) or b"{}")
+            if not isinstance(payload, dict):
+                raise TypeError("object expected")
+        except (ValueError, TypeError, UnicodeDecodeError):
+            self._json({"error": "corps JSON invalide"}, HTTPStatus.BAD_REQUEST)
+            return
+        filename = str(payload.get("filename") or "")
+        safety_backup = bool(payload.get("safety_backup", True))
+        target = _safe_backup_path(self.project_dir, filename)
+        if target is None:
+            self._json({"ok": False, "error": "Archive introuvable."}, HTTPStatus.NOT_FOUND)
+            return
+        self._run_restore(target, safety_backup=safety_backup)
 
     def _post_indexer_route(self, route: str) -> None:
         if route == "/api/indexers/backup":

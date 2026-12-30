@@ -1,5 +1,25 @@
 [
   {
+    "version": "0.23.1",
+    "date": "2026-12-30",
+    "fr": {
+      "title": "Restauration d'une sauvegarde depuis la console",
+      "items": [
+        "Nouveau bouton « Restaurer » sur chaque archive téléchargeable dans l'onglet Maintenance.",
+        "Import direct d'une archive .zip depuis votre ordinateur pour la restaurer avec suivi d'avancement en direct.",
+        "Option de sauvegarde de sécurité automatique avant restauration (activée par défaut) et rechargement immédiat de la configuration."
+      ]
+    },
+    "en": {
+      "title": "Restore backups from the Admin Console",
+      "items": [
+        "New \"Restore\" button on every downloadable archive in the Maintenance tab.",
+        "Upload any .zip backup archive from your computer to restore it with live progress tracking.",
+        "Optional pre-restore safety backup (enabled by default) with automatic configuration reload."
+      ]
+    }
+  },
+  {
     "version": "0.23.0",
     "date": "2026-12-30",
     "fr": {

@@ -1028,6 +1028,12 @@ _UPDATE_MODAL = """<dialog id="update-modal" class="upd-modal" aria-labelledby="
           <span>{remove_delete_cfg_label}</span>
         </label>
       </div>
+      <div class="upd-plex-claim" id="upd-restore-opts" hidden>
+        <label class="add-pick" style="margin:0">
+          <input id="upd-restore-safety-chk" type="checkbox" checked>
+          <span>{restore_safety_label}</span>
+        </label>
+      </div>
     </div>
     <div id="upd-progress" hidden>
       <div class="upd-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="upd-bar-track">
@@ -1061,6 +1067,9 @@ def _update_modal() -> str:
         ),
         remove_delete_cfg_label=t(
             "Supprimer aussi la configuration du service (les médias /data ne sont jamais touchés)"
+        ),
+        restore_safety_label=t(
+            "Créer une sauvegarde de sécurité avant restauration"
         ),
     )
 
@@ -1318,6 +1327,8 @@ _LIVE_SCRIPT = """<script>
   var updPlexClaimInput = document.getElementById('upd-plex-claim-input');
   var updRemoveOpts = document.getElementById('upd-remove-opts');
   var updRemoveDeleteCfg = document.getElementById('upd-remove-delete-cfg');
+  var updRestoreOpts = document.getElementById('upd-restore-opts');
+  var updRestoreSafetyChk = document.getElementById('upd-restore-safety-chk');
   var updProgress = document.getElementById('upd-progress');
   var updBarTrack = document.getElementById('upd-bar-track');
   var updBarFill = document.getElementById('upd-bar-fill');
@@ -1406,7 +1417,7 @@ _LIVE_SCRIPT = """<script>
     if (!d) return;
     if (d.kind) updActiveKind = d.kind;
     if (d.service_name && updTitle) {
-      var noPrefix = d.kind === 'install' || d.kind === 'backup' || d.kind === 'remove';
+      var noPrefix = d.kind === 'install' || d.kind === 'backup' || d.kind === 'remove' || d.kind === 'restore';
       updTitle.textContent = (noPrefix ? '' : L.upd_modal_title_prefix) + d.service_name;
     }
     if (d.target && updTarget) updTarget.textContent = d.target;
@@ -1433,7 +1444,7 @@ _LIVE_SCRIPT = """<script>
 
   function passerModeProgression(nom, cible, customSteps, kind) {
     updActiveKind = kind || 'update';
-    var noPrefix = updActiveKind === 'install' || updActiveKind === 'backup' || updActiveKind === 'remove';
+    var noPrefix = updActiveKind === 'install' || updActiveKind === 'backup' || updActiveKind === 'remove' || updActiveKind === 'restore';
     if (updTitle) updTitle.textContent = (noPrefix ? '' : L.upd_modal_title_prefix) + nom;
     if (updTarget) updTarget.textContent = cible;
     if (updPreview) updPreview.hidden = true;
@@ -1491,7 +1502,7 @@ _LIVE_SCRIPT = """<script>
         updDownload.hidden = true;
       }
     }
-    if (mode === 'install' && ok || mode === 'remove' && ok) {
+    if ((mode === 'install' || mode === 'remove' || mode === 'restore') && ok) {
       updNeedsReload = true;
       if (updClose) { updClose.disabled = false; updClose.textContent = L.close_and_reload; }
     } else if (updClose) {
@@ -1503,7 +1514,7 @@ _LIVE_SCRIPT = """<script>
     if (updVerdict) {
       updVerdict.hidden = false;
       updVerdict.className = 'upd-verdict ' + (ok ? 'ok' : 'err');
-      if (mode === 'install' || mode === 'backup' || mode === 'remove') {
+      if (mode === 'install' || mode === 'backup' || mode === 'remove' || mode === 'restore') {
         updVerdict.textContent = ok
           ? (message || (mode === 'backup' ? L.backup_done : L.installed_reloading))
           : L.fail_prefix + (message || L.unknown);
@@ -1523,7 +1534,7 @@ _LIVE_SCRIPT = """<script>
     if (mode === 'backup') {
       window.dispatchEvent(new CustomEvent('plugarr:backups-updated'));
       setTimeout(rafraichir, 800);
-    } else if (mode !== 'install' && mode !== 'remove') {
+    } else if (mode !== 'install' && mode !== 'remove' && mode !== 'restore') {
       setTimeout(function () { rafraichir(); verifierMaj(); }, 1500);
     }
   }
@@ -1538,7 +1549,8 @@ _LIVE_SCRIPT = """<script>
   if (updConfirm) {
     updConfirm.addEventListener('click', function () {
       if (!updPendingCtx) return;
-      if (updPendingCtx.remove) appliquerSuppression(updPendingCtx.remove);
+      if (updPendingCtx.restore) appliquerRestauration(updPendingCtx.restore);
+      else if (updPendingCtx.remove) appliquerSuppression(updPendingCtx.remove);
       else if (updPendingCtx.backup) appliquerSauvegarde();
       else if (updPendingCtx.install) appliquerInstall(updPendingCtx.install);
       else if (updPendingCtx.all) appliquerMajTout(updPendingCtx.all);
@@ -1550,7 +1562,116 @@ _LIVE_SCRIPT = """<script>
     if (updPlexClaimBox) updPlexClaimBox.hidden = true;
     if (updRemoveOpts) updRemoveOpts.hidden = true;
     if (updRemoveDeleteCfg) updRemoveDeleteCfg.checked = false;
+    if (updRestoreOpts) updRestoreOpts.hidden = true;
+    if (updRestoreSafetyChk) updRestoreSafetyChk.checked = true;
   }
+
+  function lancerRestauration(detail) {
+    if (updateRunning) { ouvrirModal(); return; }
+    var label = detail.filename || (detail.file && detail.file.name) || 'archive.zip';
+    updPendingCtx = {restore: detail};
+    cacherOptionsSpecifiques();
+    if (updTitle) updTitle.textContent = L.restore_title;
+    if (updTarget) updTarget.textContent = label;
+    if (updTimer) updTimer.textContent = '';
+    if (updPreview) updPreview.hidden = false;
+    if (updProgress) updProgress.hidden = true;
+    if (updPlanList) updPlanList.replaceChildren();
+    if (updCancel) updCancel.hidden = false;
+    if (updDownload) updDownload.hidden = true;
+    if (updConfirm) { updConfirm.hidden = false; updConfirm.disabled = true; updConfirm.textContent = L.restore_confirm_btn; }
+    if (updClose) updClose.hidden = true;
+    ouvrirModal();
+
+    if (detail.file) {
+      if (updPreviewLoading) updPreviewLoading.hidden = true;
+      if (updPlanList) {
+        var li = document.createElement('li');
+        li.textContent = L.restore_confirm_msg;
+        updPlanList.appendChild(li);
+      }
+      if (updRestoreOpts) updRestoreOpts.hidden = false;
+      if (updConfirm) updConfirm.disabled = false;
+      return;
+    }
+
+    if (updPreviewLoading) { updPreviewLoading.hidden = false; updPreviewLoading.textContent = L.upd_loading_plan; }
+    fetch('/api/backup/inspect?name=' + encodeURIComponent(detail.filename), {credentials: 'same-origin'})
+      .then(function (r) { return r.json().then(function (d) { return {ok: r.ok, d: d}; }); })
+      .then(function (res) {
+        if (updPreviewLoading) updPreviewLoading.hidden = true;
+        if (!res.ok) {
+          if (updPreviewLoading) { updPreviewLoading.hidden = false; updPreviewLoading.textContent = (res.d && res.d.error) || L.update_preview_error; }
+          return;
+        }
+        var m = (res.d && res.d.manifest) || {};
+        if (updPlanList) {
+          updPlanList.replaceChildren();
+          [
+            L.restore_confirm_msg,
+            L.restore_meta_services.replace('{n}', String((m.services || []).length))
+              .replace('{vols}', String((m.volumes || []).length))
+              .replace('{date}', m.date || '?')
+          ].forEach(function (line) {
+            var li = document.createElement('li');
+            li.textContent = line;
+            updPlanList.appendChild(li);
+          });
+        }
+        if (updRestoreOpts) updRestoreOpts.hidden = false;
+        if (updConfirm) updConfirm.disabled = false;
+      })
+      .catch(function () {
+        if (updPreviewLoading) { updPreviewLoading.hidden = false; updPreviewLoading.textContent = L.server_unreachable; }
+      });
+  }
+
+  function appliquerRestauration(detail) {
+    var safety = !(updRestoreSafetyChk && !updRestoreSafetyChk.checked);
+    var label = detail.filename || (detail.file && detail.file.name) || 'archive.zip';
+    updateRunning = true;
+    updNeedsReload = false;
+    majBoutonsTout();
+    majSelectionAjout();
+    var steps = [
+      {id: 'validate', label: L.restore_step_validate, status: 'pending', detail: ''},
+      {id: 'safety', label: L.restore_step_safety, status: 'pending', detail: ''},
+      {id: 'restore', label: L.restore_step_restore, status: 'pending', detail: ''},
+      {id: 'restart', label: L.restore_step_restart, status: 'pending', detail: ''}
+    ];
+    passerModeProgression(L.restore_title, label, steps, 'restore');
+    var req;
+    if (detail.file) {
+      req = fetch('/api/backup/restore?safety_backup=' + (safety ? '1' : '0'), {
+        method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type': 'application/octet-stream'},
+        body: detail.file
+      });
+    } else {
+      req = fetch('/api/backup/restore', {
+        method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({filename: detail.filename, safety_backup: safety})
+      });
+    }
+    req.then(function (r) { return r.json(); })
+      .then(function (d) {
+        fetch('/api/update/progress', {credentials: 'same-origin'})
+          .then(function (rp) { return rp.json(); })
+          .then(function (p) { appliquerProgression(p); })
+          .catch(function () {})
+          .then(function () {
+            terminerModalMaj(!!d.ok, d.message || d.error || '', null, null, label, 'restore');
+          });
+      })
+      .catch(function () {
+        terminerModalMaj(false, L.server_unreachable, null, null, label, 'restore');
+      });
+  }
+
+  window.addEventListener('plugarr:open-restore', function (e) {
+    if (e && e.detail) lancerRestauration(e.detail);
+  });
 
   function lancerSuppression(serviceId) {
     if (updateRunning) { ouvrirModal(); return; }
@@ -1659,6 +1780,7 @@ _LIVE_SCRIPT = """<script>
     if (updPreviewLoading) updPreviewLoading.hidden = true;
     if (updPlexClaimBox) updPlexClaimBox.hidden = true;
     if (updRemoveOpts) updRemoveOpts.hidden = true;
+    if (updRestoreOpts) updRestoreOpts.hidden = true;
     if (updDownload) updDownload.hidden = true;
     if (updPlanList) {
       updPlanList.replaceChildren();
@@ -2330,6 +2452,14 @@ def _live_i18n() -> dict:
         "remove_step_stop": t("Arrêt et suppression des conteneurs"),
         "remove_step_clean": t("Nettoyage des fichiers de configuration"),
         "remove_step_wire": t("Recâblage des services restants"),
+        "restore_title": t("Restauration de la configuration"),
+        "restore_confirm_btn": t("Lancer la restauration"),
+        "restore_confirm_msg": t("Les conteneurs seront arrêtés, la configuration et les volumes restaurés, puis la pile redémarrée. Les médias /data ne sont pas touchés."),
+        "restore_meta_services": t("Archive : {n} service(s), {vols} volume(s) — {date}"),
+        "restore_step_validate": t("Validation de l'archive"),
+        "restore_step_safety": t("Sauvegarde de sécurité préalable"),
+        "restore_step_restore": t("Restauration des fichiers et volumes"),
+        "restore_step_restart": t("Redémarrage des conteneurs"),
     }
 
 

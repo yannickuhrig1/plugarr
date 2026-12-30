@@ -212,6 +212,78 @@ class Maintenance:
             self.alert('backup', False, 'Sauvegarde echouee')
             return report
 
+    def restore(
+        self,
+        archive: Path,
+        *,
+        safety_backup: bool = True,
+        on_progress=None,
+    ) -> dict:
+        """Restaure une archive PlugArr avec sauvegarde de securite optionnelle."""
+        from . import dashboard, migrations
+        from .runner import Compose
+
+        dire = on_progress or (lambda _stage, _msg: None)
+        with self.operation:
+            dire("validate", "Validation de l'archive")
+            manifeste = sauvegarde.lire_manifeste(archive)
+            safety_archive: str | None = None
+            self.arret_pour_sauvegarde.set()
+            try:
+                if safety_backup:
+                    dire("safety", "Creation d'une sauvegarde de securite")
+                    directory = self.project_dir / "backups"
+                    directory.mkdir(exist_ok=True)
+                    safety_path = directory / (
+                        "plugarr-pre-restore-"
+                        + datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
+                        + ".zip"
+                    )
+                    sauvegarde.sauvegarder(
+                        self.cfg,
+                        self.project_dir,
+                        safety_path,
+                        on_progress=lambda m: dire("safety", m),
+                    )
+                    safety_archive = safety_path.name
+
+                dire("restore", "Restauration des fichiers et volumes")
+                runner = Compose(self.project_dir, self.cfg.project_name)
+                runner.stop(sauf=("console",))
+                sauvegarde.restaurer(
+                    archive,
+                    self.project_dir,
+                    config_root=self.cfg.config_root,
+                    on_progress=lambda m: dire("restore", m),
+                )
+
+                stack_file = self.project_dir / "stack.yml"
+                if stack_file.is_file():
+                    restored_cfg, _notes = migrations.lire(stack_file)
+                    for field in type(self.cfg).model_fields:
+                        if field == "project_dir":
+                            continue
+                        setattr(self.cfg, field, getattr(restored_cfg, field))
+                    self.cfg.project_dir = self.project_dir
+
+                dire("restart", "Redemarrage des conteneurs")
+                runner = Compose(self.project_dir, self.cfg.project_name)
+                ok, detail = runner.up()
+                if not ok:
+                    raise OSError(detail or "redemarrage apres restauration echoue")
+                dashboard.write(self.cfg, self.project_dir)
+            except Exception:
+                self.event("restauration", False, archive.name)
+                raise
+            finally:
+                self.pause_surveillance()
+                self.arret_pour_sauvegarde.clear()
+            self.event("restauration", True, archive.name)
+            return {
+                "manifest": manifeste,
+                "safety_archive": safety_archive,
+            }
+
     def check_plex_claim(self) -> bool:
         """Detecte une revendication Plex manuelle et cable les integrations automatiquement."""
         if (

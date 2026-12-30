@@ -434,6 +434,10 @@ PANELS = connection_map.MARKUP + '''
       <label><input type="checkbox" id="backup-first" checked>Sauvegarder avant chaque MAJ</label>
       <div id="legacy-tools" class="actions"></div>
       <div id="backup-archives" style="margin-top:12px;display:grid;gap:6px"></div>
+      <div class="actions" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
+        <input id="restore-upload-file" type="file" accept=".zip" aria-label="Importer une sauvegarde à restaurer" style="max-width:100%">
+        <button id="btn-restore-upload" type="button">Importer et restaurer</button>
+      </div>
     </div>
     <div class="maint-card">
       <h3>Diagnostic</h3>
@@ -694,16 +698,31 @@ async function loadBackups(){
       row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--canvas);font-size:.82rem';
       const meta=el('span',a.name+' ('+a.mega+' Mo)');
       meta.style.cssText='overflow-wrap:anywhere;min-width:0';
+      const btns=document.createElement('span');
+      btns.style.cssText='display:inline-flex;gap:6px;flex:none';
       const link=document.createElement('a');
       link.className='upd-btn';
       link.href=a.download_url;
       link.download=a.name;
       link.textContent='Télécharger';
-      row.append(meta,link);
+      const rst=document.createElement('button');
+      rst.type='button';
+      rst.className='upd-btn';
+      rst.textContent='Restaurer';
+      rst.onclick=()=>window.dispatchEvent(new CustomEvent('plugarr:open-restore',{detail:{filename:a.name}}));
+      btns.append(link,rst);
+      row.append(meta,btns);
       box.append(row);
     });
   }catch(_e){}
 }
+const btnRestoreUpload=$('btn-restore-upload');
+if(btnRestoreUpload)btnRestoreUpload.onclick=()=>{
+  const inp=$('restore-upload-file');
+  const file=inp&&inp.files&&inp.files[0];
+  if(!file)return;
+  window.dispatchEvent(new CustomEvent('plugarr:open-restore',{detail:{file}}));
+};
 window.addEventListener('plugarr:backups-updated',loadBackups);
 
 async function refresh(){

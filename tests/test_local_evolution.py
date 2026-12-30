@@ -160,6 +160,26 @@ def test_connection_unknown_until_real_test(cfg, monkeypatch):
     assert 'secret=' not in str(result)
 
 
+def test_connections_test_all_tests_every_edge_and_records_results(live, monkeypatch):
+    client, _ = live
+    monkeypatch.setattr(
+        connections,
+        'test',
+        lambda _cfg, _edge: {'state': 'verifiee', 'checked_at': '2026-12-30T16:00:00Z', 'detail': 'Test reussi.'},
+    )
+    resp = client.post('/api/connections/test-all', json={})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data['ok'] is True
+    assert data['total'] > 0
+    assert data['passed'] == data['total']
+    assert data['failed'] == 0
+
+    maint = client.get('/api/maintenance').json()
+    assert set(data['results']) <= set(maint['connections'])
+    assert any(e['action'] == 'test connexions' and e['ok'] for e in maint['events'])
+
+
 def test_diagram_api_has_nodes_and_refuses_untestable_links(live):
     client, maintenance = live
     extra = orchestrator.build_config(services=['qui'], data_root='/tmp/data', config_root='/tmp/config')

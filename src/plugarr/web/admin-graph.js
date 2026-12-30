@@ -25,7 +25,7 @@ function snapshot(data,status,busyEdge){
   for(const edge of data.connections){
     const tested=edge.testable&&edge.checked_at&&['verifiee','en echec'].includes(edge.state);
     if(tested)graph_results[edge.id]={ok:edge.state==='verifiee',warnings:[]};
-    link_states[edge.id]=edge.id===busyEdge?'actif':!edge.testable?'configure':!tested?'prevu':edge.state==='en echec'?'echoue':
+    link_states[edge.id]=(edge.id===busyEdge||(busyEdge==='__ALL__'&&edge.testable))?'actif':!edge.testable?'configure':!tested?'prevu':edge.state==='en echec'?'echoue':
       node_states[edge.source]==='fait'&&node_states[edge.target]==='fait'?'fait':'avertissement';
   }
   return {graph:data.graph,node_states,node_details,link_states,graph_results,deployed:true,status:'done'};
@@ -40,6 +40,11 @@ function draw(){
   if(!data)return;
   view.appliquer(snapshot(data,serviceStatus,busyEdge),icons,labels,'fr');
   view.selectionner(focused,selected);
+  const btnAll=$('btn-test-all-connections');
+  if(btnAll){
+    const testableCount=(data.connections||[]).filter(e=>e.testable).length;
+    btnAll.disabled=!!busyEdge||testableCount===0;
+  }
 }
 function updateStatus(next){serviceStatus=next;draw();}
 function list(){
@@ -99,6 +104,27 @@ async function load(apiCall,changed){
     if(version!==request)return;
     $('wiring-graph').classList.add('disconnected');draw();detail();$('map-count').textContent='Connexion à la console interrompue. Nouvelle tentative dans 5 secondes.';
   }finally{if(version===request)timer=setTimeout(()=>load(apiCall,changed),5000);}
+}
+const btnTestAll=$('btn-test-all-connections');
+if(btnTestAll){
+  btnTestAll.addEventListener('click',async()=>{
+    if(busyEdge||!api)return;
+    busyEdge='__ALL__';
+    btnTestAll.textContent='Test en cours…';
+    draw();detail();
+    try{
+      await api('connections/test-all',{});
+      busyEdge=null;
+      btnTestAll.textContent='Tester les connexions';
+      await load(api,afterChange);
+      await afterChange();
+    }catch(error){
+      busyEdge=null;
+      btnTestAll.textContent='Tester les connexions';
+      draw();detail();
+      $('map-count').textContent='Échec du test groupé : '+error.message;
+    }
+  });
 }
 return {load,updateStatus,snapshot};
 })();

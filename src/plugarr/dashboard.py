@@ -266,12 +266,18 @@ def _gluetun_card(cfg: StackConfig, live: bool) -> str:
             '</div></details>\n'
         )
     accent = "#31c48d" if not live else "#10b981"
+    live_vpn = (
+        '        <p class="vpn-live-pill" id="gluetun-live-vpn" hidden aria-live="polite"></p>\n'
+        if live
+        else ""
+    )
     return (
         f'      <article class="card" data-service="gluetun" style="--accent:{accent}">\n'
         f'        <div class="title headless">{_gluetun_badge()}'
         f'<span><strong>Gluetun</strong>'
         f'<span class="url">{html.escape(subtitle)}</span></span></div>\n'
         f'        <p class="note">{html.escape(note)}</p>\n'
+        f'{live_vpn}'
         f'{controls}'
         f'{vpn_controls}'
         '      </article>'

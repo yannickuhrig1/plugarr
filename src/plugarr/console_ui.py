@@ -66,6 +66,26 @@ body{
 }
 .console-nav a.active .nav-badge{background:rgba(139,54,201,.32);color:#f5edff;border-color:rgba(168,95,213,.45)}
 .console-local{margin-top:auto;padding:14px 10px 2px;border-top:1px solid var(--line);color:var(--muted);font-size:.76rem;line-height:1.5}
+.sidebar-vpn{
+  margin-top:auto;padding:10px 11px;border-radius:10px;border:1px solid var(--line);
+  background:var(--canvas);display:grid;gap:3px;font-size:.77rem;line-height:1.35;
+}
+.sidebar-vpn[hidden]{display:none!important}
+.sidebar-vpn:not([hidden])+.console-local{margin-top:8px}
+.sidebar-vpn.is-ok,.vpn-live-pill.is-ok{border-color:rgba(63,185,132,.42);background:rgba(63,185,132,.1)}
+.sidebar-vpn.is-err,.vpn-live-pill.is-err{border-color:rgba(228,72,92,.45);background:rgba(228,72,92,.11)}
+.vpn-head{display:flex;align-items:center;gap:7px;font-weight:660;color:var(--text)}
+.vpn-dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--muted);display:inline-block}
+.is-ok .vpn-dot,.vpn-dot.ok{background:var(--ok);box-shadow:0 0 0 3px rgba(63,185,132,.2)}
+.is-err .vpn-dot,.vpn-dot.err{background:var(--err);box-shadow:0 0 0 3px rgba(228,72,92,.22)}
+.vpn-ip{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.78rem;color:var(--text);font-weight:600;overflow-wrap:anywhere}
+.vpn-loc{color:var(--muted);font-size:.75rem;overflow-wrap:anywhere}
+.vpn-live-pill{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 4px;
+  padding:8px 12px;border-radius:10px;border:1px solid var(--line);
+  background:var(--canvas);font-size:.82rem;line-height:1.4;color:var(--text);
+}
+.vpn-live-pill[hidden]{display:none!important}
 /* En-tete sobre */
 header{
   padding:28px 0 16px;border-bottom:1px solid var(--line);margin-bottom:24px;
@@ -279,7 +299,8 @@ footer{margin:28px 0 40px;padding-top:18px;border-top:1px solid var(--line);font
     position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);
     padding:14px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
   }
-  .console-nav .brand,.console-kicker,.console-local{grid-column:1/-1}
+  .console-nav .brand,.console-kicker,.sidebar-vpn,.console-local{grid-column:1/-1}
+  .sidebar-vpn{margin-top:6px}
   .console-nav .brand{padding-bottom:10px}
   .console-local{margin-top:6px;padding-top:10px}
   .summary-grid,.overview-shortcuts{grid-template-columns:1fr}
@@ -305,6 +326,7 @@ MARKUP = (
     '<a href="#mobile" data-view="mobile">Téléphone</a>'
     '<a href="#maintenance" data-view="maintenance">Maintenance</a>'
     '<a href="#preferences" data-view="preferences">Paramètres</a>'
+    '<div id="sidebar-vpn" class="sidebar-vpn" hidden aria-live="polite"></div>'
     '<p class="console-local">Console locale · les identifiants restent sur cette machine.</p>'
     '</nav>'
 )
@@ -729,6 +751,72 @@ const debit=o=>o==null?'non mesuré':o<1024?o+' o/s':o<1048576?nb(o/1024,0)+' Ko
 const taille=o=>o>=1099511627776?nb(o/1099511627776,2)+' To':nb(o/1073741824,1)+' Go';
 const octets=o=>o<1048576?nb(o/1024,0)+' Ko':o<1073741824?nb(o/1048576,0)+' Mo':nb(o/1073741824,2)+' Go';
 const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
+function fillVpnPill(node,prefix,v){
+  if(!node)return;
+  node.hidden=v==null;
+  node.classList.toggle('is-ok',Boolean(v&&v.ok));
+  node.classList.toggle('is-err',Boolean(v&&!v.ok));
+  node.replaceChildren();
+  if(v==null)return;
+  const loc=[v.ville,v.pays].filter(Boolean).join(', ');
+  const org=v.operateur||'';
+  const dot=el('span');dot.className='vpn-dot';
+  node.append(dot,el('strong',prefix+(v.ok?'protégé':'à vérifier')));
+  if(v.ok){
+    const ip=el('span',v.ip||'IP inconnue');ip.className='vpn-ip';
+    node.append(ip);
+    const meta=[loc,org].filter(Boolean).join(' · ');
+    if(meta){const m=el('span',meta);m.className='vpn-loc';node.append(m);}
+  }else{
+    const d=el('span',v.detail||'Tunnel injoignable');d.className='vpn-loc';
+    node.append(d);
+  }
+}
+function renderVpn(v){
+  const loc=v?[v.ville,v.pays].filter(Boolean).join(', '):'';
+  const org=v&&v.operateur?v.operateur:'';
+  const side=$('sidebar-vpn');
+  if(side){
+    side.hidden=v==null;
+    side.classList.toggle('is-ok',Boolean(v&&v.ok));
+    side.classList.toggle('is-err',Boolean(v&&!v.ok));
+    side.replaceChildren();
+    if(v!=null){
+      const head=el('div');head.className='vpn-head';
+      const dot=el('span');dot.className='vpn-dot';
+      head.append(dot,el('span',v.ok?'VPN protégé':'VPN à vérifier'));
+      side.append(head);
+      if(v.ok&&v.ip){const ip=el('span',v.ip);ip.className='vpn-ip';side.append(ip);}
+      const meta=v.ok?[loc,org].filter(Boolean).join(' · '):(v.detail||'Tunnel injoignable');
+      if(meta){const m=el('span',meta);m.className='vpn-loc';side.append(m);}
+    }
+  }
+  const veilleVpn=$('veille-vpn');
+  if(veilleVpn){
+    veilleVpn.replaceChildren();
+    if(v==null){
+      veilleVpn.textContent='Aucun VPN configuré : les téléchargements sortent par votre propre adresse.';
+    }else{
+      const dot=el('span');dot.className='vpn-dot '+(v.ok?'ok':'err');
+      veilleVpn.append(dot,el('span',' '+(v.ok?'VPN protégé · '+[v.ip,loc,org].filter(Boolean).join(' · '):'Non vérifiée : '+(v.detail||'Tunnel injoignable'))));
+    }
+  }
+  const vpnSub=$('metric-vpn-sub');
+  if(vpnSub){
+    vpnSub.replaceChildren();
+    if(v==null){
+      vpnSub.textContent='Sans VPN';
+    }else if(v.ok){
+      const dot=el('span');dot.className='vpn-dot ok';
+      vpnSub.append(dot,el('span',' VPN protégé · '+[v.ip,loc].filter(Boolean).join(' · ')));
+    }else{
+      const dot=el('span');dot.className='vpn-dot err';
+      vpnSub.append(dot,el('span',' VPN à vérifier'+(v.detail?' · '+v.detail:'')));
+    }
+  }
+  fillVpnPill($('gluetun-live-vpn'),'VPN ',v);
+  fillVpnPill($('map-vpn-banner'),'Tunnel VPN ',v);
+}
 let veilleEnCours=false;
 async function veille(){
   if(document.hidden||veilleEnCours)return;veilleEnCours=true;
@@ -737,10 +825,7 @@ async function veille(){
     $('veille-debits').replaceChildren(...(d.debits.length?d.debits.map(c=>{const m=el('div');m.className='metric';m.append(c.name,el('strong',c.ok?'↓ '+debit(c.down)+(c.up==null?'':' · ↑ '+debit(c.up)):'Injoignable'),el('small',c.detail));return m}):[el('p','Aucun client de téléchargement installé.')]));
     const totalDown=d.debits.reduce((s,c)=>s+(c.ok&&typeof c.down==='number'?c.down:0),0);
     const bw=$('metric-bandwidth');if(bw)bw.textContent='↓ '+debit(totalDown);
-    const v=d.vpn;
-    const vpnText=v==null?'Aucun VPN configuré : les téléchargements sortent par votre propre adresse.':v.ok?v.ip+' · '+[v.ville,v.pays].filter(Boolean).join(', ')+(v.operateur?' · '+v.operateur:''):'Non vérifiée : '+v.detail;
-    $('veille-vpn').textContent=vpnText;
-    const vpnSub=$('metric-vpn-sub');if(vpnSub)vpnSub.textContent=v==null?'Sans VPN':v.ok?'VPN protégé · '+[v.ville,v.pays].filter(Boolean).join(', '):'VPN à vérifier';
+    renderVpn(d.vpn);
     $('veille-disques').replaceChildren(...d.disques.map(g=>{
       const b=el('div');b.className='veille-disque';
       const bar=el('div');bar.className='veille-bar';const fill=el('i');fill.style.width=Math.min(100,Math.max(0,g.utilise_pct))+'%';

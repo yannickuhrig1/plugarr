@@ -49,6 +49,10 @@ def test_la_console_porte_les_deux_boutons():
     assert 'id="upd-download"' in page
     assert 'id="backup-archives"' in page
     assert "api('backups')" in page
+    assert 'id="btn-test-all-connections"' in page
+    assert 'connections/test-all' in page
+    assert 'id="sidebar-vpn"' in page
+    assert 'id="map-vpn-banner"' in page
     assert '<dialog id="update-modal"' in page
     assert "backup_first: true" in page
     assert "last_backup_error" in page
@@ -305,3 +309,14 @@ def test_la_console_affiche_les_trois_marques():
     assert '"mark_fail": "  ECHEC "' in page
     assert "port(s) entrant(s) a revoir" in page
     assert "protection en ordre" in page
+
+
+def test_la_console_gluetun_porte_l_indicateur_vpn_live():
+    cfg = _cfg_vpn()
+    live_page = dashboard.render(cfg, live=True)
+    static_page = dashboard.render(cfg, live=False)
+
+    assert 'id="gluetun-live-vpn"' in live_page
+    assert 'id="sidebar-vpn"' in live_page
+    assert 'id="map-vpn-banner"' in live_page
+    assert 'id="gluetun-live-vpn"' not in static_page

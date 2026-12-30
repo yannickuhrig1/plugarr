@@ -1,10 +1,17 @@
 """Authenticated maintenance routes; called under the console operation lock."""
+from concurrent.futures import ThreadPoolExecutor
 from http import HTTPStatus
 
 from . import connections, selfupdate, veille, wizard_graph
 
 GET_ROUTES = {'/api/maintenance', '/api/connections', '/api/self-update', '/api/veille'}
-POST_ROUTES = {'/api/maintenance', '/api/connections/test', '/api/connections/repair', '/api/self-update'}
+POST_ROUTES = {
+    '/api/maintenance',
+    '/api/connections/test',
+    '/api/connections/test-all',
+    '/api/connections/repair',
+    '/api/self-update',
+}
 
 
 def get(handler, route):
@@ -38,6 +45,30 @@ def post(handler, route, payload):
             handler._json({'ok': True, 'message': 'Installation a la fermeture de PlugArr, activation au prochain lancement.'})
         except Exception:  # noqa: BLE001 - keep API/worker failures contained and secrets out of responses
             handler._json({'error': 'Mise a jour impossible : binaire local protege, plateforme incompatible ou release non verifiable.'}, HTTPStatus.BAD_REQUEST)
+        return
+    if route == '/api/connections/test-all':
+        edges = connections.entries(handler.cfg)
+        if len(edges) <= 1:
+            pairs = [(e['id'], connections.test(handler.cfg, e)) for e in edges]
+        else:
+            with ThreadPoolExecutor(max_workers=min(8, len(edges))) as pool:
+                outcomes = list(pool.map(lambda e: connections.test(handler.cfg, e), edges))
+            pairs = [(e['id'], res) for e, res in zip(edges, outcomes, strict=True)]
+        results = {}
+        for edge_id, res in pairs:
+            maintenance.record_connection(edge_id, res)
+            results[edge_id] = res
+        total = len(pairs)
+        passed = sum(1 for _eid, res in pairs if res['state'] == 'verifiee')
+        failed = total - passed
+        maintenance.event('test connexions', failed == 0, f'{passed}/{total}')
+        handler._json({
+            'ok': failed == 0,
+            'total': total,
+            'passed': passed,
+            'failed': failed,
+            'results': results,
+        })
         return
     edge = next((e for e in connections.entries(handler.cfg) if e['id'] == payload.get('id')), None)
     if edge is None:

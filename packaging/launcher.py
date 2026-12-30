@@ -21,6 +21,22 @@ from pathlib import Path
 NOM_GESTIONNAIRE = "plugarr-admin"
 
 
+def _forcer_utf8() -> None:
+    """PyInstaller ignore PYTHONUTF8/PYTHONIOENCODING sous Windows : reconfigure stdout/stderr."""
+    import os
+
+    if (
+        os.environ.get("PYTHONIOENCODING", "").lower().startswith("utf-8")
+        or os.environ.get("PYTHONUTF8") == "1"
+    ):
+        for stream in (sys.stdout, sys.stderr):
+            if stream is not None and hasattr(stream, "reconfigure"):
+                try:
+                    stream.reconfigure(encoding="utf-8", errors="replace")
+                except OSError:
+                    pass
+
+
 def _sorties_du_gestionnaire() -> None:
     """Un executable sans console n'a ni `stdout` ni `stderr` : ils valent None.
 
@@ -49,6 +65,7 @@ if __name__ == "__main__":
 
         raise SystemExit(principal())
 
+    _forcer_utf8()
     from plugarr.cli import app
     from plugarr.selfupdate import startup
 

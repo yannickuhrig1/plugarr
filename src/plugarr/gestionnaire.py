@@ -103,6 +103,14 @@ MAX_LIGNES = 4000
 ACTIONS_LOCALES = ("demarrer", "arreter", "pack", "sauvegarder", "diagnostic", "deplacer")
 ACTIONS_DISTANTES = ("demarrer", "arreter", "pack")
 
+
+def _decoder_sortie(brut: bytes) -> str:
+    """Decode une ligne de sous-processus en UTF-8, avec repli cp1252 sous Windows."""
+    try:
+        return brut.decode("utf-8")
+    except UnicodeDecodeError:
+        return brut.decode("cp1252", errors="replace")
+
 #: Fichiers d'un dossier de projet, deplaces ensemble. Tout le reste du dossier
 #: (l'executable lui-meme, les telechargements de l'utilisateur) reste en place.
 FICHIERS_PROJET = (
@@ -768,7 +776,7 @@ class Gestionnaire:
         processus = self._popen([*chemins.moteur(), *arguments], **options)
         assert processus.stdout is not None
         for brut in iter(processus.stdout.readline, b""):
-            ligne = brut.decode("utf-8", errors="replace") if isinstance(brut, bytes) else str(brut)
+            ligne = _decoder_sortie(brut) if isinstance(brut, bytes) else str(brut)
             tache.ecrire(ligne)
         code = processus.wait()
         if code:

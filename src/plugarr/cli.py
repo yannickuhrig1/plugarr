@@ -55,6 +55,26 @@ from .runner import Compose
 from .wiring import Wirer
 
 
+def _forcer_utf8() -> None:
+    """Force UTF-8 on stdout/stderr when requested via env (PyInstaller ignores env on Windows)."""
+    import os
+    import sys
+
+    if (
+        os.environ.get("PYTHONIOENCODING", "").lower().startswith("utf-8")
+        or os.environ.get("PYTHONUTF8") == "1"
+    ):
+        for stream in (sys.stdout, sys.stderr):
+            if stream is not None and hasattr(stream, "reconfigure"):
+                try:
+                    stream.reconfigure(encoding="utf-8", errors="replace")
+                except OSError:
+                    pass
+
+
+_forcer_utf8()
+
+
 def _langue_a_l_import() -> str:
     """Langue a poser AVANT que Typer ne lise ses libelles.
 

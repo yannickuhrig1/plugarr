@@ -1,5 +1,25 @@
 [
   {
+    "version": "0.23.7",
+    "date": "2027-01-01",
+    "fr": {
+      "title": "Correctif d'affichage du tiroir de chat Assistant IA",
+      "items": [
+        "Correction du débordement vertical et horizontal du tiroir Assistant IA PlugArr lorsqu'un bloc de confirmation d'action (ex. apply_update) ou des réglages sont présents.",
+        "Hauteur bornée et retour à la ligne automatique sur les blocs JSON de confirmation : les boutons Confirmer/Annuler et le champ d'envoi restent toujours visibles dans l'écran.",
+        "Empêchement de l'écrasement des accordéons Réglages IA et MCP dans la mise en page flex du tiroir."
+      ]
+    },
+    "en": {
+      "title": "Fix AI Assistant chat drawer overflow",
+      "items": [
+        "Fixed vertical and horizontal overflow in the PlugArr AI Assistant drawer when displaying an action confirmation card (e.g., apply_update) or settings panels.",
+        "Bounded height and automatic line wrapping on confirmation JSON blocks so Confirm/Cancel buttons and the chat input always remain visible inside the viewport.",
+        "Prevented AI provider and MCP settings accordions from being squished inside the drawer flex layout."
+      ]
+    }
+  },
+  {
     "version": "0.23.6",
     "date": "2027-01-01",
     "fr": {

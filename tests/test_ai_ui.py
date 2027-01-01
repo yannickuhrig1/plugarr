@@ -145,6 +145,11 @@ def test_ai_panel_hidden_fix_auto_preset_and_overlay():
     assert "innerHTML" not in js
     assert "pai-orbit" in css
     assert "pai-a-think" in css
+    assert ".pai-drawer .pai-panel > *" in css
+    assert "flex-shrink: 0" in css
+    assert "max-height: 150px" in css
+    assert "word-break: break-word" in css
+    assert "100dvh" in css
 
 
 def test_gestionnaire_exposes_ai_panel_markup_and_assets():

@@ -508,6 +508,7 @@
         el('div', { class: 'pai-row' }, confirmBtn, cancelBtn),
       );
       approvalBox.hidden = false;
+      approvalBox.scrollIntoView({ block: 'nearest' });
     }
 
     function applyConfig(cfg) {

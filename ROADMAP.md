@@ -5,9 +5,9 @@
 Où en est PlugArr, ce qui vient ensuite, et pourquoi. Tenue à jour à chaque
 séance de travail.
 
-**Dernière mise à jour : 30 décembre 2026** — version publiée : **0.23.5**
+**Dernière mise à jour : 1 janvier 2027** — version publiée : **0.23.6**
 
-> **État courant (`main`)** : PlugArr `0.23.5` intègre la **désinstallation propre** d'un service, la **restauration de sauvegardes** (archive locale ou import `.zip`), le **recâblage / réparation en un clic**, les **filtres et actions groupées** sur l'onglet Services, les **notifications externes** (Discord, Telegram, ntfy, Gotify, Webhook) + **alertes disque**, le **transcodage matériel GPU** (Intel/AMD `/dev/dri`, NVIDIA) pour Jellyfin & Plex, le **routage par indexeur Prowlarr**, l'**export Reverse Proxy HTTPS** (Caddy, Traefik, Nginx, Tailscale) et le **script LXC Proxmox VE** ([docs/PROXMOX.md](docs/PROXMOX.md)). Restent en attente de matériel ou de signature externe : la signature de code Windows/`winget` et la validation matérielle Unraid / Synology / UGREEN.
+> **État courant (`main`)** : PlugArr `0.23.6` ajoute le **Cockpit VPN & journaux filtrables**, la **palette de commandes globale (`Ctrl+K`)**, l'**Audit Préflight** dans Maintenance, l'**Inspecteur de nœud** sur la carte des connexions, ainsi que la **refonte par sous-onglets des pages Paramètres et Services**, en complément de la désinstallation propre, la restauration de sauvegardes, les notifications externes, le transcodage matériel GPU, le routage par indexeur Prowlarr, l'export Reverse Proxy HTTPS et le script LXC Proxmox VE ([docs/PROXMOX.md](docs/PROXMOX.md)). Restent en attente de matériel ou de signature externe : la signature de code Windows/`winget` et la validation matérielle Unraid / Synology / UGREEN.
 
 ---
 

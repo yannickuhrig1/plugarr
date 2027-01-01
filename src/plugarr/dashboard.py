@@ -440,23 +440,36 @@ def _has_torrent_client(cfg: StackConfig) -> bool:
 def _paths(cfg: StackConfig) -> str:
     paths = container_paths_for(cfg)
     libs = {lib.id: lib for lib in resolve_libraries(cfg)}
-    movies_sub = f"{cfg.storage.media_dir}/{libs['movies'].subdir}"
-    tv_sub = f"{cfg.storage.media_dir}/{libs['tv'].subdir}"
-    music_sub = f"{cfg.storage.media_dir}/{libs['music'].subdir}"
+    media_dir = cfg.storage.media_dir
     entries = [
-        (t("Films"), f"{cfg.data_root}/{movies_sub}", paths["media_movies"]),
-        (t("Series"), f"{cfg.data_root}/{tv_sub}", paths["media_tv"]),
+        (t("Films"), f"{cfg.data_root}/{media_dir}/{libs['movies'].subdir}", paths["media_movies"]),
+        (t("Series"), f"{cfg.data_root}/{media_dir}/{libs['tv'].subdir}", paths["media_tv"]),
+        ("Anime", f"{cfg.data_root}/{media_dir}/{libs['anime'].subdir}", paths["media_anime"]),
+        (t("Spectacles"), f"{cfg.data_root}/{media_dir}/{libs['shows'].subdir}", paths["media_shows"]),
+        (t("Musique"), f"{cfg.data_root}/{media_dir}/{libs['music'].subdir}", paths["media_music"]),
+        (t("Livres"), f"{cfg.data_root}/{media_dir}/{libs['books'].subdir}", paths["media_books"]),
+        (
+            t("Livres audio"),
+            f"{cfg.data_root}/{media_dir}/{libs['audiobooks'].subdir}",
+            paths["media_audiobooks"],
+        ),
+    ]
+    if cfg.enabled("whisparr"):
+        entries.append(
+            ("Whisparr", f"{cfg.data_root}/{media_dir}/whisparr-v2", f"/data/{media_dir}/whisparr-v2")
+        )
+    if cfg.enabled("whisparr-v3"):
+        entries.append(
+            ("Whisparr v3", f"{cfg.data_root}/{media_dir}/whisparr-v3", f"/data/{media_dir}/whisparr-v3")
+        )
+    entries.extend([
         (
             t("Telechargements"),
             f"{cfg.data_root}/{cfg.storage.torrents_dir}",
             paths["torrents_root"],
         ),
         (t("Configurations"), cfg.config_root, "—"),
-    ]
-    if cfg.enabled("lidarr"):
-        entries.insert(
-            2, (t("Musique"), f"{cfg.data_root}/{music_sub}", paths["media_music"])
-        )
+    ])
 
     rows = ""
     for label, host_path, container_path in entries:

@@ -1973,4 +1973,8 @@ EN.update({
     "Verification des mises a jour...": "Checking for updates...",
     "PlugArr {version} est a jour.": "PlugArr {version} is up to date.",
     "Verification des mises a jour impossible pour le moment.": "Unable to check for updates right now.",
+    # -- Bibliotheques synchronisees Plex / Jellyfin / Silo / Console (v0.23.10)
+    "Spectacles": "Shows",
+    "Livres": "Books",
+    "Livres audio": "Audiobooks",
 })

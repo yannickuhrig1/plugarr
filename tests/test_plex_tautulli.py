@@ -124,7 +124,92 @@ def test_step_plex_setup_unclaimed_and_claimed(tmp_path: Path, monkeypatch):
     assert res_claimed.ok is True
     assert res_claimed.created is True
     assert cfg.services["plex"].api_key == "tok-live-999"
-    assert fake_client.ensure_library.call_count == 3
+    assert fake_client.ensure_library.call_count == 5
+    created_names = [call.kwargs["name"] for call in fake_client.ensure_library.call_args_list]
+    assert created_names == ["Films", "Series", "Anime", "Spectacles", "Musique"]
+
+
+def test_media_server_libraries_synced_across_plex_jellyfin_and_silo(tmp_path: Path, monkeypatch):
+    """Plex, Jellyfin, and Silo all receive the exact same media libraries (incl. Spectacles, Anime, Musique, Whisparr)."""
+    from plugarr.clients import silo as silo_mod
+
+    cfg = orchestrator.build_config(
+        services=["plex", "jellyfin", "silo", "sonarr", "radarr", "whisparr", "whisparr-v3"],
+        config_root=str(tmp_path / "config"),
+        data_root=str(tmp_path / "data"),
+        language="fr",
+    )
+    libs = wiring.media_server_libraries(cfg)
+    assert [lib.id for lib in libs] == [
+        "movies",
+        "tv",
+        "anime",
+        "shows",
+        "music",
+        "whisparr-v2",
+        "whisparr-v3",
+    ]
+    assert [lib.display_name("fr") for lib in libs] == [
+        "Films",
+        "Series",
+        "Anime",
+        "Spectacles",
+        "Musique",
+        "Whisparr",
+        "Whisparr v3",
+    ]
+
+    # Plex
+    prefs = plex_mod.preferences_path(Path(cfg.config_path("plex")))
+    prefs.parent.mkdir(parents=True)
+    prefs.write_text('<Preferences PlexOnlineToken="tok-sync" />', encoding="utf-8")
+    fake_plex = MagicMock()
+    fake_plex.__enter__.return_value = fake_plex
+    fake_plex.__exit__.return_value = False
+    fake_plex.ensure_library.return_value = True
+    monkeypatch.setattr(plex_mod, "PlexClient", lambda *a, **kw: fake_plex)
+    wirer = wiring.Wirer(cfg)
+    assert wirer.step_plex_setup().ok is True
+    plex_calls = [(c.kwargs["name"], c.kwargs["lib_type"], c.kwargs["location"]) for c in fake_plex.ensure_library.call_args_list]
+    assert ("Spectacles", "movie", "/data/media/shows") in plex_calls
+    assert ("Anime", "show", "/data/media/anime") in plex_calls
+    assert ("Musique", "artist", "/data/media/music") in plex_calls
+    assert ("Whisparr", "movie", "/data/media/whisparr-v2") in plex_calls
+    assert ("Whisparr v3", "movie", "/data/media/whisparr-v3") in plex_calls
+
+    # Jellyfin
+    fake_jf = MagicMock()
+    fake_jf.__enter__.return_value = fake_jf
+    fake_jf.__exit__.return_value = False
+    fake_jf.run_startup_wizard.return_value = False
+    fake_jf.ensure_api_key.return_value = "jf-key"
+    fake_jf.ensure_library.return_value = True
+    fake_jf.libraries.return_value = [{"Name": lib.display_name("fr")} for lib in libs]
+    fake_jf.refresh_libraries.return_value = True
+    monkeypatch.setattr(wiring, "JellyfinClient", lambda *a, **kw: fake_jf)
+    assert wirer.step_jellyfin_setup().ok is True
+    jf_calls = [c.args for c in fake_jf.ensure_library.call_args_list]
+    assert ("Spectacles", "movies", "/data/media/shows") in jf_calls
+    assert ("Anime", "tvshows", "/data/media/anime") in jf_calls
+    assert ("Musique", "music", "/data/media/music") in jf_calls
+    assert ("Whisparr", "movies", "/data/media/whisparr-v2") in jf_calls
+
+    # Silo
+    fake_silo = MagicMock()
+    fake_silo.__enter__.return_value = fake_silo
+    fake_silo.__exit__.return_value = False
+    fake_silo.setup.return_value = True
+    fake_silo.ensure_profile.return_value = True
+    fake_silo.ensure_library.return_value = True
+    fake_silo.libraries.return_value = [{"id": i, "name": lib.display_name("fr")} for i, lib in enumerate(libs)]
+    fake_silo.refresh_metadata.return_value = True
+    monkeypatch.setattr(silo_mod, "SiloClient", lambda *a, **kw: fake_silo)
+    assert wirer.step_silo_setup().ok is True
+    silo_calls = [c.args for c in fake_silo.ensure_library.call_args_list]
+    assert ("Spectacles", "movie", "/mnt/media/shows") in silo_calls
+    assert ("Anime", "show", "/mnt/media/anime") in silo_calls
+    assert ("Musique", "music", "/mnt/media/music") in silo_calls
+    assert ("Whisparr", "movie", "/mnt/media/whisparr-v2") in silo_calls
 
 
 def test_step_plex_notification_claimed_and_unclaimed(tmp_path: Path, monkeypatch):

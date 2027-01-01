@@ -87,6 +87,86 @@ def root_folders_for(cfg: StackConfig | None = None) -> dict[str, list[str]]:
     return result
 
 
+@dataclass(frozen=True)
+class MediaServerLibrary:
+    """Single source of truth for media libraries created in Plex, Jellyfin, and Silo."""
+
+    id: str
+    name_fr: str
+    name_en: str
+    subdir: str
+    data_path: str
+    silo_path: str
+    plex_type: str
+    jellyfin_type: str
+    silo_type: str
+
+    def display_name(self, language: str | None) -> str:
+        return self.name_fr if (language or "en").lower().startswith("fr") else self.name_en
+
+
+def media_server_libraries(cfg: StackConfig) -> list[MediaServerLibrary]:
+    """Return every audiovisual media library configured for Plex, Jellyfin, and Silo.
+
+    Derived directly from `resolve_libraries(cfg)` (so custom `cfg.storage`
+    subdirectories propagate everywhere), plus opt-in Whisparr libraries when
+    those services are enabled. Books and audiobooks stay dedicated to
+    Audiobookshelf.
+    """
+    libs = {lib.id: lib for lib in resolve_libraries(cfg)}
+    media_dir = getattr(cfg.storage, "media_dir", "media") or "media"
+    specs = [
+        ("movies", "Films", "Movies", "movie", "movies", "movie"),
+        ("tv", "Series", "TV Shows", "show", "tvshows", "show"),
+        ("anime", "Anime", "Anime", "show", "tvshows", "show"),
+        ("shows", "Spectacles", "Shows", "movie", "movies", "movie"),
+        ("music", "Musique", "Music", "artist", "music", "music"),
+    ]
+    result = [
+        MediaServerLibrary(
+            id=lib_id,
+            name_fr=name_fr,
+            name_en=name_en,
+            subdir=libs[lib_id].subdir,
+            data_path=libs[lib_id].mediatheque,
+            silo_path=f"/mnt/media/{libs[lib_id].subdir}",
+            plex_type=plex_type,
+            jellyfin_type=jf_type,
+            silo_type=silo_type,
+        )
+        for lib_id, name_fr, name_en, plex_type, jf_type, silo_type in specs
+    ]
+    if cfg.enabled("whisparr"):
+        result.append(
+            MediaServerLibrary(
+                id="whisparr-v2",
+                name_fr="Whisparr",
+                name_en="Whisparr",
+                subdir="whisparr-v2",
+                data_path=f"/data/{media_dir}/whisparr-v2",
+                silo_path="/mnt/media/whisparr-v2",
+                plex_type="movie",
+                jellyfin_type="movies",
+                silo_type="movie",
+            )
+        )
+    if cfg.enabled("whisparr-v3"):
+        result.append(
+            MediaServerLibrary(
+                id="whisparr-v3",
+                name_fr="Whisparr v3",
+                name_en="Whisparr v3",
+                subdir="whisparr-v3",
+                data_path=f"/data/{media_dir}/whisparr-v3",
+                silo_path="/mnt/media/whisparr-v3",
+                plex_type="movie",
+                jellyfin_type="movies",
+                silo_type="movie",
+            )
+        )
+    return result
+
+
 def _autobrr_targets(cfg: StackConfig) -> list[str]:
     """Cibles que l'API autobrr sait reellement representer."""
     return [
@@ -847,21 +927,13 @@ class Wirer:
                 )
             inst.api_key = token
             client.token = token
-            paths = container_paths_for(self.cfg)
-            is_fr = (self.cfg.language or "en").lower().startswith("fr")
-            wanted = [
-                ("Films" if is_fr else "Movies", "movie", paths["media_movies"]),
-                ("Series" if is_fr else "TV Shows", "show", paths["media_tv"]),
-                ("Anime", "show", paths["media_anime"]),
-            ]
-            if self.cfg.enabled("lidarr") or self.cfg.enabled("droppedneedle"):
-                wanted.append(("Musique" if is_fr else "Music", "artist", paths["media_music"]))
             creees = []
-            for lib_name, lib_type, location in wanted:
+            for lib in media_server_libraries(self.cfg):
+                lib_name = lib.display_name(self.cfg.language)
                 if client.ensure_library(
                     name=lib_name,
-                    lib_type=lib_type,
-                    location=location,
+                    lib_type=lib.plex_type,
+                    location=lib.data_path,
                     language=self.cfg.language or "en",
                 ):
                     creees.append(lib_name)
@@ -1075,18 +1147,12 @@ class Wirer:
             # qui refusent un apiKey vide. Elle est reinjectee dans la config
             # pour etre persistee dans .env et stack.yml.
             inst.api_key = jf.ensure_api_key("plugarr")
-            paths = container_paths_for(self.cfg)
             wanted = [
-                (arr_id, name, ctype, path)
-                for arr_id, name, ctype, path in (
-                    ("radarr", "Films", "movies", paths["media_movies"]),
-                    ("sonarr", "Series", "tvshows", paths["media_tv"]),
-                    ("lidarr", "Musique", "music", paths["media_music"]),
-                )
-                if self.cfg.enabled(arr_id)
+                (lib.display_name(self.cfg.language), lib.jellyfin_type, lib.data_path)
+                for lib in media_server_libraries(self.cfg)
             ]
             made = [
-                name for _a, name, ctype, path in wanted if jf.ensure_library(name, ctype, path)
+                name for name, ctype, path in wanted if jf.ensure_library(name, ctype, path)
             ]
             names = {lib.get("Name") for lib in jf.libraries()}
             # Les bibliotheques sont creees sans analyse, pour ne pas bloquer
@@ -1095,7 +1161,7 @@ class Wirer:
             # repondent pourtant 200 — n'y changent rien. Constate sur une stack
             # reelle, deux episodes sur le disque et zero dans Jellyfin.
             analyse = jf.refresh_libraries()
-        ok = {name for _a, name, _c, _p in wanted} <= names
+        ok = {name for name, _c, _p in wanted} <= names
         detail = t("assistant execute") if ran else t("assistant deja termine")
         if repris:
             detail += t(", mot de passe repris de l'installation precedente")
@@ -1514,14 +1580,9 @@ class Wirer:
             # profile before you can enter the app » et bloque l'entree.
             profil = silo.ensure_profile(identifiant)
 
-            silo_libs = {lib.id: lib for lib in resolve_libraries(self.cfg)}
             voulues = [
-                (nom, genre, chemin)
-                for nom, genre, chemin in (
-                    ("Films", "movie", f"/mnt/media/{silo_libs['movies'].subdir}"),
-                    ("Series", "show", f"/mnt/media/{silo_libs['tv'].subdir}"),
-                    ("Musique", "music", f"/mnt/media/{silo_libs['music'].subdir}"),
-                )
+                (lib.display_name(self.cfg.language), lib.silo_type, lib.silo_path)
+                for lib in media_server_libraries(self.cfg)
             ]
             faites = [
                 nom

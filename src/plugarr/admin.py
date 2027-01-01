@@ -2113,6 +2113,19 @@ class _Handler(BaseHTTPRequestHandler):
                     detail = f"{res.name} : {res.detail}" if getattr(res, "detail", "") else res.name
                     self.update_progress.step("wire", "running", detail)
 
+                from . import layout
+
+                try:
+                    layout.create_tree(
+                        self.cfg.data_root,
+                        self.cfg.config_root,
+                        list(self.cfg.services),
+                        owner=(self.cfg.puid, self.cfg.pgid),
+                        subdirs=layout.data_subdirs_for(self.cfg),
+                    )
+                except OSError:
+                    pass
+
                 wirer = Wirer(self.cfg)
                 try:
                     results = wirer.execute(on_step=_on_step)

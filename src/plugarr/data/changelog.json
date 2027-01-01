@@ -1,5 +1,25 @@
 [
   {
+    "version": "0.23.10",
+    "date": "2027-01-01",
+    "fr": {
+      "title": "Bibliothèques complètes et synchronisées dans Plex, Jellyfin, Silo et la console",
+      "items": [
+        "Source unique de bibliothèques média (media_server_libraries) partagée entre Plex, Jellyfin et Silo : création automatique de Films, Séries, Anime, Spectacles et Musique (ainsi que Whisparr / Whisparr v3 lorsqu'activés), en respectant les dossiers personnalisés de stack.yml.",
+        "La section Dossiers & chemins de la console liste désormais toutes les bibliothèques (Anime, Spectacles, Musique, Livres, Livres audio, Whisparr).",
+        "Le recâblage depuis la console (POST /api/rewire) garantit la création des dossiers sur disque avant de déclarer les bibliothèques."
+      ]
+    },
+    "en": {
+      "title": "Complete synchronized media libraries across Plex, Jellyfin, Silo & console",
+      "items": [
+        "Single source of truth (media_server_libraries) shared across Plex, Jellyfin, and Silo: automatically creates Movies, TV Shows, Anime, Shows, and Music (plus Whisparr / Whisparr v3 when enabled), honoring custom storage subdirectories.",
+        "Console Folders & paths view now displays all media libraries (Anime, Shows, Music, Books, Audiobooks, Whisparr).",
+        "Console rewire (POST /api/rewire) ensures all data directories exist on disk before creating media server libraries."
+      ]
+    }
+  },
+  {
     "version": "0.23.9",
     "date": "2027-01-01",
     "fr": {

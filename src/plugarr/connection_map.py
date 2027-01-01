@@ -18,6 +18,10 @@ STYLE = '<style>' + (WEB / 'graph.css').read_text(encoding='utf-8') + '''
 #connections .map-detail .actions{display:grid;gap:8px;margin-top:16px}
 #connections .map-detail .actions button{width:100%;font-weight:600}
 #connections .map-detail .actions button:first-child{background:linear-gradient(110deg,#f79b45,#e4638a 48%,#8b36c9);color:#fff;border:0}
+#connections .node-meta{display:grid;gap:8px;margin:14px 0 4px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:.82rem}
+#connections .node-meta-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+#connections .node-meta-row span{color:var(--muted)}
+#connections .node-meta-row code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--text);text-align:right;overflow-wrap:anywhere}
 #connections .map-kicker{color:var(--muted);font-size:.82rem}
 #connections .map-result{font-weight:650;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:.8rem;background:#1a1d2d;border:1px solid var(--line)}
 #connections .map-result[data-state=verified]{color:#3fb984;background:#0f241c;border-color:#1f4f3c}

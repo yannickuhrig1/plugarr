@@ -41,7 +41,7 @@ from pathlib import Path
 
 import httpx
 
-from . import catalog, gluetun_auth
+from . import catalog, gluetun_auth, vpncheck, vpnservers
 from .layout import DATA_SUBDIRS
 from .models import StackConfig
 from .runner import etats_conteneurs, exec_in, stats_conteneurs
@@ -85,6 +85,8 @@ MESURES_SIMULTANEES = 16
 
 _cache_vpn: dict[str, tuple[float, dict]] = {}
 _verrou_vpn = threading.Lock()
+_cache_pf: dict[str, tuple[float, dict]] = {}
+_verrou_pf = threading.Lock()
 _cache_conteneurs: dict[str, tuple[float, list[dict]]] = {}
 _verrou_conteneurs = threading.Lock()
 
@@ -489,21 +491,73 @@ def vpn(cfg: StackConfig, *, interne: bool = False) -> dict | None:
     return sortie
 
 
+def port_forward(cfg: StackConfig, *, interne: bool = False) -> dict | None:
+    """Port entrant Gluetun (lecture seule, mis en cache) ou None sans VPN."""
+    if not cfg.vpn_enabled:
+        return None
+    if not vpnservers.port_forward(cfg.vpn.provider):
+        return {"supported": False, "port": None}
+    conteneur = f"{cfg.project_name}-gluetun"
+    cle = f"{conteneur}:{interne}"
+    with _verrou_pf:
+        lu = _cache_pf.get(cle)
+        if lu:
+            duree = DUREE_CACHE_VPN if lu[1].get("port") else DUREE_CACHE_ECHEC_VPN
+            if time.monotonic() - lu[0] < duree:
+                return lu[1]
+    port_num: int | None = None
+    if interne:
+        entetes = {"X-API-Key": gluetun_auth.cle(cfg)} if gluetun_auth.cle(cfg) else {}
+        try:
+            rep = httpx.get("http://gluetun:8000/v1/portforward", timeout=DELAI, headers=entetes)
+            if rep.status_code == 200:
+                val = rep.json().get("port")
+                if isinstance(val, int) and val > 0:
+                    port_num = val
+        except (httpx.HTTPError, ValueError):
+            pass
+    else:
+        script = (
+            f"{gluetun_auth.LIRE_CLE_SH}; wget -qO- --timeout=5 "
+            '--header "X-API-Key: $K" http://127.0.0.1:8000/v1/portforward'
+        )
+        ok, sortie = exec_in(conteneur, ["sh", "-c", script])
+        if ok and sortie:
+            try:
+                val = json.loads(sortie).get("port")
+                if isinstance(val, int) and val > 0:
+                    port_num = val
+            except ValueError:
+                pass
+    resultat = {"supported": True, "port": port_num}
+    with _verrou_pf:
+        _cache_pf[cle] = (time.monotonic(), resultat)
+    return resultat
+
+
 # ------------------------------------------------------------------ ensemble
 
 
 def payload(cfg: StackConfig, *, interne: bool = False, avec_etats: bool = False) -> dict:
     """`avec_etats` : la console a deja l'etat Docker, la veille seule non."""
-    with ThreadPoolExecutor(max_workers=5) as pool:
+    with ThreadPoolExecutor(max_workers=6) as pool:
         f_disques = pool.submit(disques, cfg)
         f_debits = pool.submit(debits, cfg, interne=interne)
         f_vpn = pool.submit(vpn, cfg, interne=interne)
+        f_pf = pool.submit(port_forward, cfg, interne=interne)
         f_conteneurs = pool.submit(conteneurs, cfg, interne=interne)
         f_etats = pool.submit(etats, cfg, interne=interne) if avec_etats else None
         donnees = {
             "disques": f_disques.result(),
             "debits": f_debits.result(),
             "vpn": f_vpn.result(),
+            "port_forward": f_pf.result(),
+            "vpn_config": {
+                "enabled": bool(cfg.vpn_enabled),
+                "vpn_type": cfg.vpn.vpn_type if cfg.vpn_enabled else "",
+                "provider": cfg.vpn.provider if cfg.vpn_enabled else "",
+                "protected_count": len(vpncheck.clients_proteges(cfg)) if cfg.vpn_enabled else 0,
+            },
             "conteneurs": f_conteneurs.result(),
         }
         if f_etats is not None:

@@ -145,6 +145,13 @@ class DemoHandler(BaseHTTPRequestHandler):
                     ],
                     'vpn': {'ok': True, 'ip': '198.51.100.7', 'pays': 'Pays fictif', 'ville': '',
                             'operateur': 'Fournisseur fictif'} if srv.cfg.vpn_enabled else None,
+                    'port_forward': {'supported': True, 'port': 49281} if srv.cfg.vpn_enabled else None,
+                    'vpn_config': {
+                        'enabled': bool(srv.cfg.vpn_enabled),
+                        'vpn_type': 'wireguard',
+                        'provider': 'protonvpn',
+                        'protected_count': 1 if srv.cfg.vpn_enabled else 0,
+                    },
                     'disques': [
                         {'dossiers': ['Configuration'], 'chemin': '/demo/config',
                          'total': 256 * go, 'libre': 180 * go, 'utilise_pct': 29.7},
@@ -157,6 +164,51 @@ class DemoHandler(BaseHTTPRequestHandler):
                          'memoire': 180 * 1024 ** 2, 'memoire_max': 4 * go}
                         for sid in list(srv.cfg.services)[:4]
                     ],
+                }
+            elif route == '/api/preflight-audit':
+                go = 1024 ** 3
+                data = {
+                    'platform': 'posix',
+                    'target_uid': 1000,
+                    'target_gid': 1000,
+                    'ids_certain': True,
+                    'score': 96,
+                    'mounts': [
+                        {'id': 'torrents', 'container_path': '/data/torrents', 'host_path': '/demo/media/torrents',
+                         'exists': True, 'hardlinks': 'ok', 'writable': 'ok', 'owner': '1000:1000',
+                         'owner_ok': True, 'free_bytes': 380 * go, 'total_bytes': 4096 * go, 'used_pct': 90.7},
+                        {'id': 'media', 'container_path': '/data/media', 'host_path': '/demo/media/media',
+                         'exists': True, 'hardlinks': 'ok', 'writable': 'ok', 'owner': '1000:1000',
+                         'owner_ok': True, 'free_bytes': 380 * go, 'total_bytes': 4096 * go, 'used_pct': 90.7},
+                        {'id': 'config', 'container_path': '/config', 'host_path': '/demo/config',
+                         'exists': True, 'hardlinks': 'na', 'writable': 'ok', 'owner': '1000:1000',
+                         'owner_ok': True, 'free_bytes': 180 * go, 'total_bytes': 256 * go, 'used_pct': 29.7},
+                    ],
+                    'issues': [],
+                    'fix_command': None,
+                }
+            elif route == '/api/logs':
+                q = parse_qs(urlsplit(self.path).query)
+                svc = q.get('service', ['all'])[0]
+                lvl = q.get('level', ['ALL'])[0].upper()
+                sample = [
+                    {'service': 'gluetun', 'level': 'INFO', 'text': 'WireGuard tunnel active (demo IP 198.51.100.7)'},
+                    {'service': 'qbittorrent', 'level': 'INFO', 'text': 'Transfer speed stabilized at 3.5 Mo/s'},
+                    {'service': 'sonarr', 'level': 'WARN', 'text': 'Demo warning: slow RSS response from indexer'},
+                    {'service': 'radarr', 'level': 'INFO', 'text': 'Library scan completed with 0 errors'},
+                ]
+                filtered = [
+                    row for row in sample
+                    if (svc.lower() == 'all' or row['service'] == svc)
+                    and (lvl == 'ALL' or row['level'] == lvl)
+                ]
+                data = {
+                    'ok': True,
+                    'service': svc,
+                    'content': '\n'.join(f"[{r['service']}] {r['text']}" for r in filtered),
+                    'lines': filtered,
+                    'truncated': False,
+                    'services': list(srv.states.keys()),
                 }
             elif route == '/api/doctor':
                 # Un constat fictif plutot qu'une liste vide : la console

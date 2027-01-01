@@ -285,11 +285,116 @@ table{border-radius:12px;background:var(--panel);border:1px solid var(--line)}
 th{font-size:.72rem;letter-spacing:.08em}
 footer{margin:28px 0 40px;padding-top:18px;border-top:1px solid var(--line);font-size:.82rem;color:var(--muted)}
 #connections #wiring-graph{--primaire:#8b36c9;--secondaire:#e4638a;--accent:#f79b45;--scene:#0d0f18;--disque:#131520;--ligne:#262a3e;--texte:#f1f2f7;--attenue:#8e92a8}
+/* Sidebar Ctrl+K trigger */
+.cmd-trigger{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin:0 0 10px;padding:8px 11px;min-height:38px;border-radius:9px;
+  border:1px solid var(--line-strong);background:var(--canvas);color:var(--muted);
+  font:inherit;font-size:.82rem;font-weight:550;cursor:pointer;transition:border-color .15s,color .15s,background .15s;
+}
+.cmd-trigger:hover,.cmd-trigger:focus-visible{border-color:#a85fd5;color:var(--text);background:#171a28;outline:none}
+.cmd-trigger kbd,.cmd-item kbd{
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.72rem;
+  padding:2px 6px;border-radius:6px;background:var(--panel);border:1px solid var(--line-strong);color:var(--muted);
+}
+/* Cockpit VPN KPI strip */
+.cockpit-vpn-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.cockpit-kpi{
+  background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px 16px;
+  display:grid;gap:5px;min-width:0;
+}
+.cockpit-kpi-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.cockpit-kpi strong{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:1.08rem;font-weight:720;color:var(--text);overflow-wrap:anywhere}
+.cockpit-kpi small{font-size:.78rem;color:var(--muted);overflow-wrap:anywhere}
+.cockpit-kpi.is-ok strong{color:var(--ok)}
+.cockpit-kpi.is-warn strong{color:var(--warn)}
+.cockpit-kpi.is-err strong{color:var(--err)}
+.kpi-pill{font-size:.68rem;font-weight:700;padding:2px 7px;border-radius:999px;border:1px solid var(--line-strong);background:var(--canvas);color:var(--muted);font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.kpi-pill.ok{color:var(--ok);background:#0f241c;border-color:#1f4f3c}
+.kpi-pill.warn{color:#ffd093;background:#281e12;border-color:#5f4322}
+.kpi-pill.err{color:#ff9da8;background:#2c1620;border-color:#6e2c3f}
+/* Cockpit live logs */
+.cockpit-logs-card{
+  margin:18px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+}
+.cockpit-logs-head{
+  padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.cockpit-logs-title{display:flex;align-items:center;gap:8px;font-size:.9rem;font-weight:660;color:var(--text);margin:0}
+.cockpit-logs-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cockpit-logs-controls select,.cockpit-logs-controls button{
+  min-height:32px;padding:4px 10px;font-size:.78rem;border-radius:8px;
+  border:1px solid var(--line-strong);background:var(--canvas);color:var(--text);cursor:pointer;
+}
+.cockpit-logs-controls button.active{background:rgba(139,54,201,.24);border-color:rgba(168,95,213,.55);color:#f5edff}
+.cockpit-logs-out{
+  padding:12px 16px;background:var(--canvas);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-size:.78rem;line-height:1.55;max-height:240px;overflow:auto;display:grid;gap:4px;
+}
+.log-row{overflow-wrap:anywhere;color:var(--text)}
+.log-svc{color:#e4638a;font-weight:650;margin-right:6px}
+.log-lvl{font-weight:700;margin-right:6px}
+.log-lvl-INFO{color:var(--ok)}.log-lvl-WARN{color:var(--warn)}.log-lvl-ERROR{color:var(--err)}
+.log-empty{color:var(--muted)}
+/* Audit Preflight in Maintenance */
+.audit-card{
+  margin:0 0 20px;padding:18px 20px;border:1px solid var(--line);border-radius:14px;background:var(--canvas);
+}
+.audit-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.audit-head h3{margin:0;font-size:1rem;font-weight:680}
+.audit-layout{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(210px,1fr);gap:16px;align-items:start}
+.audit-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.audit-table{width:100%;border-collapse:collapse;font-size:.82rem;border:0;border-radius:0;background:transparent}
+.audit-table th,.audit-table td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--line);vertical-align:middle}
+.audit-table tr:last-child td{border-bottom:0}
+.audit-table th{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);background:var(--canvas)}
+.audit-table td.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.78rem}
+.audit-gauge-box{
+  padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);
+  display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;
+}
+.audit-gauge-wrap{position:relative;width:112px;height:112px;display:grid;place-items:center}
+.audit-gauge-wrap svg{width:112px;height:112px;transform:rotate(-90deg)}
+.audit-gauge-num{position:absolute;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:1.35rem;font-weight:750;color:var(--text)}
+.audit-issues{margin:0;padding-left:16px;text-align:left;font-size:.78rem;color:var(--muted);display:grid;gap:4px;width:100%}
+.audit-fix-box{
+  margin-top:12px;padding:10px 12px;border-radius:10px;border:1px solid rgba(245,158,11,.35);
+  background:var(--warn-bg);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.audit-fix-box code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.78rem;color:var(--text);overflow-wrap:anywhere}
+/* Command Palette (Ctrl+K) */
+.pa-cmd-backdrop{
+  position:fixed;inset:0;z-index:100;background:rgba(5,6,12,.72);backdrop-filter:blur(4px);
+  display:flex;align-items:flex-start;justify-content:center;padding:clamp(32px,10vh,96px) 16px 16px;
+}
+.pa-cmd-backdrop[hidden]{display:none!important}
+.pa-cmd-dialog{
+  width:min(600px,100%);background:var(--panel);border:1px solid var(--line-strong);
+  border-radius:15px;box-shadow:0 24px 64px rgba(0,0,0,.65);overflow:hidden;
+}
+.cmd-input-row{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.cmd-input-row input{
+  flex:1;min-width:0;border:0;background:transparent;color:var(--text);font-size:.94rem;outline:none;padding:4px 0;
+}
+.cmd-list{max-height:300px;overflow-y:auto;display:grid}
+.cmd-item{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;
+  padding:11px 16px;border:0;border-bottom:1px solid var(--line);background:transparent;
+  color:var(--text);text-align:left;cursor:pointer;min-height:44px;transition:background .12s;
+}
+.cmd-item:last-child{border-bottom:0}
+.cmd-item:hover,.cmd-item.selected{background:rgba(139,54,201,.16)}
+.cmd-item strong{display:block;font-size:.86rem;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.cmd-item span{display:block;font-size:.78rem;color:var(--muted);margin-top:2px}
+.cmd-output{
+  padding:10px 16px;background:var(--canvas);border-top:1px solid var(--line);
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.78rem;color:var(--muted);overflow-wrap:anywhere;
+}
 .mono,.url,.v{overflow-wrap:anywhere}
 /* Responsive */
 @media(max-width:1040px){
-  .summary-grid,.overview-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .maint-grid{grid-template-columns:1fr}
+  .summary-grid,.overview-shortcuts,.cockpit-vpn-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .maint-grid,.audit-layout{grid-template-columns:1fr}
   .grid{grid-template-columns:1fr}
 }
 @media(max-width:740px){
@@ -299,11 +404,11 @@ footer{margin:28px 0 40px;padding-top:18px;border-top:1px solid var(--line);font
     position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);
     padding:14px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
   }
-  .console-nav .brand,.console-kicker,.sidebar-vpn,.console-local{grid-column:1/-1}
+  .console-nav .brand,.cmd-trigger,.console-kicker,.sidebar-vpn,.console-local{grid-column:1/-1}
   .sidebar-vpn{margin-top:6px}
   .console-nav .brand{padding-bottom:10px}
   .console-local{margin-top:6px;padding-top:10px}
-  .summary-grid,.overview-shortcuts{grid-template-columns:1fr}
+  .summary-grid,.overview-shortcuts,.cockpit-vpn-strip{grid-template-columns:1fr}
   .console-panel{padding:16px}
   table{display:block;overflow-x:auto}
 }
@@ -317,6 +422,7 @@ LOGO_SVG = '<svg viewBox="0 0 256 256" aria-hidden="true"><defs><linearGradient 
 MARKUP = (
     '<nav class="console-nav" aria-label="Console">'
     f'<a class="brand" href="#overview">{LOGO_SVG}<span class="brand-word">Plug<span>Arr</span></span></a>'
+    '<button type="button" id="btn-cmd-palette" class="cmd-trigger" aria-label="Ouvrir la palette de commandes"><span>Commande rapide…</span><kbd>Ctrl+K</kbd></button>'
     '<p class="console-kicker">Administration</p>'
     '<a href="#overview" data-view="overview">Vue d’ensemble</a>'
     '<a href="#services" data-view="services">Services <span class="nav-badge" id="nav-services-count">—</span></a>'
@@ -332,6 +438,28 @@ MARKUP = (
 )
 
 OVERVIEW = '''<section id="overview" class="console-panel">
+  <div id="cockpit-vpn-strip" class="cockpit-vpn-strip" aria-label="Indicateurs VPN et pile">
+    <div class="cockpit-kpi" id="kpi-vpn-ip-card">
+      <div class="cockpit-kpi-head"><span>IP publique VPN</span><span class="kpi-pill" id="kpi-vpn-country">—</span></div>
+      <strong id="kpi-vpn-ip">Lecture…</strong>
+      <small id="kpi-vpn-provider">Tunnel Gluetun</small>
+    </div>
+    <div class="cockpit-kpi" id="kpi-vpn-pf-card">
+      <div class="cockpit-kpi-head"><span>Port forwarding</span><span class="kpi-pill" id="kpi-vpn-pf-badge">—</span></div>
+      <strong id="kpi-vpn-pf">—</strong>
+      <small id="kpi-vpn-pf-sub">Redirection entrante</small>
+    </div>
+    <div class="cockpit-kpi" id="kpi-vpn-ks-card">
+      <div class="cockpit-kpi-head"><span>Kill-Switch</span><span class="kpi-pill" id="kpi-vpn-ks-badge">—</span></div>
+      <strong id="kpi-vpn-ks">—</strong>
+      <small id="kpi-vpn-ks-sub">Isolation Gluetun</small>
+    </div>
+    <div class="cockpit-kpi" id="kpi-stack-card">
+      <div class="cockpit-kpi-head"><span>Débit &amp; ressources</span><span class="kpi-pill" id="kpi-stack-count">—</span></div>
+      <strong id="kpi-stack-speed">—</strong>
+      <small id="kpi-stack-res">CPU / RAM en lecture</small>
+    </div>
+  </div>
   <div class="summary-grid">
     <div class="metric">Services actifs<strong id="metric-services">Non vérifiés</strong><small id="metric-services-sub">Docker en cours de lecture</small></div>
     <div class="metric">Liaisons vérifiées<strong id="metric-connections">Non vérifiées</strong><small>Tests API enregistrés</small></div>
@@ -347,6 +475,24 @@ OVERVIEW = '''<section id="overview" class="console-panel">
     <a class="shortcut-card" href="#maintenance"><strong>Maintenance</strong><span>Sauvegarde, diagnostic et mises à jour</span></a>
   </div>
   <div id="alerts" aria-live="polite"></div>
+  <div class="cockpit-logs-card" id="cockpit-logs-card">
+    <div class="cockpit-logs-head">
+      <h3 class="cockpit-logs-title">Journaux temps réel (caviardés)</h3>
+      <div class="cockpit-logs-controls">
+        <select id="cockpit-log-service" aria-label="Service pour les journaux">
+          <option value="all">Service : Tous</option>
+        </select>
+        <div id="cockpit-log-levels" style="display:inline-flex;gap:4px">
+          <button type="button" class="active" data-lvl="ALL">TOUT</button>
+          <button type="button" data-lvl="WARN">WARN</button>
+          <button type="button" data-lvl="ERROR">ERROR</button>
+        </div>
+        <button type="button" id="cockpit-log-auto" class="active" aria-pressed="true">Auto 4s</button>
+        <button type="button" id="cockpit-log-refresh">Actualiser</button>
+      </div>
+    </div>
+    <div id="cockpit-log-output" class="cockpit-logs-out" aria-live="polite"><span class="log-empty">Chargement des journaux…</span></div>
+  </div>
 </section>'''
 
 VEILLE = '''<section class="console-panel" id="veille">
@@ -427,6 +573,44 @@ PANELS = connection_map.MARKUP + '''
 </section>
 <section class="console-panel" id="maintenance">
   <h2>Maintenance</h2>
+  <div class="audit-card" id="preflight-audit-card">
+    <div class="audit-head">
+      <div>
+        <h3>Audit &amp; Préflight (montages, hardlinks et permissions)</h3>
+        <p class="note" id="audit-subtitle" style="margin:4px 0 0">Lecture des montages configurés…</p>
+      </div>
+      <div class="actions">
+        <button type="button" id="btn-audit-refresh">Actualiser l’audit</button>
+      </div>
+    </div>
+    <div class="audit-layout">
+      <div>
+        <div class="audit-table-wrap">
+          <table class="audit-table">
+            <thead>
+              <tr><th>Montage</th><th>Hardlinks</th><th>Droits</th><th id="audit-th-owner">Propriétaire</th><th>Espace libre</th></tr>
+            </thead>
+            <tbody id="audit-table-body"><tr><td colspan="5" class="note">Chargement…</td></tr></tbody>
+          </table>
+        </div>
+        <div id="audit-fix-box" class="audit-fix-box" hidden>
+          <code id="audit-fix-cmd"></code>
+          <button type="button" id="audit-fix-copy">Copier la commande</button>
+        </div>
+      </div>
+      <div class="audit-gauge-box">
+        <strong style="font-size:.86rem">Conformité préflight</strong>
+        <div class="audit-gauge-wrap">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="42" fill="none" stroke="var(--line-strong)" stroke-width="9"></circle>
+            <circle id="audit-gauge-ring" cx="50" cy="50" r="42" fill="none" stroke="#3fb984" stroke-width="9" stroke-dasharray="264" stroke-dashoffset="264" stroke-linecap="round"></circle>
+          </svg>
+          <span class="audit-gauge-num" id="audit-score-val">—</span>
+        </div>
+        <ul class="audit-issues" id="audit-issues"></ul>
+      </div>
+    </div>
+  </div>
   <div class="maint-grid">
     <div class="maint-card">
       <h3>Sauvegarde</h3>
@@ -669,6 +853,8 @@ function showView(name){
   });
   if(target==='indexers'&&!indexersLoaded){loadIndexers();}
   if(target==='mobile'){loadMobile();}
+  if(target==='maintenance'&&!auditLoaded){loadPreflightAudit();}
+  if(target==='overview'){loadCockpitLogs();}
   if(target==='preferences'&&!storageLoaded){loadStorage();loadGeneralSettings();}
   if(target==='connections'&&window.PlugArrMap&&typeof window.PlugArrMap.updateStatus==='function'){
     setTimeout(()=>window.dispatchEvent(new Event('resize')),40);
@@ -780,11 +966,13 @@ window.fetch=async(input,options)=>{
     const sub=$('metric-services-sub');
     if(sub)sub.textContent=d.engine_available===false?'Vérifiez le service Docker':(up===total?'Tous les services sont en ligne':(total-up)+' service(s) arrêté(s)');
     const badge=$('nav-services-count');if(badge)badge.textContent=String(total);
+    const kpiCount=$('kpi-stack-count');if(kpiCount)kpiCount.textContent=d.engine_available===false?'ERR':up+'/'+total;
+    syncCockpitServices(d.services||[]);
     window.PlugArrMap.updateStatus(d);
     setTimeout(applyServiceFilters,20);
   }).catch(()=>window.PlugArrMap.updateStatus({engine_available:false}));
   if(input==='/api/status'&&!r.ok)window.PlugArrMap.updateStatus({engine_available:false});
-  if(input==='/api/doctor'&&r.ok)r.clone().json().then(renderFindings).catch(()=>{});
+  if(input==='/api/doctor'&&r.ok)r.clone().json().then(d=>{renderFindings(d);loadPreflightAudit();}).catch(()=>{});
   return r;
 };
 
@@ -1101,8 +1289,10 @@ async function veille(){
     const d=await api('veille');
     $('veille-debits').replaceChildren(...(d.debits.length?d.debits.map(c=>{const m=el('div');m.className='metric';m.append(c.name,el('strong',c.ok?'↓ '+debit(c.down)+(c.up==null?'':' · ↑ '+debit(c.up)):'Injoignable'),el('small',c.detail));return m}):[el('p','Aucun client de téléchargement installé.')]));
     const totalDown=d.debits.reduce((s,c)=>s+(c.ok&&typeof c.down==='number'?c.down:0),0);
+    const totalUp=d.debits.reduce((s,c)=>s+(c.ok&&typeof c.up==='number'?c.up:0),0);
     const bw=$('metric-bandwidth');if(bw)bw.textContent='↓ '+debit(totalDown);
     renderVpn(d.vpn);
+    renderCockpitKpis(d,totalDown,totalUp);
     $('veille-disques').replaceChildren(...d.disques.map(g=>{
       const b=el('div');b.className='veille-disque';
       const bar=el('div');bar.className='veille-bar';const fill=el('i');fill.style.width=Math.min(100,Math.max(0,g.utilise_pct))+'%';
@@ -1414,10 +1604,351 @@ async function loadMobile(){
 const mobileRefresh=$('mobile-refresh');
 if(mobileRefresh)mobileRefresh.onclick=()=>loadMobile();
 
+// -------------------- Cockpit KPIs & Live Logs (#1) --------------------
+let knownServices=[];
+let hasVpnConfigured=false;
+let cockpitLogLevel='ALL';
+let cockpitLogAuto=true;
+let cockpitLogsBusy=false;
+
+function setKpiState(cardId,pillId,state,pillText){
+  const card=$(cardId),pill=$(pillId);
+  if(card){
+    card.classList.toggle('is-ok',state==='ok');
+    card.classList.toggle('is-warn',state==='warn');
+    card.classList.toggle('is-err',state==='err');
+  }
+  if(pill){
+    pill.textContent=pillText;
+    pill.className='kpi-pill'+(state?' '+state:'');
+  }
+}
+
+function renderCockpitKpis(d,totalDown,totalUp){
+  const v=d.vpn,vc=d.vpn_config||{},pf=d.port_forward;
+  hasVpnConfigured=Boolean(vc.enabled||v!=null);
+  const ipEl=$('kpi-vpn-ip'),provEl=$('kpi-vpn-provider');
+  if(!hasVpnConfigured){
+    if(ipEl)ipEl.textContent='Sans VPN';
+    if(provEl)provEl.textContent='Trafic direct sans Gluetun';
+    setKpiState('kpi-vpn-ip-card','kpi-vpn-country','warn','OFF');
+  }else if(v&&v.ok){
+    if(ipEl)ipEl.textContent=v.ip||'Active';
+    if(provEl)provEl.textContent=[v.ville,v.pays,v.operateur].filter(Boolean).join(' · ')||'Tunnel WireGuard / VPN';
+    setKpiState('kpi-vpn-ip-card','kpi-vpn-country','ok',(v.pays||'VPN').slice(0,12));
+  }else{
+    if(ipEl)ipEl.textContent='Injoignable';
+    if(provEl)provEl.textContent=(v&&v.detail)||'Tunnel Gluetun hors ligne';
+    setKpiState('kpi-vpn-ip-card','kpi-vpn-country','err','ERR');
+  }
+
+  const pfEl=$('kpi-vpn-pf'),pfSub=$('kpi-vpn-pf-sub');
+  if(!hasVpnConfigured||pf==null){
+    if(pfEl)pfEl.textContent='—';
+    if(pfSub)pfSub.textContent='VPN désactivé';
+    setKpiState('kpi-vpn-pf-card','kpi-vpn-pf-badge','','N/A');
+  }else if(!pf.supported){
+    if(pfEl)pfEl.textContent='Non géré';
+    if(pfSub)pfSub.textContent='Fournisseur sans port forwarding';
+    setKpiState('kpi-vpn-pf-card','kpi-vpn-pf-badge','','—');
+  }else if(pf.port){
+    if(pfEl)pfEl.textContent=String(pf.port);
+    if(pfSub)pfSub.textContent='Annoncé par Gluetun';
+    setKpiState('kpi-vpn-pf-card','kpi-vpn-pf-badge','ok','Actif');
+  }else{
+    if(pfEl)pfEl.textContent='En attente';
+    if(pfSub)pfSub.textContent='Aucun port entrant détecté';
+    setKpiState('kpi-vpn-pf-card','kpi-vpn-pf-badge','warn','Attente');
+  }
+
+  const ksEl=$('kpi-vpn-ks'),ksSub=$('kpi-vpn-ks-sub');
+  if(!hasVpnConfigured){
+    if(ksEl)ksEl.textContent='Inactif';
+    if(ksSub)ksSub.textContent='Aucun tunnel Gluetun';
+    setKpiState('kpi-vpn-ks-card','kpi-vpn-ks-badge','warn','OFF');
+  }else if(v&&v.ok){
+    if(ksEl)ksEl.textContent='ARMÉ';
+    if(ksSub)ksSub.textContent=(vc.protected_count||0)+' client(s) isolé(s) via Gluetun';
+    setKpiState('kpi-vpn-ks-card','kpi-vpn-ks-badge','ok','STRICT');
+  }else{
+    if(ksEl)ksEl.textContent='BLOQUÉ';
+    if(ksSub)ksSub.textContent='Pare-feu actif · tunnel à vérifier';
+    setKpiState('kpi-vpn-ks-card','kpi-vpn-ks-badge','err','ALERTE');
+  }
+
+  const spd=$('kpi-stack-speed'),res=$('kpi-stack-res');
+  if(spd)spd.textContent='↓ '+debit(totalDown)+(totalUp?' · ↑ '+debit(totalUp):'');
+  const cs=d.conteneurs||[];
+  if(res){
+    if(cs.length){
+      const cpuSum=cs.reduce((s,c)=>s+(typeof c.cpu_pct==='number'?c.cpu_pct:0),0);
+      const memSum=cs.reduce((s,c)=>s+(typeof c.memoire==='number'?c.memoire:0),0);
+      res.textContent='CPU '+nb(cpuSum,1)+' % · RAM '+octets(memSum);
+    }else if(d.disques&&d.disques[0]){
+      res.textContent=taille(d.disques[0].libre)+' libres ('+nb(100-d.disques[0].utilise_pct,0)+' %)';
+    }
+  }
+}
+
+function syncCockpitServices(list){
+  const ids=(list||[]).map(s=>typeof s==='string'?s:s.id).filter(Boolean);
+  if(!ids.length)return;
+  knownServices=ids;
+  const sel=$('cockpit-log-service');
+  if(!sel)return;
+  const prev=sel.value||'all';
+  sel.replaceChildren();
+  const optAll=document.createElement('option');optAll.value='all';optAll.textContent='Service : Tous';sel.append(optAll);
+  ids.forEach(id=>{
+    const o=document.createElement('option');o.value=id;o.textContent=id;sel.append(o);
+  });
+  sel.value=ids.includes(prev)?prev:'all';
+}
+
+async function loadCockpitLogs(){
+  const box=$('cockpit-log-output');
+  if(!box||cockpitLogsBusy)return;
+  cockpitLogsBusy=true;
+  const sel=$('cockpit-log-service');
+  const svc=(sel&&sel.value)||'all';
+  try{
+    const d=await api('logs?service='+encodeURIComponent(svc)+'&tail=60&level='+encodeURIComponent(cockpitLogLevel));
+    if(Array.isArray(d.services)&&d.services.length&&!knownServices.length)syncCockpitServices(d.services);
+    const rows=d.lines||[];
+    box.replaceChildren();
+    if(!rows.length){
+      const empty=el('span','Aucun journal pour ce filtre.');empty.className='log-empty';box.append(empty);
+    }else{
+      rows.forEach(r=>{
+        const line=document.createElement('div');line.className='log-row';
+        const lvl=el('span',r.level||'INFO');lvl.className='log-lvl log-lvl-'+(r.level||'INFO');
+        const tag=el('span','['+(r.service||svc)+']');tag.className='log-svc';
+        line.append(lvl,tag,document.createTextNode(r.text||''));
+        box.append(line);
+      });
+      box.scrollTop=box.scrollHeight;
+    }
+  }catch(err){
+    box.replaceChildren();
+    const e=el('span','Journaux indisponibles : '+(err.message||'erreur'));e.className='log-empty';box.append(e);
+  }finally{cockpitLogsBusy=false;}
+}
+
+const logSvcSel=$('cockpit-log-service');
+if(logSvcSel)logSvcSel.onchange=()=>loadCockpitLogs();
+document.querySelectorAll('#cockpit-log-levels button').forEach(btn=>{
+  btn.onclick=()=>{
+    cockpitLogLevel=btn.dataset.lvl||'ALL';
+    document.querySelectorAll('#cockpit-log-levels button').forEach(b=>b.classList.toggle('active',b===btn));
+    loadCockpitLogs();
+  };
+});
+const logAutoBtn=$('cockpit-log-auto');
+if(logAutoBtn)logAutoBtn.onclick=()=>{
+  cockpitLogAuto=!cockpitLogAuto;
+  logAutoBtn.classList.toggle('active',cockpitLogAuto);
+  logAutoBtn.setAttribute('aria-pressed',String(cockpitLogAuto));
+  logAutoBtn.textContent=cockpitLogAuto?'Auto 4s':'En pause';
+};
+const logRefBtn=$('cockpit-log-refresh');
+if(logRefBtn)logRefBtn.onclick=()=>loadCockpitLogs();
+setInterval(()=>{if(!document.hidden&&cockpitLogAuto&&activeView==='overview')loadCockpitLogs();},4000);
+
+// -------------------- Audit & Preflight (#3) --------------------
+let auditLoaded=false;
+async function loadPreflightAudit(){
+  auditLoaded=true;
+  const tbody=$('audit-table-body'),sub=$('audit-subtitle'),thOwner=$('audit-th-owner');
+  const fixBox=$('audit-fix-box'),fixCmd=$('audit-fix-cmd');
+  const ring=$('audit-gauge-ring'),scoreEl=$('audit-score-val'),issuesEl=$('audit-issues');
+  if(!tbody)return;
+  try{
+    const d=await api('preflight-audit');
+    const isWin=d.platform==='windows';
+    if(sub)sub.textContent=isWin
+      ?'Hôte Windows — vérification des chemins hôte, droits d’accès et espace disque'
+      :'Hôte POSIX — UID/GID cible : '+d.target_uid+':'+d.target_gid+(d.ids_certain?'':' (à vérifier)');
+    if(thOwner)thOwner.textContent=isWin?'Chemin hôte':'Propriétaire';
+    tbody.replaceChildren();
+    (d.mounts||[]).forEach(m=>{
+      const tr=document.createElement('tr');
+      const tdPath=el('td',m.container_path);tdPath.className='mono';
+      const tdHl=document.createElement('td');
+      if(m.hardlinks==='ok'){const p=el('span','OK');p.className='kpi-pill ok';tdHl.append(p);}
+      else if(m.hardlinks==='warn'){const p=el('span','Volumes séparés');p.className='kpi-pill err';tdHl.append(p);}
+      else{tdHl.textContent='—';}
+      const tdRw=document.createElement('td');
+      const rwPill=el('span',m.writable==='ok'?'RW OK':m.writable==='missing'?'Absent':'Erreur RW');
+      rwPill.className='kpi-pill '+(m.writable==='ok'?'ok':m.writable==='missing'?'warn':'err');
+      tdRw.append(rwPill);
+      const tdOwn=el('td',m.owner||'—');tdOwn.className='mono';
+      if(!m.owner_ok&&m.exists)tdOwn.style.color='var(--warn)';
+      const freeTxt=(m.free_bytes!=null&&m.total_bytes!=null)?taille(m.free_bytes)+' / '+taille(m.total_bytes):'—';
+      const tdFree=el('td',freeTxt);tdFree.className='mono';
+      tr.append(tdPath,tdHl,tdRw,tdOwn,tdFree);
+      tbody.append(tr);
+    });
+    if(fixBox&&fixCmd){
+      if(d.fix_command){fixCmd.textContent=d.fix_command;fixBox.hidden=false;}
+      else{fixBox.hidden=true;}
+    }
+    const sc=typeof d.score==='number'?d.score:0;
+    if(scoreEl)scoreEl.textContent=sc+' %';
+    if(ring){
+      const offset=Math.round(264*(1-sc/100));
+      ring.setAttribute('stroke-dashoffset',String(offset));
+      ring.setAttribute('stroke',sc>=90?'#3fb984':sc>=70?'#f59e0b':'#e4485c');
+    }
+    if(issuesEl){
+      issuesEl.replaceChildren();
+      const list=d.issues||[];
+      if(!list.length){issuesEl.append(el('li','Tous les contrôles préflight sont conformes.'));}
+      else{list.forEach(msg=>issuesEl.append(el('li',msg)));}
+    }
+  }catch(err){
+    tbody.replaceChildren();
+    const tr=document.createElement('tr');const td=el('td','Audit indisponible : '+(err.message||'erreur'));td.colSpan=5;tr.append(td);tbody.append(tr);
+  }
+}
+const btnAuditRefresh=$('btn-audit-refresh');
+if(btnAuditRefresh)btnAuditRefresh.onclick=()=>loadPreflightAudit();
+const btnFixCopy=$('audit-fix-copy');
+if(btnFixCopy)btnFixCopy.onclick=()=>{
+  const txt=($('audit-fix-cmd')&&$('audit-fix-cmd').textContent)||'';
+  if(txt&&navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>{btnFixCopy.textContent='Copié ✓';setTimeout(()=>{btnFixCopy.textContent='Copier la commande';},1400);});
+};
+
+// -------------------- Palette de commandes Ctrl+K (#2) --------------------
+let cmdSelectedIndex=0;
+let cmdFiltered=[];
+
+function buildPaletteCommands(){
+  const items=[
+    {id:'nav-overview',cmd:'aller → vue d’ensemble',desc:'Afficher le cockpit KPI VPN et les journaux temps réel',kbd:'G O',run:()=>{location.hash='#overview';showView('overview');closePalette();return 'Vue d’ensemble ouverte.';}},
+    {id:'nav-services',cmd:'aller → services',desc:'Gérer les conteneurs, clés API et actions groupées',kbd:'G S',run:()=>{location.hash='#services';showView('services');closePalette();return 'Vue Services ouverte.';}},
+    {id:'nav-connections',cmd:'aller → connexions',desc:'Ouvrir la topologie et l’inspecteur de nœuds',kbd:'G C',run:()=>{location.hash='#connections';showView('connections');closePalette();return 'Vue Connexions ouverte.';}},
+    {id:'nav-maintenance',cmd:'aller → maintenance',desc:'Ouvrir l’audit préflight, les sauvegardes et le diagnostic',kbd:'G M',run:()=>{location.hash='#maintenance';showView('maintenance');closePalette();return 'Vue Maintenance ouverte.';}},
+    {id:'nav-indexers',cmd:'aller → indexeurs',desc:'Gérer les indexeurs Prowlarr',kbd:'G I',run:()=>{location.hash='#indexers';showView('indexers');closePalette();return 'Vue Indexeurs ouverte.';}},
+    {id:'nav-veille',cmd:'aller → veille',desc:'Ouvrir les débits, disques et métriques conteneurs',kbd:'G V',run:()=>{location.hash='#veille';showView('veille');closePalette();return 'Vue Veille ouverte.';}},
+    {id:'act-doctor',cmd:'doctor / diagnostic',desc:'Lancer plugarr doctor et rafraîchir l’audit préflight',kbd:'D R',run:async()=>{location.hash='#maintenance';showView('maintenance');closePalette();const b=$('btn-doctor');if(b)b.click();return 'Diagnostic lancé.';}},
+    {id:'act-audit',cmd:'audit préflight',desc:'Recalculer hardlinks, droits et espace disque',kbd:'A P',run:async()=>{location.hash='#maintenance';showView('maintenance');await loadPreflightAudit();closePalette();return 'Audit préflight actualisé.';}},
+    {id:'act-test-links',cmd:'tester toutes les connexions',desc:'Exécuter les tests API sur toutes les liaisons *arr',kbd:'T C',run:async()=>{location.hash='#connections';showView('connections');const b=$('btn-test-all-connections');if(b)b.click();closePalette();return 'Tests des connexions lancés.';}},
+    {id:'act-backup',cmd:'backup config',desc:'Créer une sauvegarde .zip de la configuration PlugArr',kbd:'B C',run:async()=>{const d=await api('backup',{});refresh();return 'Sauvegarde créée : '+(d.archive||'OK');}},
+    {id:'act-logs',cmd:'actualiser les journaux',desc:'Recharger les journaux caviardés du cockpit',kbd:'L R',run:async()=>{location.hash='#overview';showView('overview');await loadCockpitLogs();closePalette();return 'Journaux actualisés.';}},
+    {id:'act-rewire',cmd:'recâbler la pile',desc:'Réappliquer le câblage PlugArr entre les services',kbd:'R W',run:async()=>{if(!window.confirm('Recâbler la pile maintenant ?'))return 'Annulé.';const d=await api('rewire',{});return d.message||'Recâblage terminé.';}}
+  ];
+  if(hasVpnConfigured){
+    items.splice(6,0,
+      {id:'act-vpn-rec',cmd:'reconnecter vpn (gluetun)',desc:'Relancer le tunnel WireGuard sans couper les conteneurs',kbd:'V R',run:async()=>{if(!window.confirm('Reconnecter le tunnel VPN Gluetun ?'))return 'Annulé.';const d=await api('vpn/reconnect',{});veille();return d.message||'Tunnel VPN reconnecté.';}},
+      {id:'act-gluetun-rst',cmd:'restart gluetun',desc:'Redémarrer le conteneur Gluetun',kbd:'G R',run:async()=>{if(!window.confirm('Redémarrer le conteneur Gluetun ?'))return 'Annulé.';await api('action',{service:'gluetun',action:'restart'});return 'gluetun redémarré.';}}
+    );
+  }
+  knownServices.forEach(sid=>{
+    items.push({id:'log-'+sid,cmd:'logs '+sid,desc:'Afficher les journaux caviardés de '+sid,kbd:'LOG',run:()=>{openLogs(sid);closePalette();return 'Journaux filtrés sur '+sid+'.';}});
+  });
+  return items;
+}
+
+function renderPalette(){
+  const inp=$('pa-cmd-input'),list=$('pa-cmd-list');
+  if(!inp||!list)return;
+  const q=(inp.value||'').trim().toLowerCase();
+  const all=buildPaletteCommands();
+  cmdFiltered=all.filter(c=>c.cmd.toLowerCase().includes(q)||c.desc.toLowerCase().includes(q));
+  if(cmdSelectedIndex>=cmdFiltered.length)cmdSelectedIndex=0;
+  list.replaceChildren();
+  if(!cmdFiltered.length){
+    const empty=el('div','Aucune commande trouvée.');empty.className='cmd-output';list.append(empty);return;
+  }
+  cmdFiltered.forEach((item,idx)=>{
+    const btn=document.createElement('button');btn.type='button';
+    btn.className='cmd-item'+(idx===cmdSelectedIndex?' selected':'');
+    const left=document.createElement('div');
+    left.append(el('strong',item.cmd),el('span',item.desc));
+    const k=el('kbd',item.kbd);
+    btn.append(left,k);
+    btn.onclick=()=>runPaletteItem(idx);
+    list.append(btn);
+  });
+}
+
+async function runPaletteItem(idx){
+  const item=cmdFiltered[idx];
+  const out=$('pa-cmd-output');
+  if(!item)return;
+  if(out)out.textContent='$ plugarr '+item.cmd+' …';
+  try{
+    const msg=await item.run();
+    if(out)out.textContent='$ plugarr '+item.cmd+' → '+(msg||'OK');
+  }catch(err){
+    if(out)out.textContent='$ erreur : '+(err.message||'opération impossible');
+  }
+}
+
+function openPalette(){
+  const bd=$('pa-cmd-backdrop'),inp=$('pa-cmd-input');
+  if(!bd)return;
+  bd.hidden=false;cmdSelectedIndex=0;
+  if(inp){inp.value='';setTimeout(()=>inp.focus(),15);}
+  renderPalette();
+}
+function closePalette(){
+  const bd=$('pa-cmd-backdrop');
+  if(bd)bd.hidden=true;
+}
+function openLogs(service){
+  location.hash='#overview';showView('overview');
+  const sel=$('cockpit-log-service');
+  if(sel&&service){
+    if(![...sel.options].some(o=>o.value===service)){
+      const o=document.createElement('option');o.value=service;o.textContent=service;sel.append(o);
+    }
+    sel.value=service;
+  }
+  loadCockpitLogs();
+  const card=$('cockpit-logs-card');
+  if(card)card.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+const cmdBtn=$('btn-cmd-palette');
+if(cmdBtn)cmdBtn.onclick=()=>openPalette();
+const cmdBackdrop=$('pa-cmd-backdrop');
+if(cmdBackdrop)cmdBackdrop.addEventListener('click',e=>{if(e.target===cmdBackdrop)closePalette();});
+const cmdInput=$('pa-cmd-input');
+if(cmdInput){
+  cmdInput.addEventListener('input',()=>{cmdSelectedIndex=0;renderPalette();});
+  cmdInput.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'){e.preventDefault();if(cmdFiltered.length){cmdSelectedIndex=(cmdSelectedIndex+1)%cmdFiltered.length;renderPalette();}}
+    else if(e.key==='ArrowUp'){e.preventDefault();if(cmdFiltered.length){cmdSelectedIndex=(cmdSelectedIndex-1+cmdFiltered.length)%cmdFiltered.length;renderPalette();}}
+    else if(e.key==='Enter'){e.preventDefault();runPaletteItem(cmdSelectedIndex);}
+  });
+}
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){
+    e.preventDefault();
+    const bd=$('pa-cmd-backdrop');
+    if(bd&&bd.hidden)openPalette();else closePalette();
+  }else if(e.key==='Escape'){
+    closePalette();
+  }
+});
+window.PlugArrConsole={showView,openLogs,openPalette};
+
 showView((location.hash||'#overview').slice(1));
-refresh();graph();veille();setInterval(refresh,15000);setInterval(veille,5000);document.addEventListener('visibilitychange',veille);api('status').catch(()=>{});
+refresh();graph();veille();loadCockpitLogs();setInterval(refresh,15000);setInterval(veille,5000);document.addEventListener('visibilitychange',veille);api('status').catch(()=>{});
 })();
 </script>'''
+
+CMD_PALETTE = '''<div id="pa-cmd-backdrop" class="pa-cmd-backdrop" hidden role="dialog" aria-modal="true" aria-label="Palette de commandes PlugArr">
+  <div class="pa-cmd-dialog">
+    <div class="cmd-input-row">
+      <input id="pa-cmd-input" type="search" placeholder="Exécuter une action ou ouvrir une vue… (ex: vpn, doctor, logs, backup)" aria-label="Rechercher une commande">
+      <kbd>ESC</kbd>
+    </div>
+    <div id="pa-cmd-list" class="cmd-list"></div>
+    <div id="pa-cmd-output" class="cmd-output">$ Prêt — Ctrl+K pour ouvrir/fermer · Entrée pour exécuter</div>
+  </div>
+</div>'''
 
 
 def enhance(page):
@@ -1427,4 +1958,4 @@ def enhance(page):
     page = page.replace('</header>', '</header>' + OVERVIEW + VEILLE, 1)
     page = page.replace('  <h2>Services</h2>', '  <h2 id="services">Services</h2>')
     page = page.replace('  <footer>', PANELS + '  <footer>')
-    return page.replace('</body>', connection_map.script() + SCRIPT + '</body>')
+    return page.replace('</body>', CMD_PALETTE + connection_map.script() + SCRIPT + '</body>')

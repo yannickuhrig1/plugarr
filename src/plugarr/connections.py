@@ -39,13 +39,42 @@ def topology(cfg, saved=None):
     volume is misrepresented as a service-to-service API connection.
     """
     nodes = []
+    default_net = f'{cfg.project_name}_default'
     for sid in catalog.STARTUP_ORDER:
         if not cfg.enabled(sid):
             continue
         spec = catalog.get(sid)
+        inst = cfg.services[sid]
         group, role = ROLES.get(sid, (3, 'Service'))
-        nodes.append({'id': sid, 'name': spec.display_name, 'group': group,
-                      'role': role, 'adopted': cfg.services[sid].adopted})
+        vpn_protected = bool(not inst.adopted and cfg.vpn.protects(sid))
+        network = (
+            'externe (adopté)'
+            if inst.adopted
+            else ('service:gluetun' if vpn_protected else default_net)
+        )
+        ports: list[str] = []
+        if inst.has_web_ui and inst.host_port:
+            suffix = ' (via gluetun)' if vpn_protected else ''
+            ports.append(f'{inst.host_port}{suffix}')
+        elif spec.internal_port:
+            ports.append(f'{spec.internal_port} (interne)')
+        kill_switch = (
+            'Protégé par Gluetun'
+            if vpn_protected
+            else ('Externe' if inst.adopted else 'Réseau local')
+        )
+        nodes.append({
+            'id': sid,
+            'name': spec.display_name,
+            'group': group,
+            'role': role,
+            'adopted': inst.adopted,
+            'network': network,
+            'ports': ports,
+            'vpn_protected': vpn_protected,
+            'kill_switch': kill_switch,
+            'has_logs': not inst.adopted,
+        })
     edges = []
     for edge in entries(cfg):
         label, description = LABELS[edge['kind']]
@@ -105,7 +134,24 @@ def topology(cfg, saved=None):
                           'basis': 'Configuration Compose', 'state': 'non verifiee', 'checked_at': None,
                           'testable': False, 'repairable': False})
     if cfg.vpn_enabled:
-        nodes.append({'id': 'gluetun', 'name': 'Gluetun', 'group': 2, 'role': 'Passerelle VPN', 'adopted': False})
+        gluetun_ports = ['8000 (contrôle interne)']
+        for sid in catalog.STARTUP_ORDER:
+            if cfg.enabled(sid) and not cfg.services[sid].adopted and cfg.vpn.protects(sid):
+                hp = cfg.services[sid].host_port
+                if hp:
+                    gluetun_ports.append(f'{hp} ({sid})')
+        nodes.append({
+            'id': 'gluetun',
+            'name': 'Gluetun',
+            'group': 2,
+            'role': 'Passerelle VPN',
+            'adopted': False,
+            'network': f'{default_net} (passerelle VPN)',
+            'ports': gluetun_ports,
+            'vpn_protected': True,
+            'kill_switch': 'Armé (pare-feu strict)',
+            'has_logs': True,
+        })
     return {'nodes': nodes, 'connections': edges}
 
 

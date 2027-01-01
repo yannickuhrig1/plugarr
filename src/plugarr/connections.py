@@ -18,6 +18,7 @@ ROLES = {
     'cross-seed': (0, 'Cross-seeding'),
     'bazarr': (0, 'Sous-titres'),
     'seerr': (0, 'Demandes'), 'wizarr': (0, 'Invitations'), 'recyclarr': (0, 'Profils de qualité'),
+    'jellystat': (3, 'Statistiques Jellyfin'), 'tracearr': (3, 'Suivi de lecture'),
     'qui': (0, 'Interface torrent'), 'flood': (0, 'Interface torrent'),
     'sonarr': (1, 'Séries et anime'), 'radarr': (1, 'Films'),
     'lidarr': (1, 'Musique'), 'whisparr': (1, 'Scènes (v2)'), 'whisparr-v3': (1, 'Scènes (v3 / Eros)'), 'droppedneedle': (1, 'Musique Usenet'),
@@ -103,6 +104,9 @@ def topology(cfg, saved=None):
     for sid in ('sonarr', 'radarr'):
         add('bazarr', sid, 'subtitles', 'Sous-titres', 'Télécharge automatiquement les sous-titres des médias suivis.')
     add('wizarr', 'jellyfin', 'invitations', 'Invitations', 'Crée des liens d’invitation et accueille les utilisateurs Jellyfin.')
+    add('jellystat', 'jellyfin', 'statistics', 'Statistiques', 'Suit l’historique et les statistiques de lecture Jellyfin.')
+    add('tracearr', 'jellyfin', 'tracearr_media', 'Suivi lecture', 'Suit les lectures et sessions Jellyfin en temps réel.')
+    add('tracearr', 'plex', 'tracearr_media', 'Suivi lecture', 'Suit les lectures et sessions Plex en temps réel.')
     for sid in ('sonarr', 'radarr'):
         add('seerr', sid, 'request', 'Demandes', 'Envoie les demandes ; le câblage nécessite un profil de qualité disponible.')
         if cfg.recyclarr_templates.get(sid, DEFAULT_TEMPLATES.get(sid, '')):

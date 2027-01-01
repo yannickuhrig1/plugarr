@@ -31,6 +31,8 @@ COMPOSITE_STEPS = {
     "cross_seed_indexers": "cross-seed/setup",
     "subtitles": "bazarr/setup",
     "invitations": "wizarr/setup",
+    "statistics": "jellystat/setup",
+    "tracearr_media": "tracearr/setup",
     "request": "seerr/setup",
     "authentication": "seerr/setup",
     "profiles": "recyclarr/profils",

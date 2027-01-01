@@ -108,6 +108,8 @@ a = Analysis(
         "plugarr.clients.bazarr",
         "plugarr.clients.wizarr",
         "plugarr.clients.deluge",
+        "plugarr.clients.jellystat",
+        "plugarr.clients.tracearr",
         "plugarr.storage_manager",
     ],
     hookspath=[],

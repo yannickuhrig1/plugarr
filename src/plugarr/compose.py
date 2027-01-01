@@ -726,6 +726,8 @@ def _service_block(cfg: StackConfig, service_id: str) -> dict:
             "POSTGRES_PORT": "5432",
             "POSTGRES_DB": "jellystat",
             "JWT_SECRET": "${JELLYSTAT_SECRET_KEY}",
+            "JS_USER": "${JELLYSTAT_USER}",
+            "JS_PASSWORD": "${JELLYSTAT_PASS}",
             "TZ": cfg.timezone,
         }
         block["volumes"] = [f"${{CONFIG_ROOT}}/{spec.config_dir}:/app/backend/backup-data"]

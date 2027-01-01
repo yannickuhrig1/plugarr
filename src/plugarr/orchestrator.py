@@ -139,7 +139,7 @@ def build_config(
 #: Familles qui recoivent un identifiant et un mot de passe.
 _AVEC_COMPTE = (
     "arr", "transmission", "qbittorrent", "deluge", "jellyfin", "autobrr", "qui", "silo",
-    "audiobookshelf", "droppedneedle", "wizarr", "notifiarr",
+    "audiobookshelf", "droppedneedle", "wizarr", "notifiarr", "jellystat", "tracearr",
 )
 
 

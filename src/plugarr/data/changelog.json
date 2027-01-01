@@ -1,5 +1,25 @@
 [
   {
+    "version": "0.23.11",
+    "date": "2027-01-01",
+    "fr": {
+      "title": "Création de compte et câblage automatiques pour Jellystat et Tracearr",
+      "items": [
+        "Nouveau client Jellystat (src/plugarr/clients/jellystat.py) : génération des identifiants dans PlugArr, création automatique du compte administrateur (/auth/createuser avec empreinte Keccak-512 compatible CryptoJS + variables JS_USER/JS_PASSWORD) et liaison automatique à Jellyfin (/auth/configSetup).",
+        "Nouveau client Tracearr (src/plugarr/clients/tracearr.py) : génération des identifiants, création automatique du compte propriétaire (/api/auth/sign-up/email) et liaison automatique à Jellyfin et Plex.",
+        "Ajout des liaisons Jellystat → Jellyfin et Tracearr → Jellyfin/Plex dans la carte des connexions."
+      ]
+    },
+    "en": {
+      "title": "Automatic account creation and server wiring for Jellystat and Tracearr",
+      "items": [
+        "New Jellystat client (src/plugarr/clients/jellystat.py): generates credentials in PlugArr, creates the admin account automatically (/auth/createuser with CryptoJS-compatible Keccak-512 hash + JS_USER/JS_PASSWORD env vars), and links Jellyfin (/auth/configSetup).",
+        "New Tracearr client (src/plugarr/clients/tracearr.py): generates credentials, creates the owner account automatically (/api/auth/sign-up/email), and links Jellyfin and Plex.",
+        "Added Jellystat → Jellyfin and Tracearr → Jellyfin/Plex links to the Connections topology map."
+      ]
+    }
+  },
+  {
     "version": "0.23.10",
     "date": "2027-01-01",
     "fr": {

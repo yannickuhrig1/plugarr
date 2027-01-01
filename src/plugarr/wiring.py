@@ -15,12 +15,14 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from . import catalog, journal, langues, reprise
+from . import catalog, journal, langues, reprise, seed
 from .clients import bazarr as bazarr_mod
 from .clients import cross_seed as cross_seed_mod
 from .clients import deluge as deluge_mod
+from .clients import jellystat as jellystat_mod
 from .clients import plex as plex_mod
 from .clients import recyclarr as recyclarr_cfg
+from .clients import tracearr as tracearr_mod
 from .clients import wizarr as wizarr_mod
 from .clients.arr import ArrClient
 from .clients.autobrr import AutobrrClient
@@ -2050,6 +2052,87 @@ class Wirer:
             created=created_admin or linked,
         )
 
+    def step_jellystat_setup(self) -> StepResult:
+        """Cree le compte administrateur Jellystat et le relie a Jellyfin."""
+        inst = self.cfg.services["jellystat"]
+        if inst.adopted:
+            return StepResult(
+                "jellystat/setup",
+                ok=True,
+                detail=t("service existant, configuration laissee telle quelle"),
+            )
+        if not inst.username:
+            inst.username = self.cfg.username
+        if not inst.password:
+            inst.password = seed.generate_password()
+        jf = self.cfg.services.get("jellyfin")
+        jf_key = (jf.api_key or "") if jf is not None else ""
+        jf_url = jf.internal_url(catalog.get("jellyfin"), self.cfg.host) if jf is not None else ""
+        with jellystat_mod.JellystatClient(inst.url(self.cfg.host)) as client:
+            client.wait_ready(timeout=90.0)
+            created_user = client.ensure_user(inst.username, inst.password)
+            linked = False
+            if jf_url and jf_key:
+                linked = client.ensure_jellyfin(url=jf_url, api_key=jf_key)
+        parts = []
+        if created_user:
+            parts.append("compte admin cree")
+        if linked:
+            parts.append("Jellyfin relie")
+        warnings = []
+        if jf is not None and not jf_key:
+            warnings.append(t("cle API Jellyfin absente : terminez d'abord jellyfin/setup"))
+        return StepResult(
+            "jellystat/setup",
+            ok=True,
+            detail=", ".join(parts) if parts else t("deja configure"),
+            created=created_user or linked,
+            warnings=warnings,
+        )
+
+    def step_tracearr_setup(self) -> StepResult:
+        """Cree le compte proprietaire Tracearr et relie Jellyfin et/ou Plex."""
+        inst = self.cfg.services["tracearr"]
+        if inst.adopted:
+            return StepResult(
+                "tracearr/setup",
+                ok=True,
+                detail=t("service existant, configuration laissee telle quelle"),
+            )
+        if not inst.username:
+            inst.username = self.cfg.username
+        if not inst.password:
+            inst.password = seed.generate_password()
+        with tracearr_mod.TracearrClient(inst.url(self.cfg.host)) as client:
+            client.wait_ready(timeout=150.0)
+            created_owner = client.ensure_owner(inst.username, inst.password)
+            linked: list[str] = []
+            if self.cfg.enabled("jellyfin"):
+                jf = self.cfg.services["jellyfin"]
+                jf_key = jf.api_key or ""
+                if jf_key:
+                    jf_url = jf.internal_url(catalog.get("jellyfin"), self.cfg.host)
+                    if client.ensure_jellyfin(name="Jellyfin", url=jf_url, api_key=jf_key):
+                        linked.append("Jellyfin")
+            if self.cfg.enabled("plex"):
+                px = self.cfg.services["plex"]
+                px_tok = px.api_key or ""
+                if px_tok:
+                    px_url = px.internal_url(catalog.get("plex"), self.cfg.host)
+                    if client.ensure_plex(name="Plex", url=px_url, token=px_tok):
+                        linked.append("Plex")
+        parts = []
+        if created_owner:
+            parts.append("compte admin cree")
+        if linked:
+            parts.append(", ".join(linked) + " relie")
+        return StepResult(
+            "tracearr/setup",
+            ok=True,
+            detail=", ".join(parts) if parts else t("deja configure"),
+            created=created_owner or bool(linked),
+        )
+
     def step_qui(self) -> StepResult:
         """Relie l'interface qui a l'instance qBittorrent de la stack.
 
@@ -2277,11 +2360,11 @@ class Wirer:
         if cfg.enabled("notifiarr"):
             steps.append(WiringStep("notifiarr/ready", self.step_notifiarr_setup))
         if cfg.enabled("jellystat"):
-            steps.append(WiringStep("jellystat/ready", lambda: self.step_http_ready("jellystat", timeout=90.0)))
+            steps.append(WiringStep("jellystat/setup", self.step_jellystat_setup))
         if cfg.enabled("tautulli"):
             steps.append(WiringStep("tautulli/setup", self.step_tautulli_setup))
         if cfg.enabled("tracearr"):
-            steps.append(WiringStep("tracearr/ready", lambda: self.step_http_ready("tracearr", timeout=150.0)))
+            steps.append(WiringStep("tracearr/setup", self.step_tracearr_setup))
         return steps
 
     def execute(

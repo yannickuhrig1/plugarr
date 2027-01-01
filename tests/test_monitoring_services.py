@@ -54,9 +54,13 @@ def test_compose_and_env_for_notifiarr_jellystat_tracearr(tmp_path: Path):
     js_blk = doc["services"]["jellystat"]
     assert js_blk["environment"]["POSTGRES_IP"] == "jellystat-postgres"
     assert js_blk["environment"]["JWT_SECRET"] == "${JELLYSTAT_SECRET_KEY}"
+    assert js_blk["environment"]["JS_USER"] == "${JELLYSTAT_USER}"
+    assert js_blk["environment"]["JS_PASSWORD"] == "${JELLYSTAT_PASS}"
     assert js_blk["depends_on"] == {"jellystat-postgres": {"condition": "service_healthy"}}
     assert js_blk["ports"] == ["3000:3000"]
     assert "JELLYSTAT_SECRET_KEY=" in env
+    assert "JELLYSTAT_USER=" in env
+    assert "JELLYSTAT_PASS=" in env
 
     # Tracearr (supervised)
     tr_blk = doc["services"]["tracearr"]
@@ -108,8 +112,81 @@ def test_wiring_plan_includes_ready_steps(tmp_path: Path):
     )
     plan = [step.name for step in wiring.Wirer(cfg).build_plan()]
     assert "notifiarr/ready" in plan
-    assert "jellystat/ready" in plan
-    assert "tracearr/ready" in plan
+    assert "jellystat/setup" in plan
+    assert "tracearr/setup" in plan
+
+
+def test_jellystat_keccak512_matches_cryptojs_sha3_and_setup(tmp_path: Path, monkeypatch):
+    from unittest.mock import MagicMock
+
+    from plugarr.clients import jellystat as js_mod
+
+    # Official Keccak-512 empty string vector (CryptoJS.SHA3("").toString())
+    assert js_mod.keccak512_hex("") == (
+        "0eab42de4c3ceb9235fc91acffe746b29c29a8c366b7c60e4e67c466f36a4304"
+        "c00fa9caf9d87976ba469bcbe06713b435f091ef2769fb160cdab33d3670680e"
+    )
+
+    cfg = orchestrator.build_config(
+        services=["jellystat"],
+        config_root=str(tmp_path / "config"),
+        data_root=str(tmp_path / "data"),
+    )
+    assert cfg.services["jellystat"].username == cfg.username
+    assert cfg.services["jellystat"].password
+    cfg.services["jellyfin"].api_key = "jf-api-key-123"
+
+    fake = MagicMock()
+    fake.__enter__.return_value = fake
+    fake.__exit__.return_value = False
+    fake.ensure_user.return_value = True
+    fake.ensure_jellyfin.return_value = True
+    monkeypatch.setattr(js_mod, "JellystatClient", lambda *a, **kw: fake)
+
+    res = wiring.Wirer(cfg).step_jellystat_setup()
+    assert res.ok is True
+    assert res.created is True
+    fake.ensure_user.assert_called_once_with(
+        cfg.services["jellystat"].username, cfg.services["jellystat"].password
+    )
+    fake.ensure_jellyfin.assert_called_once_with(url="http://jellyfin:8096", api_key="jf-api-key-123")
+
+
+def test_tracearr_setup_creates_owner_and_links_jellyfin_and_plex(tmp_path: Path, monkeypatch):
+    from unittest.mock import MagicMock
+
+    from plugarr.clients import tracearr as tr_mod
+
+    cfg = orchestrator.build_config(
+        services=["tracearr", "jellyfin", "plex"],
+        config_root=str(tmp_path / "config"),
+        data_root=str(tmp_path / "data"),
+    )
+    assert cfg.services["tracearr"].username == cfg.username
+    assert cfg.services["tracearr"].password
+    cfg.services["jellyfin"].api_key = "jf-api-key-999"
+    cfg.services["plex"].api_key = "plex-token-999"
+
+    fake = MagicMock()
+    fake.__enter__.return_value = fake
+    fake.__exit__.return_value = False
+    fake.ensure_owner.return_value = True
+    fake.ensure_jellyfin.return_value = True
+    fake.ensure_plex.return_value = True
+    monkeypatch.setattr(tr_mod, "TracearrClient", lambda *a, **kw: fake)
+
+    res = wiring.Wirer(cfg).step_tracearr_setup()
+    assert res.ok is True
+    assert res.created is True
+    fake.ensure_owner.assert_called_once_with(
+        cfg.services["tracearr"].username, cfg.services["tracearr"].password
+    )
+    fake.ensure_jellyfin.assert_called_once_with(
+        name="Jellyfin", url="http://jellyfin:8096", api_key="jf-api-key-999"
+    )
+    fake.ensure_plex.assert_called_once_with(
+        name="Plex", url="http://plex:32400", token="plex-token-999"
+    )
 
 
 def test_sync_notifiarr_appends_missing_arrs_and_plex_without_overwriting_api_key(tmp_path: Path):

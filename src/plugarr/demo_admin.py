@@ -8,7 +8,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import catalog, connections, dashboard, orchestrator, wizard_graph
+from . import (
+    catalog,
+    connections,
+    dashboard,
+    langues,
+    orchestrator,
+    reverse_proxy_export,
+    storage_manager,
+    wizard_graph,
+)
 from .maintenance import Maintenance, stamp
 from .models import VpnConfig
 
@@ -165,6 +174,30 @@ class DemoHandler(BaseHTTPRequestHandler):
                         for sid in list(srv.cfg.services)[:4]
                     ],
                 }
+            elif route == '/api/settings/general':
+                data = {
+                    'ui_language': srv.cfg.ui_language,
+                    'language': srv.cfg.language,
+                    'languages': [{'code': l.code, 'label': l.nom} for l in langues.PROPOSEES],
+                    'qbittorrent_ui': srv.cfg.qbittorrent_ui,
+                    'gpu_accel': srv.cfg.gpu_accel,
+                    'gpu_hints': {'dri': True, 'nvidia': False},
+                    'has_qbittorrent': srv.cfg.enabled('qbittorrent'),
+                    'has_media_transcoder': srv.cfg.enabled('jellyfin') or srv.cfg.enabled('plex'),
+                    'has_admin_password': False,
+                    'loopback_only': True,
+                }
+            elif route == '/api/storage':
+                data = storage_manager.snapshot(srv.cfg)
+            elif route == '/api/reverse-proxy':
+                q = parse_qs(urlsplit(self.path).query)
+                fmt = q.get('format', ['caddy'])[0]
+                dom = q.get('domain', ['media.exemple.fr'])[0] or 'media.exemple.fr'
+                try:
+                    data = reverse_proxy_export.generate(srv.cfg, fmt, dom)
+                except ValueError as exc:
+                    self.send({'error': str(exc)}, 400)
+                    return
             elif route == '/api/preflight-audit':
                 go = 1024 ** 3
                 data = {
@@ -287,6 +320,12 @@ class DemoHandler(BaseHTTPRequestHandler):
                             srv.states[name] = True
                 elif route == '/api/maintenance':
                     srv.maintenance.configure(payload)
+                elif route in ('/api/settings/general', '/api/storage', '/api/notifications/test'):
+                    result['message'] = 'Simulation enregistrée (aucune modification réelle).'
+                    if route == '/api/storage':
+                        result['snapshot'] = storage_manager.snapshot(srv.cfg)
+                        result['created_dirs'] = []
+                        result['warnings'] = []
                 elif route in ('/api/connections/test', '/api/connections/repair'):
                     edge = next(e for e in connections.entries(srv.cfg) if e['id'] == payload.get('id'))
                     srv.maintenance.state['connections'][edge['id']] = {

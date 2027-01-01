@@ -390,6 +390,85 @@ footer{margin:28px 0 40px;padding-top:18px;border-top:1px solid var(--line);font
   padding:10px 16px;background:var(--canvas);border-top:1px solid var(--line);
   font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.78rem;color:var(--muted);overflow-wrap:anywhere;
 }
+/* Parametres — mise en page par onglets et cartes lisibles */
+#preferences{background:transparent;border:0;padding:0;margin:0 0 28px}
+.pref-header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.pref-header h2{margin:0;font-size:1.35rem;font-weight:740;letter-spacing:-.025em;color:var(--text);text-transform:none}
+.pref-header p{margin:4px 0 0;color:var(--muted);font-size:.88rem}
+.pref-tabs{
+  display:flex;gap:6px;flex-wrap:wrap;padding:5px;margin:0 0 18px;
+  background:var(--rail);border:1px solid var(--line);border-radius:12px;
+}
+.pref-tab{
+  flex:0 1 auto;min-height:36px;padding:7px 14px;border:1px solid transparent;border-radius:8px;
+  background:transparent;color:var(--muted);font-size:.84rem;font-weight:600;cursor:pointer;
+  transition:background .15s,color .15s,border-color .15s;
+}
+.pref-tab:hover{color:var(--text);background:rgba(255,255,255,.04)}
+.pref-tab.active{
+  background:rgba(139,54,201,.18);color:#f5edff;border-color:rgba(168,95,213,.42);
+}
+.pref-pane[hidden]{display:none!important}
+.pref-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px;
+  display:grid;gap:18px;
+}
+.pref-card-head{display:grid;gap:4px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.pref-card-head h3{margin:0;font-size:1.05rem;font-weight:680;color:var(--text)}
+.pref-card-head .note{margin:0;font-size:.84rem;color:var(--muted);line-height:1.5}
+.pref-section{display:grid;gap:14px;padding-top:16px;border-top:1px solid var(--line)}
+.pref-section h4{margin:0;font-size:.92rem;font-weight:660;color:var(--text)}
+.pref-section .note{margin:0;font-size:.83rem;color:var(--muted)}
+.pref-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+.pref-grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px}
+.pref-field{
+  display:flex!important;flex-direction:column;align-items:stretch!important;gap:6px!important;
+  margin:0!important;min-width:0;font-size:.82rem;font-weight:600;color:var(--muted);
+}
+.pref-field input,.pref-field select{
+  width:100%!important;max-width:none!important;min-height:40px;padding:8px 12px;
+  background:var(--canvas);border:1px solid var(--line-strong);border-radius:9px;
+  color:var(--text);font-size:.88rem;font-weight:450;
+}
+.pref-field input:focus,.pref-field select:focus{outline:none;border-color:#a85fd5;box-shadow:0 0 0 2px rgba(139,54,201,.22)}
+.pref-toggle-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px}
+.pref-toggle{
+  display:flex!important;align-items:center!important;gap:10px!important;margin:0!important;
+  padding:10px 13px;border-radius:10px;border:1px solid var(--line);background:var(--canvas);
+  color:var(--text);font-size:.85rem;font-weight:550;cursor:pointer;transition:border-color .15s,background .15s;
+}
+.pref-toggle:hover{border-color:var(--line-strong);background:#151826}
+.pref-toggle input[type=checkbox]{width:17px;height:17px;min-height:0;padding:0;margin:0;accent-color:#8b36c9;flex:none}
+.pref-providers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.pref-provider{
+  padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--canvas);
+  display:grid;gap:12px;align-content:start;
+}
+.pref-provider-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding-bottom:10px;border-bottom:1px solid var(--line);
+}
+.pref-provider-head label{margin:0!important;display:inline-flex!important;align-items:center;gap:9px;font-size:.92rem;font-weight:660;color:var(--text);cursor:pointer}
+.pref-provider-head input[type=checkbox]{width:17px;height:17px;min-height:0;padding:0;accent-color:#8b36c9}
+.pref-provider-head button{min-height:32px;padding:5px 11px;font-size:.78rem}
+.pref-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:11px;background:var(--canvas)}
+#preferences .pref-table-wrap .idx-table{margin:0;border:0;border-radius:0}
+#preferences .pref-table-wrap .idx-table input{min-height:34px;padding:5px 9px;font-size:.82rem;width:100%;min-width:110px}
+.pref-footer{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding-top:14px;border-top:1px solid var(--line);
+}
+.pref-footer .actions{margin:0}
+.pref-footer .note{margin:0;font-size:.83rem}
+.pref-primary{
+  background:var(--brand-grad)!important;color:#fff!important;border:0!important;
+  font-weight:640!important;padding:9px 18px!important;
+}
+.pref-primary:hover:not(:disabled){opacity:.93}
+@media(max-width:860px){
+  .pref-grid-2,.pref-grid-3,.pref-providers{grid-template-columns:1fr}
+  .pref-card{padding:16px}
+}
 .mono,.url,.v{overflow-wrap:anywhere}
 /* Responsive */
 @media(max-width:1040px){
@@ -652,148 +731,252 @@ PANELS = connection_map.MARKUP + '''
   <ul id="history"></ul>
 </section>
 <section class="console-panel" id="preferences">
-  <h2>Paramètres</h2>
-  <form id="general-settings-form">
-    <h3>Configuration générale, Interface &amp; GPU</h3>
-    <p class="note">Ajustez les langues, l’interface qBittorrent (VueTorrent), le transcodage matériel GPU (Jellyfin / Plex) et le mot de passe de la console.</p>
-    <div class="actions">
-      <label>Langue de PlugArr
-        <select id="gs-ui-language">
-          <option value="fr">Français</option>
-          <option value="en">English</option>
-        </select>
-      </label>
-      <label>Langue des services
-        <select id="gs-language"></select>
-      </label>
+  <div class="pref-header">
+    <div>
+      <h2>Paramètres</h2>
+      <p>Configurez votre stack par catégorie — chaque onglet s’enregistre indépendamment.</p>
     </div>
-    <div class="actions">
-      <label id="gs-qbt-ui-wrap">Interface qBittorrent
-        <select id="gs-qbt-ui">
-          <option value="">Interface d’origine</option>
-          <option value="vuetorrent">VueTorrent</option>
-        </select>
-      </label>
-      <label id="gs-gpu-wrap">Transcodage matériel GPU (Jellyfin / Plex)
-        <select id="gs-gpu-accel">
-          <option value="">CPU uniquement</option>
-          <option value="intel">Intel QuickSync (/dev/dri)</option>
-          <option value="amd">AMD VAAPI (/dev/dri)</option>
-          <option value="nvidia">NVIDIA (runtime GPU)</option>
-        </select>
-      </label>
-    </div>
-    <p id="gs-gpu-hint" class="note"></p>
-    <label>Nouveau mot de passe console (laisser vide pour conserver, min. 8 caractères)
-      <input id="gs-admin-password" type="password" autocomplete="new-password" minlength="8">
-    </label>
-    <label><input id="gs-apply-live" type="checkbox" checked>Recréer les conteneurs concernés si qBittorrent UI ou GPU change</label>
-    <p><button type="submit">Enregistrer la configuration</button></p>
-    <p id="gs-status" class="note" role="status"></p>
-  </form>
-  <form id="schedule-form">
-    <h3>Sauvegardes planifiées</h3>
-    <p class="note">La console doit rester ouverte. L’heure est celle de la machine qui exécute PlugArr. Une sauvegarde manquée attend la prochaine plage prévue.</p>
-    <label><input id="schedule-enabled" type="checkbox">Activer</label>
-    <label>Tous les <input id="schedule-days" type="number" min="1" max="30" value="1" required> jours</label>
-    <label>À <input id="schedule-hour" type="number" min="0" max="23" value="3" required> heures</label>
-    <label>Conserver <input id="schedule-keep" type="number" min="1" max="90" value="7" required> archives</label>
-    <h3>Alertes dans la console</h3>
-    <p class="note">Les services sont contrôlés pendant l’ouverture de la page. Le VPN est contrôlé lors d’un diagnostic.</p>
-    <label><input id="notify-services" type="checkbox" checked>Services</label>
-    <label><input id="notify-backup" type="checkbox" checked>Sauvegardes</label>
-    <label><input id="notify-vpn" type="checkbox" checked>VPN</label>
-    <label><input id="notify-disk" type="checkbox" checked>Espace disque</label>
-    <div class="actions">
-      <label>Seuil disque (Go) <input id="disk-threshold-gb" type="number" min="1" max="5000" value="20" required></label>
-      <label>Seuil disque (%) <input id="disk-threshold-pct" type="number" min="1" max="50" value="10" required></label>
-    </div>
-    <p><button type="submit">Enregistrer les préférences</button></p>
-    <p id="settings-status" class="note" role="status"></p>
-  </form>
-  <form id="notif-channels-form">
-    <h3>Notifications externes</h3>
-    <p class="note">Recevez les alertes sur Discord, Telegram, ntfy, Gotify ou un webhook. Les secrets déjà enregistrés restent masqués : laissez un champ secret vide pour le conserver.</p>
-    <div class="idx-item">
-      <label><input id="nc-discord-enabled" type="checkbox"> <strong>Discord</strong></label>
-      <label>Webhook URL <input id="nc-discord-webhook_url" type="password" autocomplete="off" placeholder="https://discord.com/api/webhooks/…"></label>
-      <button type="button" class="outil" data-test-notif="discord">Envoyer un test</button>
-    </div>
-    <div class="idx-item">
-      <label><input id="nc-telegram-enabled" type="checkbox"> <strong>Telegram</strong></label>
-      <div class="actions">
-        <label>Bot Token <input id="nc-telegram-bot_token" type="password" autocomplete="off"></label>
-        <label>Chat ID <input id="nc-telegram-chat_id" type="text" autocomplete="off"></label>
+  </div>
+  <div class="pref-tabs" id="pref-tabs" role="tablist" aria-label="Catégories de paramètres">
+    <button type="button" class="pref-tab active" role="tab" aria-selected="true" data-pref-tab="general">Général &amp; GPU</button>
+    <button type="button" class="pref-tab" role="tab" aria-selected="false" data-pref-tab="schedule">Sauvegardes &amp; Alertes</button>
+    <button type="button" class="pref-tab" role="tab" aria-selected="false" data-pref-tab="notifications">Notifications</button>
+    <button type="button" class="pref-tab" role="tab" aria-selected="false" data-pref-tab="storage">Stockage &amp; Catégories</button>
+    <button type="button" class="pref-tab" role="tab" aria-selected="false" data-pref-tab="proxy">Reverse Proxy</button>
+  </div>
+
+  <div class="pref-pane" data-pref-pane="general">
+    <form id="general-settings-form" class="pref-card">
+      <div class="pref-card-head">
+        <h3>Configuration générale, Interface &amp; GPU</h3>
+        <p class="note">Ajustez les langues, l’interface qBittorrent (VueTorrent), le transcodage matériel GPU (Jellyfin / Plex) et le mot de passe de la console.</p>
       </div>
-      <button type="button" class="outil" data-test-notif="telegram">Envoyer un test</button>
-    </div>
-    <div class="idx-item">
-      <label><input id="nc-ntfy-enabled" type="checkbox"> <strong>ntfy</strong></label>
-      <div class="actions">
-        <label>URL serveur <input id="nc-ntfy-url" type="url" placeholder="https://ntfy.sh"></label>
-        <label>Topic <input id="nc-ntfy-topic" type="text"></label>
-        <label>Jeton (optionnel) <input id="nc-ntfy-token" type="password" autocomplete="off"></label>
+      <div class="pref-grid-2">
+        <label class="pref-field">Langue de PlugArr
+          <select id="gs-ui-language">
+            <option value="fr">Français</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <label class="pref-field">Langue des services
+          <select id="gs-language"></select>
+        </label>
       </div>
-      <button type="button" class="outil" data-test-notif="ntfy">Envoyer un test</button>
-    </div>
-    <div class="idx-item">
-      <label><input id="nc-gotify-enabled" type="checkbox"> <strong>Gotify</strong></label>
-      <div class="actions">
-        <label>URL serveur <input id="nc-gotify-url" type="url" placeholder="https://gotify.exemple.fr"></label>
-        <label>App Token <input id="nc-gotify-token" type="password" autocomplete="off"></label>
+      <div class="pref-grid-2">
+        <label id="gs-qbt-ui-wrap" class="pref-field">Interface qBittorrent
+          <select id="gs-qbt-ui">
+            <option value="">Interface d’origine</option>
+            <option value="vuetorrent">VueTorrent</option>
+          </select>
+        </label>
+        <label id="gs-gpu-wrap" class="pref-field">Transcodage matériel GPU (Jellyfin / Plex)
+          <select id="gs-gpu-accel">
+            <option value="">CPU uniquement</option>
+            <option value="intel">Intel QuickSync (/dev/dri)</option>
+            <option value="amd">AMD VAAPI (/dev/dri)</option>
+            <option value="nvidia">NVIDIA (runtime GPU)</option>
+          </select>
+        </label>
       </div>
-      <button type="button" class="outil" data-test-notif="gotify">Envoyer un test</button>
-    </div>
-    <div class="idx-item">
-      <label><input id="nc-webhook-enabled" type="checkbox"> <strong>Webhook générique</strong></label>
-      <div class="actions">
-        <label>URL <input id="nc-webhook-url" type="url" placeholder="https://…"></label>
-        <label>En-tête secret (optionnel) <input id="nc-webhook-secret_header" type="password" autocomplete="off"></label>
+      <p id="gs-gpu-hint" class="note" style="margin:-6px 0 0"></p>
+      <div class="pref-section">
+        <h4>Sécurité &amp; application</h4>
+        <label class="pref-field">Nouveau mot de passe console (laisser vide pour conserver, min. 8 caractères)
+          <input id="gs-admin-password" type="password" autocomplete="new-password" minlength="8" placeholder="••••••••">
+        </label>
+        <label class="pref-toggle"><input id="gs-apply-live" type="checkbox" checked><span>Recréer les conteneurs concernés si qBittorrent UI ou GPU change</span></label>
       </div>
-      <button type="button" class="outil" data-test-notif="webhook">Envoyer un test</button>
-    </div>
-    <p><button type="submit">Enregistrer les canaux</button></p>
-    <p id="notif-channels-status" class="note" role="status"></p>
-  </form>
-  <form id="storage-form">
-    <h3>Répertoires de téléchargement et catégories</h3>
-    <p class="note">Tous les dossiers restent sous le même montage <code>/data</code> pour préserver les hardlinks. Aucun fichier existant n’est supprimé.</p>
-    <label>DATA_ROOT <input id="storage-data-root" type="text" required></label>
-    <div class="actions">
-      <label>Dossier torrents <input id="storage-torrents-dir" type="text" required></label>
-      <label>Dossier usenet <input id="storage-usenet-dir" type="text" required></label>
-      <label>Dossier médias <input id="storage-media-dir" type="text" required></label>
-    </div>
-    <table class="idx-table">
-      <thead><tr><th>Bibliothèque</th><th>Sous-dossier</th><th>Catégorie</th><th>Catégorie manuelle</th><th>Chemin /data</th></tr></thead>
-      <tbody id="storage-libraries-body"></tbody>
-    </table>
-    <label><input id="storage-apply-live" type="checkbox" checked>Recréer les conteneurs si DATA_ROOT change et recâbler les services</label>
-    <p><button type="submit">Appliquer les répertoires</button></p>
-    <p id="storage-status" class="note" role="status"></p>
-  </form>
-  <form id="reverse-proxy-form">
-    <h3>Export Reverse Proxy (HTTPS)</h3>
-    <p class="note">Générez un fichier prêt à l’emploi pour exposer vos interfaces web derrière Caddy, Traefik, Nginx ou Tailscale Serve.</p>
-    <div class="actions">
-      <label>Domaine <input id="rp-domain" type="text" placeholder="media.exemple.fr" required></label>
-      <label>Format
-        <select id="rp-format">
-          <option value="caddy">Caddyfile</option>
-          <option value="traefik">Traefik (YAML)</option>
-          <option value="nginx">Nginx</option>
-          <option value="tailscale">Tailscale Serve</option>
-        </select>
+      <div class="pref-footer">
+        <button type="submit" class="pref-primary">Enregistrer la configuration</button>
+        <p id="gs-status" class="note" role="status"></p>
+      </div>
+    </form>
+  </div>
+
+  <div class="pref-pane" data-pref-pane="schedule" hidden>
+    <form id="schedule-form" class="pref-card">
+      <div class="pref-card-head">
+        <h3>Sauvegardes planifiées</h3>
+        <p class="note">La console doit rester ouverte. L’heure est celle de la machine qui exécute PlugArr. Une sauvegarde manquée attend la prochaine plage prévue.</p>
+      </div>
+      <label class="pref-toggle"><input id="schedule-enabled" type="checkbox"><span>Activer les sauvegardes automatiques</span></label>
+      <div class="pref-grid-3">
+        <label class="pref-field">Fréquence (en jours)
+          <input id="schedule-days" type="number" min="1" max="30" value="1" required>
+        </label>
+        <label class="pref-field">Heure d’exécution (0–23 h)
+          <input id="schedule-hour" type="number" min="0" max="23" value="3" required>
+        </label>
+        <label class="pref-field">Archives à conserver
+          <input id="schedule-keep" type="number" min="1" max="90" value="7" required>
+        </label>
+      </div>
+      <div class="pref-section">
+        <h4>Alertes dans la console</h4>
+        <p class="note">Les services sont contrôlés pendant l’ouverture de la page. Le VPN est contrôlé lors d’un diagnostic.</p>
+        <div class="pref-toggle-grid">
+          <label class="pref-toggle"><input id="notify-services" type="checkbox" checked><span>Services</span></label>
+          <label class="pref-toggle"><input id="notify-backup" type="checkbox" checked><span>Sauvegardes</span></label>
+          <label class="pref-toggle"><input id="notify-vpn" type="checkbox" checked><span>VPN</span></label>
+          <label class="pref-toggle"><input id="notify-disk" type="checkbox" checked><span>Espace disque</span></label>
+        </div>
+        <div class="pref-grid-2">
+          <label class="pref-field">Seuil d’alerte disque (Go libres)
+            <input id="disk-threshold-gb" type="number" min="1" max="5000" value="20" required>
+          </label>
+          <label class="pref-field">Seuil d’alerte disque (% libre)
+            <input id="disk-threshold-pct" type="number" min="1" max="50" value="10" required>
+          </label>
+        </div>
+      </div>
+      <div class="pref-footer">
+        <button type="submit" class="pref-primary">Enregistrer les préférences</button>
+        <p id="settings-status" class="note" role="status"></p>
+      </div>
+    </form>
+  </div>
+
+  <div class="pref-pane" data-pref-pane="notifications" hidden>
+    <form id="notif-channels-form" class="pref-card">
+      <div class="pref-card-head">
+        <h3>Notifications externes</h3>
+        <p class="note">Recevez les alertes sur Discord, Telegram, ntfy, Gotify ou un webhook. Les secrets déjà enregistrés restent masqués : laissez un champ secret vide pour le conserver.</p>
+      </div>
+      <div class="pref-providers">
+        <div class="pref-provider">
+          <div class="pref-provider-head">
+            <label><input id="nc-discord-enabled" type="checkbox"> <strong>Discord</strong></label>
+            <button type="button" class="outil" data-test-notif="discord">Tester</button>
+          </div>
+          <label class="pref-field">Webhook URL
+            <input id="nc-discord-webhook_url" type="password" autocomplete="off" placeholder="https://discord.com/api/webhooks/…">
+          </label>
+        </div>
+        <div class="pref-provider">
+          <div class="pref-provider-head">
+            <label><input id="nc-telegram-enabled" type="checkbox"> <strong>Telegram</strong></label>
+            <button type="button" class="outil" data-test-notif="telegram">Tester</button>
+          </div>
+          <label class="pref-field">Bot Token
+            <input id="nc-telegram-bot_token" type="password" autocomplete="off" placeholder="123456:ABC…">
+          </label>
+          <label class="pref-field">Chat ID
+            <input id="nc-telegram-chat_id" type="text" autocomplete="off" placeholder="-100123456789">
+          </label>
+        </div>
+        <div class="pref-provider">
+          <div class="pref-provider-head">
+            <label><input id="nc-ntfy-enabled" type="checkbox"> <strong>ntfy</strong></label>
+            <button type="button" class="outil" data-test-notif="ntfy">Tester</button>
+          </div>
+          <label class="pref-field">URL serveur
+            <input id="nc-ntfy-url" type="url" placeholder="https://ntfy.sh">
+          </label>
+          <label class="pref-field">Topic
+            <input id="nc-ntfy-topic" type="text" placeholder="plugarr-alertes">
+          </label>
+          <label class="pref-field">Jeton (optionnel)
+            <input id="nc-ntfy-token" type="password" autocomplete="off">
+          </label>
+        </div>
+        <div class="pref-provider">
+          <div class="pref-provider-head">
+            <label><input id="nc-gotify-enabled" type="checkbox"> <strong>Gotify</strong></label>
+            <button type="button" class="outil" data-test-notif="gotify">Tester</button>
+          </div>
+          <label class="pref-field">URL serveur
+            <input id="nc-gotify-url" type="url" placeholder="https://gotify.exemple.fr">
+          </label>
+          <label class="pref-field">App Token
+            <input id="nc-gotify-token" type="password" autocomplete="off">
+          </label>
+        </div>
+        <div class="pref-provider" style="grid-column:1/-1">
+          <div class="pref-provider-head">
+            <label><input id="nc-webhook-enabled" type="checkbox"> <strong>Webhook générique</strong></label>
+            <button type="button" class="outil" data-test-notif="webhook">Tester</button>
+          </div>
+          <div class="pref-grid-2">
+            <label class="pref-field">URL
+              <input id="nc-webhook-url" type="url" placeholder="https://…">
+            </label>
+            <label class="pref-field">En-tête secret (optionnel)
+              <input id="nc-webhook-secret_header" type="password" autocomplete="off">
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="pref-footer">
+        <button type="submit" class="pref-primary">Enregistrer les canaux</button>
+        <p id="notif-channels-status" class="note" role="status"></p>
+      </div>
+    </form>
+  </div>
+
+  <div class="pref-pane" data-pref-pane="storage" hidden>
+    <form id="storage-form" class="pref-card">
+      <div class="pref-card-head">
+        <h3>Répertoires de téléchargement et catégories</h3>
+        <p class="note">Tous les dossiers restent sous le même montage <code>/data</code> pour préserver les hardlinks. Aucun fichier existant n’est supprimé.</p>
+      </div>
+      <label class="pref-field">Racine des données (DATA_ROOT)
+        <input id="storage-data-root" type="text" required>
       </label>
-    </div>
-    <div class="actions">
-      <button type="submit">Générer</button>
-      <button type="button" class="outil" id="rp-copy" hidden>Copier</button>
-      <button type="button" class="outil" id="rp-download" hidden>Télécharger</button>
-    </div>
-    <p id="rp-status" class="note" role="status"></p>
-    <pre id="rp-output" class="rapport" hidden></pre>
-  </form>
+      <div class="pref-grid-3">
+        <label class="pref-field">Dossier torrents
+          <input id="storage-torrents-dir" type="text" required>
+        </label>
+        <label class="pref-field">Dossier usenet
+          <input id="storage-usenet-dir" type="text" required>
+        </label>
+        <label class="pref-field">Dossier médias
+          <input id="storage-media-dir" type="text" required>
+        </label>
+      </div>
+      <div class="pref-table-wrap">
+        <table class="idx-table">
+          <thead><tr><th>Bibliothèque</th><th>Sous-dossier</th><th>Catégorie</th><th>Catégorie manuelle</th><th>Chemin /data</th></tr></thead>
+          <tbody id="storage-libraries-body"></tbody>
+        </table>
+      </div>
+      <label class="pref-toggle"><input id="storage-apply-live" type="checkbox" checked><span>Recréer les conteneurs si DATA_ROOT change et recâbler les services</span></label>
+      <div class="pref-footer">
+        <button type="submit" class="pref-primary">Appliquer les répertoires</button>
+        <p id="storage-status" class="note" role="status"></p>
+      </div>
+    </form>
+  </div>
+
+  <div class="pref-pane" data-pref-pane="proxy" hidden>
+    <form id="reverse-proxy-form" class="pref-card">
+      <div class="pref-card-head">
+        <h3>Export Reverse Proxy (HTTPS)</h3>
+        <p class="note">Générez un fichier prêt à l’emploi pour exposer vos interfaces web derrière Caddy, Traefik, Nginx ou Tailscale Serve.</p>
+      </div>
+      <div class="pref-grid-2">
+        <label class="pref-field">Domaine
+          <input id="rp-domain" type="text" placeholder="media.exemple.fr" required>
+        </label>
+        <label class="pref-field">Format
+          <select id="rp-format">
+            <option value="caddy">Caddyfile</option>
+            <option value="traefik">Traefik (YAML)</option>
+            <option value="nginx">Nginx</option>
+            <option value="tailscale">Tailscale Serve</option>
+          </select>
+        </label>
+      </div>
+      <div class="pref-footer">
+        <div class="actions">
+          <button type="submit" class="pref-primary">Générer</button>
+          <button type="button" class="outil" id="rp-copy" hidden>Copier</button>
+          <button type="button" class="outil" id="rp-download" hidden>Télécharger</button>
+        </div>
+        <p id="rp-status" class="note" role="status"></p>
+      </div>
+      <pre id="rp-output" class="rapport" hidden></pre>
+    </form>
+  </div>
 </section>'''
 
 SCRIPT = r'''<script>
@@ -884,6 +1067,21 @@ async function loadMobile(){
 }
 const mobileRefresh=$('mobile-refresh');
 if(mobileRefresh)mobileRefresh.onclick=()=>loadMobile();
+
+// -------------------- Onglets internes Parametres --------------------
+function showPrefTab(tab){
+  document.querySelectorAll('#pref-tabs .pref-tab').forEach(btn=>{
+    const on=btn.dataset.prefTab===tab;
+    btn.classList.toggle('active',on);
+    btn.setAttribute('aria-selected',String(on));
+  });
+  document.querySelectorAll('#preferences .pref-pane').forEach(pane=>{
+    pane.hidden=pane.dataset.prefPane!==tab;
+  });
+}
+document.querySelectorAll('#pref-tabs .pref-tab').forEach(btn=>{
+  btn.addEventListener('click',()=>showPrefTab(btn.dataset.prefTab||'general'));
+});
 
 showView((location.hash||'#overview').slice(1));});
 document.querySelectorAll('.console-nav a[data-view],.shortcut-card').forEach(a=>{
@@ -1603,6 +1801,21 @@ async function loadMobile(){
 }
 const mobileRefresh=$('mobile-refresh');
 if(mobileRefresh)mobileRefresh.onclick=()=>loadMobile();
+
+// -------------------- Onglets internes Parametres --------------------
+function showPrefTab(tab){
+  document.querySelectorAll('#pref-tabs .pref-tab').forEach(btn=>{
+    const on=btn.dataset.prefTab===tab;
+    btn.classList.toggle('active',on);
+    btn.setAttribute('aria-selected',String(on));
+  });
+  document.querySelectorAll('#preferences .pref-pane').forEach(pane=>{
+    pane.hidden=pane.dataset.prefPane!==tab;
+  });
+}
+document.querySelectorAll('#pref-tabs .pref-tab').forEach(btn=>{
+  btn.addEventListener('click',()=>showPrefTab(btn.dataset.prefTab||'general'));
+});
 
 // -------------------- Cockpit KPIs & Live Logs (#1) --------------------
 let knownServices=[];

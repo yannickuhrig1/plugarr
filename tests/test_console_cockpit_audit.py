@@ -212,6 +212,18 @@ def test_demo_server_supports_logs_and_preflight_audit(tmp_path: Path):
         assert st_v == 200
         assert v_res["port_forward"]["port"] == 49281
         assert v_res["vpn_config"]["enabled"] is True
+
+        st_gs, gs_res = _get("/api/settings/general")
+        assert st_gs == 200
+        assert gs_res["languages"]
+
+        st_st, st_res = _get("/api/storage")
+        assert st_st == 200
+        assert st_res["data_root"] == "/demo/media"
+
+        st_rp, rp_res = _get("/api/reverse-proxy?format=caddy&domain=media.exemple.fr")
+        assert st_rp == 200
+        assert "media.exemple.fr" in rp_res["content"]
     finally:
         srv.shutdown()
         srv.server_close()
@@ -236,6 +248,11 @@ def test_live_console_contains_top4_widgets_zero_cdn_and_valid_js(tmp_path: Path
         'id="preflight-audit-card"',
         'id="audit-table-body"',
         'id="audit-gauge-ring"',
+        'id="pref-tabs"',
+        'data-pref-tab="general"',
+        'data-pref-tab="notifications"',
+        'data-pref-tab="storage"',
+        'data-pref-tab="proxy"',
         "Inspecteur de nœud",
         "window.PlugArrConsole=",
     ):

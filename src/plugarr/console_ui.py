@@ -146,72 +146,146 @@ h2{margin:28px 0 12px;color:var(--muted);font-size:.75rem;font-weight:700;letter
   margin:0;padding:10px 14px;border-radius:10px;
   background:var(--warn-bg);border:1px solid rgba(245,158,11,.35);color:#ffd599;font-size:.86rem;
 }
-/* Barre de filtres Services */
+/* Barre de filtres et vue Services */
+#services-view{display:grid;gap:16px}
+.svc-header{display:flex;align-items:flex-end;justify-content:space-between;gap:14px 20px;flex-wrap:wrap}
+#services-view h2#services{margin:0;font-size:1.35rem;font-weight:740;letter-spacing:-.025em;color:var(--text);text-transform:none}
+.svc-sub{margin:4px 0 0;color:var(--muted);font-size:.88rem}
+.svc-tabs{
+  display:flex;gap:6px;flex-wrap:wrap;padding:5px;
+  background:var(--rail);border:1px solid var(--line);border-radius:12px;
+}
+.svc-tab{
+  display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:7px 14px;
+  border:1px solid transparent;border-radius:8px;background:transparent;
+  color:var(--muted);font-size:.84rem;font-weight:600;cursor:pointer;
+  transition:background .15s,color .15s,border-color .15s;
+}
+.svc-tab:hover{color:var(--text);background:rgba(255,255,255,.04)}
+.svc-tab.active{background:rgba(139,54,201,.18);color:#f5edff;border-color:rgba(168,95,213,.42)}
+.svc-tab-count{
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.72rem;
+  padding:1px 7px;border-radius:999px;background:var(--canvas);border:1px solid var(--line-strong);color:var(--muted);
+}
+.svc-tab.active .svc-tab-count{background:rgba(139,54,201,.32);border-color:rgba(168,95,213,.45);color:#f5edff}
+.svc-pane{display:grid;gap:14px}
+.svc-pane[hidden]{display:none!important}
 .pa-toolbar{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-  margin:0 0 16px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px 12px;flex-wrap:wrap;
+  padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:13px;
 }
 .pa-search{
-  flex:1 1 220px;max-width:340px;min-height:38px;padding:7px 12px;
+  flex:1 1 210px;max-width:320px;min-height:38px;padding:7px 12px;
   background:var(--canvas);border:1px solid var(--line-strong);border-radius:9px;
   color:var(--text);font:inherit;font-size:.86rem;outline:none;
 }
 .pa-search:focus{border-color:#9333ea;box-shadow:0 0 0 3px rgba(139,54,201,.18)}
+#pa-service-cat{
+  min-height:38px;padding:7px 11px;background:var(--canvas);border:1px solid var(--line-strong);
+  border-radius:9px;color:var(--text);font:inherit;font-size:.84rem;
+}
 .pa-pills{display:flex;gap:6px;flex-wrap:wrap}
 .pa-pill{
   min-height:34px;padding:5px 12px;border-radius:999px;font-size:.8rem;font-weight:600;
-  background:var(--panel);border:1px solid var(--line);color:var(--muted);cursor:pointer;
+  background:var(--canvas);border:1px solid var(--line);color:var(--muted);cursor:pointer;
+  transition:border-color .15s,color .15s,background .15s;
 }
 .pa-pill:hover{color:var(--text);border-color:var(--line-strong)}
-.pa-pill.active{background:rgba(139,54,201,.18);border-color:rgba(168,95,213,.48);color:#f5edff}
-/* Cartes Services compactes */
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pa-pill.active{background:rgba(139,54,201,.2);border-color:rgba(168,95,213,.48);color:#f5edff}
+#pa-batch-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#pa-batch-actions button.outil{
+  min-height:34px;padding:5px 11px;border-radius:8px;font-size:.78rem;font-weight:600;
+  background:var(--panel);border:1px solid var(--line-strong);color:var(--text);cursor:pointer;
+}
+#pa-batch-actions button.outil:hover:not(:disabled){border-color:#a85fd5;background:#191c2b}
+#pa-btn-maj-all{
+  min-height:34px;padding:6px 13px;border-radius:8px;font-size:.8rem;font-weight:650;
+  background:var(--brand-grad);color:#fff;border:0;cursor:pointer;
+}
+/* Cartes Services soignees */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .card,.grid,.row,.v{min-width:0}
 .card{
-  padding:18px;border:1px solid var(--line);border-radius:13px;
+  padding:18px 20px;border:1px solid var(--line);border-radius:14px;
   background:var(--panel);box-shadow:none;align-self:start;
-  border-top:1px solid var(--line);border-left:3px solid var(--accent,var(--line-strong));
-  transition:border-color .15s;
+  border-left:3px solid var(--accent,var(--line-strong));
+  display:flex;flex-direction:column;gap:10px;
+  transition:border-color .15s,background .15s;
 }
-.card:hover{border-color:var(--line-strong);border-left-color:var(--accent,var(--brand-purple))}
+.card:hover{border-color:var(--line-strong);border-left-color:var(--accent,var(--brand-purple));background:#151825}
 .card .title{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--text)}
-.card .title>span:last-child{min-width:0;display:grid;gap:2px}
-.card .title strong{line-height:1.3;font-size:1rem;font-weight:660}
+.card .title>span:last-child{min-width:0;display:grid;gap:2px;flex:1}
+.card .title strong{line-height:1.28;font-size:1.02rem;font-weight:680;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.svc-cat-chip{
+  margin-left:auto;font-size:.66rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  padding:2px 8px;border-radius:999px;background:var(--canvas);border:1px solid var(--line-strong);color:var(--muted);
+}
 .card .badge{
-  width:38px;height:38px;flex:none;border-radius:10px;display:grid;place-items:center;
+  width:40px;height:40px;flex:none;border-radius:11px;display:grid;place-items:center;
   background:var(--accent,#262a3e);color:#fff;font-weight:750;font-size:1rem;
 }
 .card .badge.app-icon{background:var(--canvas);border:1px solid var(--line)}
 .card .badge.app-icon img{width:26px;height:26px;object-fit:contain;display:block}
-.card .url{display:block;line-height:1.4;font-size:.8rem;color:#c89ef0;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
-.card .note{line-height:1.5;font-size:.84rem;min-height:2.2em;color:var(--muted);margin:.65rem 0 .45rem}
-.card .state{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:.6rem 0 .25rem;font-size:.82rem;color:var(--muted)}
+.card .url{display:block;line-height:1.35;font-size:.78rem;color:#c89ef0;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
+.card a.title:hover .url{text-decoration:underline}
+.card .note{line-height:1.5;font-size:.83rem;color:var(--muted);margin:0}
+.card .state{
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 0;padding:10px 12px;
+  border-radius:10px;background:var(--canvas);border:1px solid var(--line);font-size:.82rem;color:var(--muted);
+}
 .card .dot{width:8px;height:8px;border-radius:50%;background:#6b7280;flex:none;display:inline-block}
-.card .state .label{flex:1;min-width:0;line-height:1.4}
-.card .state .upd{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:8px;margin:2px 0}
+.card .state .label{flex:1;min-width:0;line-height:1.35;font-weight:580;color:var(--text)}
+.card .state .upd{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 0}
 .card .state .upd[hidden]{display:none}
-.card .state .actions{flex:1 0 100%;margin:4px 0 0;display:flex;flex-wrap:wrap;gap:6px}
+.card .state .actions{
+  flex:1 0 100%;margin:4px 0 0;padding-top:8px;border-top:1px solid var(--line);
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px;
+}
 .card .upd .tag{white-space:normal;overflow-wrap:anywhere;line-height:1.3;padding:3px 9px;border-radius:999px;font-size:.72rem;font-weight:650;color:#ffd093;background:var(--warn-bg);border:1px solid rgba(245,158,11,.38)}
 .card details{
-  margin:12px 0 0;background:var(--canvas);border:1px solid var(--line);
+  margin:0;background:var(--canvas);border:1px solid var(--line);
   border-radius:10px;padding:0 12px;
 }
 .card summary{cursor:pointer;min-height:38px;padding:8px 0;font-size:.82rem;font-weight:600;color:var(--muted);line-height:1.4}
+.card summary:hover{color:var(--text)}
 .card .creds{padding:8px 0 10px;border-top:1px solid var(--line)}
 .card .row{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.04)}
 .card .row:last-child{border-bottom:0}
-.card .k{white-space:nowrap;font-size:.74rem;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.card .k{white-space:nowrap;font-size:.72rem;font-weight:680;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .card .v{display:flex;flex-wrap:wrap;align-items:center;gap:6px;line-height:1.4;font-size:.84rem}
 .card .secret{display:inline-block;max-width:100%;overflow-wrap:anywhere}
 .card .secret .dots{white-space:nowrap}
-.card :is(button.copy,button.rotate,button.act,button.upgrade){
+.card :is(button.copy,button.rotate,button.act,button.upgrade,button.install){
   flex:0 0 auto;white-space:nowrap;margin:0;min-height:32px;padding:5px 10px;
-  border-radius:7px;font-size:.76rem;line-height:1.2;font-weight:600;
+  border-radius:8px;font-size:.76rem;line-height:1.2;font-weight:600;text-transform:capitalize;cursor:pointer;
 }
 .card :is(button.copy,button.rotate,button.act){color:var(--text);background:var(--panel);border:1px solid var(--line-strong)}
-.card :is(button.copy,button.rotate,button.act):hover:not(:disabled){border-color:#a85fd5}
-.card.add{border-style:dashed;border-left-style:dashed;opacity:.92}
-.dot.up{background:var(--ok)}.dot.down{background:var(--err)}.dot.busy{background:var(--warn)}
+.card :is(button.copy,button.rotate,button.act):hover:not(:disabled){border-color:#a85fd5;background:#1a1e2e}
+.card button.act.danger{margin-left:auto;color:#ff9da8;border-color:rgba(228,72,92,.32);background:rgba(228,72,92,.06)}
+.card button.act.danger:hover:not(:disabled){border-color:var(--err);background:rgba(228,72,92,.16);color:#ffd2d7}
+.card button.upgrade{background:var(--brand-grad);color:#fff;border:0}
+.card.add{border-style:solid;border-left:3px solid var(--line-strong);opacity:1}
+.card.add:hover{border-color:rgba(168,95,213,.45);border-left-color:#a85fd5}
+.card.add.selected{border-color:#a85fd5;border-left-color:#8b36c9;background:rgba(139,54,201,.08)}
+.card.add .state{padding:8px 12px}
+.card.add .state .actions{border-top:0;padding-top:0;margin-top:0;justify-content:space-between}
+.card.add button.install{background:rgba(139,54,201,.18);border:1px solid rgba(168,95,213,.48);color:#f5edff;padding:6px 12px}
+.card.add button.install:hover:not(:disabled){background:var(--brand-grad);border-color:transparent;color:#fff}
+.svc-catalog-head{
+  padding:14px 16px;border:1px solid var(--line);border-radius:13px;background:var(--panel);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.svc-catalog-head p{margin:0;font-size:.84rem;color:var(--muted);flex:1 1 280px}
+.svc-folders-card{
+  padding:20px 22px;border:1px solid var(--line);border-radius:14px;background:var(--panel);
+  display:grid;gap:14px;
+}
+.svc-folders-card h3{margin:0;font-size:1rem;font-weight:680;color:var(--text)}
+.svc-folders-card table{border-radius:10px;background:var(--canvas);border:1px solid var(--line);width:100%}
+.svc-folders-card .note{margin:0;font-size:.83rem;color:var(--muted)}
+#logs-panel{padding:14px 16px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
+#logs-panel .outils{margin-top:0;margin-bottom:10px;justify-content:space-between}
+.dot.up{background:var(--ok);box-shadow:0 0 0 3px rgba(63,185,132,.18)}.dot.down{background:var(--err)}.dot.busy{background:var(--warn)}
 /* Veille */
 #veille-debits{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:16px}
 .veille-disque{margin:12px 0;padding:12px 14px;background:var(--canvas);border:1px solid var(--line);border-radius:10px}
@@ -989,18 +1063,133 @@ document.documentElement.dataset.theme='brand';
 const servicesTitle=$('services');
 const servicesView=document.createElement('section');
 servicesView.id='services-view';
+let activeSvcTab='installed';
+function showSvcTab(tab){
+  activeSvcTab=tab;
+  document.querySelectorAll('#svc-tabs .svc-tab').forEach(btn=>{
+    const on=btn.dataset.svcTab===tab;
+    btn.classList.toggle('active',on);
+    btn.setAttribute('aria-selected',String(on));
+  });
+  document.querySelectorAll('#services-view .svc-pane').forEach(p=>{
+    p.hidden=p.dataset.svcPane!==tab;
+  });
+}
 if(servicesTitle){
   servicesTitle.parentNode.insertBefore(servicesView,servicesTitle);
-  const toolbar=document.createElement('div');
-  toolbar.className='pa-toolbar';
-  toolbar.innerHTML='<input id="pa-service-search" class="pa-search" type="search" placeholder="Rechercher un service…" aria-label="Rechercher un service"><select id="pa-service-cat" aria-label="Filtrer par catégorie" style="max-width:12rem"><option value="all">Toutes catégories</option><option value="download">Téléchargement</option><option value="arr">Automatisation (*arr)</option><option value="media">Média</option><option value="ui">Interfaces</option><option value="vpn">VPN</option></select><div class="pa-pills" id="pa-service-filters"><button type="button" class="pa-pill active" data-filter="all">Tous</button><button type="button" class="pa-pill" data-filter="up">En marche</button><button type="button" class="pa-pill" data-filter="down">Arrêtés</button><button type="button" class="pa-pill" data-filter="upd">MAJ dispo</button><button type="button" class="pa-pill" data-filter="add">À ajouter</button></div><div class="actions" id="pa-batch-actions"><button type="button" class="outil" data-batch="start">Tout démarrer</button><button type="button" class="outil" data-batch="restart">Tout redémarrer</button><button type="button" class="outil" data-batch="stop">Tout arrêter</button></div><button type="button" class="upgrade js-upd-all" id="pa-btn-maj-all" hidden></button>';
-  servicesView.append(servicesTitle,toolbar);
-  let node=servicesView.nextSibling;
-  while(node&&!(node.nodeType===1&&(node.id==='indexers'||node.id==='connections'||node.id==='mobile'||node.id==='maintenance'||node.id==='preferences'||node.tagName==='FOOTER'))){
+  const collected=[];
+  let node=servicesTitle.nextSibling;
+  while(node&&!(node.nodeType===1&&(node.id==='indexers'||node.id==='connections'||node.id==='mobile'||node.id==='maintenance'||node.id==='preferences'||node.id==='plugarr-ai-root'||node.tagName==='FOOTER'))){
     const next=node.nextSibling;
-    servicesView.append(node);
+    collected.push(node);
     node=next;
   }
+
+  const headerRow=document.createElement('div');
+  headerRow.className='svc-header';
+  const titleWrap=document.createElement('div');
+  const subP=document.createElement('p');
+  subP.className='svc-sub';
+  subP.textContent='Pilotez vos conteneurs, copiez vos clés API, ajoutez des services ou consultez les dossiers.';
+  titleWrap.append(servicesTitle,subP);
+  const batchWrap=document.createElement('div');
+  batchWrap.className='actions';
+  batchWrap.id='pa-batch-actions';
+  batchWrap.innerHTML='<button type="button" class="outil" data-batch="start">Tout démarrer</button><button type="button" class="outil" data-batch="restart">Tout redémarrer</button><button type="button" class="outil" data-batch="stop">Tout arrêter</button><button type="button" class="upgrade js-upd-all" id="pa-btn-maj-all" hidden></button>';
+  headerRow.append(titleWrap,batchWrap);
+
+  const tabsBar=document.createElement('div');
+  tabsBar.className='svc-tabs';
+  tabsBar.id='svc-tabs';
+  tabsBar.setAttribute('role','tablist');
+  tabsBar.setAttribute('aria-label','Sections Services');
+  tabsBar.innerHTML='<button type="button" class="svc-tab active" role="tab" aria-selected="true" data-svc-tab="installed">Installés <span class="svc-tab-count" id="svc-tab-installed-count">0</span></button><button type="button" class="svc-tab" role="tab" aria-selected="false" data-svc-tab="catalog">Catalogue à ajouter <span class="svc-tab-count" id="svc-tab-catalog-count">0</span></button><button type="button" class="svc-tab" role="tab" aria-selected="false" data-svc-tab="folders">Dossiers &amp; chemins</button>';
+
+  const paneInstalled=document.createElement('div');
+  paneInstalled.className='svc-pane';
+  paneInstalled.dataset.svcPane='installed';
+  const toolbar=document.createElement('div');
+  toolbar.className='pa-toolbar';
+  toolbar.innerHTML='<input id="pa-service-search" class="pa-search" type="search" placeholder="Rechercher un service installé…" aria-label="Rechercher un service"><select id="pa-service-cat" aria-label="Filtrer par catégorie"><option value="all">Toutes catégories</option><option value="vpn">VPN</option><option value="download">Téléchargement</option><option value="arr">Automatisation (*arr)</option><option value="media">Média</option><option value="ui">Interfaces</option></select><div class="pa-pills" id="pa-service-filters"><button type="button" class="pa-pill active" data-filter="all">Tous</button><button type="button" class="pa-pill" data-filter="up">En marche</button><button type="button" class="pa-pill" data-filter="down">Arrêtés</button><button type="button" class="pa-pill" data-filter="upd">MAJ dispo</button><button type="button" class="pa-pill" data-filter="add">À ajouter</button></div>';
+  paneInstalled.append(toolbar);
+
+  const paneCatalog=document.createElement('div');
+  paneCatalog.className='svc-pane';
+  paneCatalog.dataset.svcPane='catalog';
+  paneCatalog.hidden=true;
+
+  const paneFolders=document.createElement('div');
+  paneFolders.className='svc-pane';
+  paneFolders.dataset.svcPane='folders';
+  paneFolders.hidden=true;
+  const foldersCard=document.createElement('div');
+  foldersCard.className='svc-folders-card';
+  paneFolders.append(foldersCard);
+
+  let bucket='installed';
+  const catalogHead=document.createElement('div');
+  catalogHead.className='svc-catalog-head';
+  const catalogSearch=document.createElement('input');
+  catalogSearch.id='pa-catalog-search';
+  catalogSearch.className='pa-search';
+  catalogSearch.type='search';
+  catalogSearch.placeholder='Filtrer le catalogue (ex: lidarr, bazarr, plex)…';
+  catalogSearch.setAttribute('aria-label','Filtrer le catalogue');
+
+  let hasCatalog=false;
+  collected.forEach(item=>{
+    if(item.nodeType===1&&item.tagName==='H2'){
+      const txt=(item.textContent||'').toLowerCase();
+      if(txt.includes('ajouter')||txt.includes('add')){bucket='catalog';hasCatalog=true;return;}
+      if(txt.includes('dossier')||txt.includes('folder')){
+        bucket='folders';
+        const h3=document.createElement('h3');h3.textContent=item.textContent;foldersCard.append(h3);
+        return;
+      }
+    }
+    if(bucket==='catalog'){
+      if(item.nodeType===1&&item.tagName==='P'&&item.classList.contains('note')&&!catalogHead.children.length){
+        catalogHead.append(item,catalogSearch);
+        paneCatalog.append(catalogHead);
+      }else{
+        paneCatalog.append(item);
+      }
+    }else if(bucket==='folders'){
+      foldersCard.append(item);
+    }else{
+      paneInstalled.append(item);
+    }
+  });
+
+  // Ajout des badges de categorie sur les cartes installees
+  const catLabels={vpn:'VPN',download:'Téléchargement',arr:'*arr',media:'Média',ui:'Interface'};
+  paneInstalled.querySelectorAll('.card:not(.add)').forEach(card=>{
+    const strong=card.querySelector('.title strong');
+    const lbl=catLabels[card.dataset.category||''];
+    if(strong&&lbl){
+      const chip=document.createElement('span');chip.className='svc-cat-chip';chip.textContent=lbl;
+      strong.append(chip);
+    }
+  });
+
+  const installedCount=paneInstalled.querySelectorAll('.card:not(.add)').length;
+  const catalogCount=paneCatalog.querySelectorAll('.card.add').length;
+  servicesView.append(headerRow,tabsBar,paneInstalled,paneCatalog,paneFolders);
+  const ic=$('svc-tab-installed-count');if(ic)ic.textContent=String(installedCount);
+  const cc=$('svc-tab-catalog-count');if(cc)cc.textContent=String(catalogCount);
+  if(!hasCatalog||!catalogCount){
+    const catBtn=tabsBar.querySelector('[data-svc-tab="catalog"]');
+    if(catBtn)catBtn.hidden=true;
+  }
+  tabsBar.querySelectorAll('.svc-tab').forEach(btn=>{
+    btn.addEventListener('click',()=>showSvcTab(btn.dataset.svcTab||'installed'));
+  });
+  catalogSearch.addEventListener('input',()=>{
+    const q=(catalogSearch.value||'').trim().toLowerCase();
+    paneCatalog.querySelectorAll('.card.add').forEach(c=>{
+      c.classList.toggle('pa-hidden',Boolean(q&&!(c.textContent||'').toLowerCase().includes(q)));
+    });
+  });
 }
 
 // Deplacement des outils existants dans les cartes Maintenance
@@ -1068,21 +1257,6 @@ async function loadMobile(){
 const mobileRefresh=$('mobile-refresh');
 if(mobileRefresh)mobileRefresh.onclick=()=>loadMobile();
 
-// -------------------- Onglets internes Parametres --------------------
-function showPrefTab(tab){
-  document.querySelectorAll('#pref-tabs .pref-tab').forEach(btn=>{
-    const on=btn.dataset.prefTab===tab;
-    btn.classList.toggle('active',on);
-    btn.setAttribute('aria-selected',String(on));
-  });
-  document.querySelectorAll('#preferences .pref-pane').forEach(pane=>{
-    pane.hidden=pane.dataset.prefPane!==tab;
-  });
-}
-document.querySelectorAll('#pref-tabs .pref-tab').forEach(btn=>{
-  btn.addEventListener('click',()=>showPrefTab(btn.dataset.prefTab||'general'));
-});
-
 showView((location.hash||'#overview').slice(1));});
 document.querySelectorAll('.console-nav a[data-view],.shortcut-card').forEach(a=>{
   a.addEventListener('click',()=>{
@@ -1095,20 +1269,18 @@ document.querySelectorAll('.console-nav a[data-view],.shortcut-card').forEach(a=
 let svcFilter='all',svcQuery='',svcCat='all';
 function applyServiceFilters(){
   if(!servicesView)return;
-  servicesView.querySelectorAll('.card').forEach(card=>{
-    const isAdd=card.classList.contains('add');
+  servicesView.querySelectorAll('.card:not(.add)').forEach(card=>{
     const dot=card.querySelector('.dot');
     const isUp=dot&&dot.classList.contains('up');
     const hasUpd=!!card.querySelector('button.upgrade');
     const cat=card.dataset.category||'';
     const text=(card.textContent||'').toLowerCase();
     const matchQuery=!svcQuery||text.includes(svcQuery);
-    const matchCat=svcCat==='all'||isAdd||cat===svcCat;
+    const matchCat=svcCat==='all'||cat===svcCat;
     let matchFilter=true;
-    if(svcFilter==='up')matchFilter=!isAdd&&isUp;
-    else if(svcFilter==='down')matchFilter=!isAdd&&!isUp;
-    else if(svcFilter==='upd')matchFilter=!isAdd&&hasUpd;
-    else if(svcFilter==='add')matchFilter=isAdd;
+    if(svcFilter==='up')matchFilter=isUp;
+    else if(svcFilter==='down')matchFilter=!isUp;
+    else if(svcFilter==='upd')matchFilter=hasUpd;
     card.classList.toggle('pa-hidden',!(matchQuery&&matchCat&&matchFilter));
   });
 }
@@ -1118,8 +1290,11 @@ const catSelect=$('pa-service-cat');
 if(catSelect)catSelect.addEventListener('change',e=>{svcCat=e.target.value||'all';applyServiceFilters();});
 document.querySelectorAll('#pa-service-filters .pa-pill').forEach(btn=>{
   btn.addEventListener('click',()=>{
+    const f=btn.dataset.filter||'all';
+    if(f==='add'){showSvcTab('catalog');return;}
+    showSvcTab('installed');
     document.querySelectorAll('#pa-service-filters .pa-pill').forEach(b=>b.classList.toggle('active',b===btn));
-    svcFilter=btn.dataset.filter||'all';
+    svcFilter=f;
     applyServiceFilters();
   });
 });

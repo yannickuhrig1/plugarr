@@ -253,6 +253,8 @@ def test_live_console_contains_top4_widgets_zero_cdn_and_valid_js(tmp_path: Path
         'data-pref-tab="notifications"',
         'data-pref-tab="storage"',
         'data-pref-tab="proxy"',
+        "tabsBar.id='svc-tabs'",
+        "catalogSearch.id='pa-catalog-search'",
         "Inspecteur de nœud",
         "window.PlugArrConsole=",
     ):

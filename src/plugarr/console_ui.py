@@ -255,14 +255,17 @@ h2{margin:28px 0 12px;color:var(--muted);font-size:.75rem;font-weight:700;letter
 .card .v{display:flex;flex-wrap:wrap;align-items:center;gap:6px;line-height:1.4;font-size:.84rem}
 .card .secret{display:inline-block;max-width:100%;overflow-wrap:anywhere}
 .card .secret .dots{white-space:nowrap}
-.card :is(button.copy,button.rotate,button.act,button.upgrade,button.install){
+.card :is(button.copy,button.rotate,button.act,button.logs,button.upgrade,button.install){
   flex:0 0 auto;white-space:nowrap;margin:0;min-height:32px;padding:5px 10px;
-  border-radius:8px;font-size:.76rem;line-height:1.2;font-weight:600;text-transform:capitalize;cursor:pointer;
+  border-radius:8px;font-size:.76rem;line-height:1.2;font-weight:600;cursor:pointer;
 }
-.card :is(button.copy,button.rotate,button.act){color:var(--text);background:var(--panel);border:1px solid var(--line-strong)}
-.card :is(button.copy,button.rotate,button.act):hover:not(:disabled){border-color:#a85fd5;background:#1a1e2e}
-.card button.act.danger{margin-left:auto;color:#ff9da8;border-color:rgba(228,72,92,.32);background:rgba(228,72,92,.06)}
+.card :is(button.copy,button.rotate,button.act,button.logs){
+  text-transform:capitalize;color:var(--text);background:var(--panel);border:1px solid var(--line-strong);
+}
+.card :is(button.copy,button.rotate,button.act,button.logs):hover:not(:disabled){border-color:#a85fd5;background:#1a1e2e}
+.card button.act.danger{color:#ff9da8;border-color:rgba(228,72,92,.32);background:rgba(228,72,92,.06)}
 .card button.act.danger:hover:not(:disabled){border-color:var(--err);background:rgba(228,72,92,.16);color:#ffd2d7}
+.card button.remove-svc{margin-left:auto}
 .card button.upgrade{background:var(--brand-grad);color:#fff;border:0}
 .card.add{border-style:solid;border-left:3px solid var(--line-strong);opacity:1}
 .card.add:hover{border-color:rgba(168,95,213,.45);border-left-color:#a85fd5}
@@ -1140,10 +1143,11 @@ if(servicesTitle){
   collected.forEach(item=>{
     if(item.nodeType===1&&item.tagName==='H2'){
       const txt=(item.textContent||'').toLowerCase();
-      if(txt.includes('ajouter')||txt.includes('add')){bucket='catalog';hasCatalog=true;return;}
+      if(txt.includes('ajouter')||txt.includes('add')){bucket='catalog';hasCatalog=true;item.remove();return;}
       if(txt.includes('dossier')||txt.includes('folder')){
         bucket='folders';
         const h3=document.createElement('h3');h3.textContent=item.textContent;foldersCard.append(h3);
+        item.remove();
         return;
       }
     }

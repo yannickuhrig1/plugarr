@@ -710,3 +710,34 @@ def test_fermer_ouvert_arrete_une_ancienne_version(gestion, monkeypatch):
     js = (Path(gestionnaire.__file__).parent / "web" / "gestionnaire.js").read_text("utf-8")
     assert "window.close()" in js
     assert "nouveau.fermeture" in js
+
+
+def test_verifier_mises_a_jour_a_la_demande(gestion, monkeypatch):
+    monkeypatch.setattr(
+        gestionnaire.selfupdate,
+        "check",
+        lambda: {
+            "current": "0.23.6",
+            "latest": "v0.23.9",
+            "available": True,
+            "verified_asset": True,
+            "installateur": True,
+            "release_url": "https://github.com/yannickuhrig1/plugarr/releases/tag/v0.23.9",
+            "asset": "PlugArr-Setup-0.23.9.exe",
+        },
+    )
+    base = f"http://127.0.0.1:{gestion.serveur.server_port}"
+    headers = {"Authorization": f"Bearer {gestion.jeton}"}
+    with httpx.Client(base_url=base) as client:
+        html = client.get("/").text
+        assert 'id="verifier-maj"' in html
+        rep = client.post("/api/maj/verifier", headers=headers, json={})
+        assert rep.status_code == 200
+        maj = rep.json()["maj"]
+        assert maj["etat"] == "disponible"
+        assert maj["version"] == "0.23.9"
+        assert maj["installable"] is True
+
+        etat = client.get("/api/etat", headers=headers).json()
+        assert etat["maj"]["etat"] == "disponible"
+        assert etat["maj"]["version"] == "0.23.9"

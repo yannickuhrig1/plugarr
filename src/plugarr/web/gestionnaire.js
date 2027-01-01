@@ -544,6 +544,32 @@
       erreur(T.erreurSession);
       return;
     }
+    $('verifier-maj').addEventListener('click', async () => {
+      const btn = $('verifier-maj');
+      btn.disabled = true;
+      erreur('');
+      info(T.majVerification);
+      try {
+        const rep = await api('/api/maj/verifier', {});
+        dernier = '';
+        await rafraichir();
+        const maj = (rep && rep.maj) || {};
+        if (maj.etat === 'disponible') {
+          info(fmt(T.majDispo, {version: maj.version || ''}));
+        } else if (maj.etat === 'a-jour') {
+          info(fmt(T.majAJour, {version: (etat && etat.version) || ''}));
+          setTimeout(() => info(''), 6000);
+        } else {
+          info('');
+          erreur(T.majInconnu);
+        }
+      } catch (e) {
+        info('');
+        erreur(e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
     $('actualiser').addEventListener('click', async () => {
       await api('/api/actualiser', {}).catch(e => erreur(e.message));
       setTimeout(rafraichir, 1500);

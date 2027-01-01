@@ -223,6 +223,10 @@ _TEXTES = {
     "majInstaller": phrase("Installer la mise a jour"),
     "majTelecharger": phrase("Voir la version"),
     "majLancee": phrase("Installation lancee : PlugArr va se fermer puis redemarrer."),
+    "verifierMaj": phrase("Verifier les mises a jour"),
+    "majVerification": phrase("Verification des mises a jour..."),
+    "majAJour": phrase("PlugArr {version} est a jour."),
+    "majInconnu": phrase("Verification des mises a jour impossible pour le moment."),
     "vide": phrase("Aucune installation connue sur ce poste."),
     "videAide": phrase(
         "Lancez l'assistant pour installer PlugArr sur cet ordinateur ou sur un serveur."
@@ -608,6 +612,12 @@ class Gestionnaire:
                 "page": info["release_url"],
                 "_info": info,
             }
+
+    def verifier_maj(self) -> dict:
+        """Relance une verification de mise a jour PlugArr a la demande."""
+        self._chercher_maj()
+        with self.verrou:
+            return {k: v for k, v in self.maj.items() if not k.startswith("_")}
 
     def installer_maj(self) -> Tache:
         with self.verrou:
@@ -1432,7 +1442,13 @@ class _Gestion(BaseHTTPRequestHandler):
                 self._repondre({"ok": True})
             elif route == "/api/actualiser":
                 gestion.relever()
+                if gestion._verifier_maj:
+                    threading.Thread(
+                        target=gestion._chercher_maj, daemon=True, name="plugarr-maj"
+                    ).start()
                 self._repondre({"ok": True})
+            elif route == "/api/maj/verifier":
+                self._repondre({"maj": gestion.verifier_maj()})
             elif route == "/api/maj":
                 self._repondre({"tache": gestion.installer_maj().vue()})
             elif route == "/api/nouveautes/vu":

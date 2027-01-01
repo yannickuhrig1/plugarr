@@ -1968,4 +1968,9 @@ EN.update({
     "Les dossiers sous /data sont sur des volumes differents : hardlinks impossibles.": "Folders under /data are on different volumes: hardlinks cannot work.",
     "Un disque depasse 90 % d'occupation.": "A disk exceeds 90% usage.",
     "Client torrent actif sans VPN Gluetun.": "Torrent client active without Gluetun VPN.",
+    # -- Verification manuelle des mises a jour dans le gestionnaire (v0.23.9) -
+    "Verifier les mises a jour": "Check for updates",
+    "Verification des mises a jour...": "Checking for updates...",
+    "PlugArr {version} est a jour.": "PlugArr {version} is up to date.",
+    "Verification des mises a jour impossible pour le moment.": "Unable to check for updates right now.",
 })

@@ -1,5 +1,29 @@
 [
   {
+    "version": "0.23.6",
+    "date": "2027-01-01",
+    "fr": {
+      "title": "Cockpit VPN, journaux filtrables, palette Ctrl+K, audit préflight et refonte Services/Paramètres",
+      "items": [
+        "Vue d'ensemble enrichie : bandeau 4 KPI (IP VPN, port forwarding Gluetun, Kill-Switch, débit & CPU/RAM) et journaux temps réel caviardés filtrables par service et niveau (TOUT / WARN / ERROR).",
+        "Palette de commandes globale (Ctrl+K / ⌘K) accessible depuis toute la console pour naviguer et déclencher les actions rapides.",
+        "Nouvel onglet Audit & Préflight dans Maintenance : contrôle des montages, hardlinks, droits, propriétaire PUID/PGID (avec commande chown échappée à copier sous Linux/NAS) et jauge de conformité.",
+        "Inspecteur de nœud dans la carte des connexions : réseau Docker, ports, statut Kill-Switch/VPN et saut direct vers les journaux ou les tests de liaisons.",
+        "Refonte lisible par sous-onglets des pages Paramètres (5 catégories) et Services (Installés, Catalogue à ajouter, Dossiers & chemins)."
+      ]
+    },
+    "en": {
+      "title": "VPN Cockpit, filterable logs, Ctrl+K palette, preflight audit & redesigned Services/Settings",
+      "items": [
+        "Enhanced Overview: 4 VPN & stack KPI cards (VPN IP, Gluetun port forwarding, Kill-Switch, bandwidth & CPU/RAM) plus redacted live logs filterable by service and level (ALL / WARN / ERROR).",
+        "Global Command Palette (Ctrl+K / ⌘K) available across the console for fast navigation and actions.",
+        "New Preflight Audit panel in Maintenance: mount checks, hardlinks, permissions, PUID/PGID ownership (with copyable shell-escaped chown on POSIX), and compliance score gauge.",
+        "Node Inspector in Connections map: Docker network, ports, Kill-Switch/VPN status, and direct shortcuts to service logs and link tests.",
+        "Tabbed redesign of Settings (5 categories) and Services (Installed, Add catalog, Folders & paths) for clarity."
+      ]
+    }
+  },
+  {
     "version": "0.23.5",
     "date": "2026-12-30",
     "fr": {

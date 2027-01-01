@@ -62,7 +62,60 @@ function list(){
 function detail(){
   const box=$('map-detail');box.replaceChildren();const edge=data?.connections.find(e=>e.id===selected);
   if(!edge){
-    box.append(html('h3','',focused?name(focused):'Explorez votre câblage'),html('p','',focused?'Sélectionnez une de ses liaisons pour voir son dernier test. Cliquez de nouveau sur le service pour revoir toutes les liaisons.':'Sélectionnez un service ou un câble. Le même graphe que dans l’assistant affiche ici les états de votre installation.'));
+    if(focused){
+      const node=data?.nodes.find(n=>n.id===focused);
+      const snap=snapshot(data,serviceStatus,busyEdge);
+      const st=snap.node_states[focused]||'inconnu';
+      const stDetail=snap.node_details[focused]||'Non vérifié';
+      const touching=(data?.connections||[]).filter(e=>e.source===focused||e.target===focused);
+      const testable=touching.filter(e=>e.testable);
+      const verified=testable.filter(e=>state(e)==='verified').length;
+      box.append(html('div','map-kicker','Inspecteur de nœud'+(node?.role?' · '+node.role:'')),html('h3','',name(focused)));
+      const res=html('p','map-result',stDetail);
+      res.dataset.state=st==='fait'?'verified':st==='echoue'?'failed':'pending';
+      box.append(res);
+      const meta=html('div','node-meta');
+      const rows=[
+        ['Réseau Docker',node?.network||'—'],
+        ['Ports',Array.isArray(node?.ports)&&node.ports.length?node.ports.join(', '):'—'],
+        ['Kill-Switch / VPN',node?.kill_switch||'—'],
+        ['Liaisons',touching.length+(testable.length?' ('+verified+'/'+testable.length+' vérifiées)':'')]
+      ];
+      for(const [label,val] of rows){
+        const r=html('div','node-meta-row');
+        r.append(html('span','',label),html('code','',String(val)));
+        meta.append(r);
+      }
+      box.append(meta);
+      const actions=html('div','actions');
+      if(testable.length){
+        const btnTest=html('button','','Tester ses liaisons ('+testable.length+')');
+        btnTest.type='button';btnTest.disabled=!!busyEdge;
+        btnTest.onclick=async()=>{
+          if(busyEdge)return;
+          for(const e of testable){
+            busyEdge=e.id;draw();detail();
+            try{await api('connections/test',{id:e.id,confirmed:false});}
+            catch(_err){}
+          }
+          busyEdge=null;await load(api,afterChange);await afterChange();
+        };
+        actions.append(btnTest);
+      }
+      if(node?.has_logs!==false&&window.PlugArrConsole&&typeof window.PlugArrConsole.openLogs==='function'){
+        const btnLogs=html('button','','Voir les journaux de ce service');
+        btnLogs.type='button';
+        btnLogs.onclick=()=>window.PlugArrConsole.openLogs(focused);
+        actions.append(btnLogs);
+      }
+      const btnAll=html('button','','Voir toutes les liaisons');
+      btnAll.type='button';
+      btnAll.onclick=()=>chooseNode(focused);
+      actions.append(btnAll);
+      box.append(actions);
+      return;
+    }
+    box.append(html('h3','','Explorez votre câblage'),html('p','','Sélectionnez un service pour ouvrir son inspecteur de nœud, ou un câble pour tester et réappliquer la liaison.'));
     return;
   }
   box.append(html('div','map-kicker',edge.label+' · '+edge.basis),html('h3','',name(edge.source)+' → '+name(edge.target)),html('p','',edge.description));

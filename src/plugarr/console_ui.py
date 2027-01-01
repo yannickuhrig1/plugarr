@@ -146,72 +146,149 @@ h2{margin:28px 0 12px;color:var(--muted);font-size:.75rem;font-weight:700;letter
   margin:0;padding:10px 14px;border-radius:10px;
   background:var(--warn-bg);border:1px solid rgba(245,158,11,.35);color:#ffd599;font-size:.86rem;
 }
-/* Barre de filtres Services */
+/* Barre de filtres et vue Services */
+#services-view{display:grid;gap:16px}
+.svc-header{display:flex;align-items:flex-end;justify-content:space-between;gap:14px 20px;flex-wrap:wrap}
+#services-view h2#services{margin:0;font-size:1.35rem;font-weight:740;letter-spacing:-.025em;color:var(--text);text-transform:none}
+.svc-sub{margin:4px 0 0;color:var(--muted);font-size:.88rem}
+.svc-tabs{
+  display:flex;gap:6px;flex-wrap:wrap;padding:5px;
+  background:var(--rail);border:1px solid var(--line);border-radius:12px;
+}
+.svc-tab{
+  display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:7px 14px;
+  border:1px solid transparent;border-radius:8px;background:transparent;
+  color:var(--muted);font-size:.84rem;font-weight:600;cursor:pointer;
+  transition:background .15s,color .15s,border-color .15s;
+}
+.svc-tab:hover{color:var(--text);background:rgba(255,255,255,.04)}
+.svc-tab.active{background:rgba(139,54,201,.18);color:#f5edff;border-color:rgba(168,95,213,.42)}
+.svc-tab-count{
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.72rem;
+  padding:1px 7px;border-radius:999px;background:var(--canvas);border:1px solid var(--line-strong);color:var(--muted);
+}
+.svc-tab.active .svc-tab-count{background:rgba(139,54,201,.32);border-color:rgba(168,95,213,.45);color:#f5edff}
+.svc-pane{display:grid;gap:14px}
+.svc-pane[hidden]{display:none!important}
 .pa-toolbar{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-  margin:0 0 16px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px 12px;flex-wrap:wrap;
+  padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:13px;
 }
 .pa-search{
-  flex:1 1 220px;max-width:340px;min-height:38px;padding:7px 12px;
+  flex:1 1 210px;max-width:320px;min-height:38px;padding:7px 12px;
   background:var(--canvas);border:1px solid var(--line-strong);border-radius:9px;
   color:var(--text);font:inherit;font-size:.86rem;outline:none;
 }
 .pa-search:focus{border-color:#9333ea;box-shadow:0 0 0 3px rgba(139,54,201,.18)}
+#pa-service-cat{
+  min-height:38px;padding:7px 11px;background:var(--canvas);border:1px solid var(--line-strong);
+  border-radius:9px;color:var(--text);font:inherit;font-size:.84rem;
+}
 .pa-pills{display:flex;gap:6px;flex-wrap:wrap}
 .pa-pill{
   min-height:34px;padding:5px 12px;border-radius:999px;font-size:.8rem;font-weight:600;
-  background:var(--panel);border:1px solid var(--line);color:var(--muted);cursor:pointer;
+  background:var(--canvas);border:1px solid var(--line);color:var(--muted);cursor:pointer;
+  transition:border-color .15s,color .15s,background .15s;
 }
 .pa-pill:hover{color:var(--text);border-color:var(--line-strong)}
-.pa-pill.active{background:rgba(139,54,201,.18);border-color:rgba(168,95,213,.48);color:#f5edff}
-/* Cartes Services compactes */
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pa-pill.active{background:rgba(139,54,201,.2);border-color:rgba(168,95,213,.48);color:#f5edff}
+#pa-batch-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#pa-batch-actions button.outil{
+  min-height:34px;padding:5px 11px;border-radius:8px;font-size:.78rem;font-weight:600;
+  background:var(--panel);border:1px solid var(--line-strong);color:var(--text);cursor:pointer;
+}
+#pa-batch-actions button.outil:hover:not(:disabled){border-color:#a85fd5;background:#191c2b}
+#pa-btn-maj-all{
+  min-height:34px;padding:6px 13px;border-radius:8px;font-size:.8rem;font-weight:650;
+  background:var(--brand-grad);color:#fff;border:0;cursor:pointer;
+}
+/* Cartes Services soignees */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .card,.grid,.row,.v{min-width:0}
 .card{
-  padding:18px;border:1px solid var(--line);border-radius:13px;
+  padding:18px 20px;border:1px solid var(--line);border-radius:14px;
   background:var(--panel);box-shadow:none;align-self:start;
-  border-top:1px solid var(--line);border-left:3px solid var(--accent,var(--line-strong));
-  transition:border-color .15s;
+  border-left:3px solid var(--accent,var(--line-strong));
+  display:flex;flex-direction:column;gap:10px;
+  transition:border-color .15s,background .15s;
 }
-.card:hover{border-color:var(--line-strong);border-left-color:var(--accent,var(--brand-purple))}
+.card:hover{border-color:var(--line-strong);border-left-color:var(--accent,var(--brand-purple));background:#151825}
 .card .title{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--text)}
-.card .title>span:last-child{min-width:0;display:grid;gap:2px}
-.card .title strong{line-height:1.3;font-size:1rem;font-weight:660}
+.card .title>span:last-child{min-width:0;display:grid;gap:2px;flex:1}
+.card .title strong{line-height:1.28;font-size:1.02rem;font-weight:680;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.svc-cat-chip{
+  margin-left:auto;font-size:.66rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  padding:2px 8px;border-radius:999px;background:var(--canvas);border:1px solid var(--line-strong);color:var(--muted);
+}
 .card .badge{
-  width:38px;height:38px;flex:none;border-radius:10px;display:grid;place-items:center;
+  width:40px;height:40px;flex:none;border-radius:11px;display:grid;place-items:center;
   background:var(--accent,#262a3e);color:#fff;font-weight:750;font-size:1rem;
 }
 .card .badge.app-icon{background:var(--canvas);border:1px solid var(--line)}
 .card .badge.app-icon img{width:26px;height:26px;object-fit:contain;display:block}
-.card .url{display:block;line-height:1.4;font-size:.8rem;color:#c89ef0;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
-.card .note{line-height:1.5;font-size:.84rem;min-height:2.2em;color:var(--muted);margin:.65rem 0 .45rem}
-.card .state{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:.6rem 0 .25rem;font-size:.82rem;color:var(--muted)}
+.card .url{display:block;line-height:1.35;font-size:.78rem;color:#c89ef0;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
+.card a.title:hover .url{text-decoration:underline}
+.card .note{line-height:1.5;font-size:.83rem;color:var(--muted);margin:0}
+.card .state{
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 0;padding:10px 12px;
+  border-radius:10px;background:var(--canvas);border:1px solid var(--line);font-size:.82rem;color:var(--muted);
+}
 .card .dot{width:8px;height:8px;border-radius:50%;background:#6b7280;flex:none;display:inline-block}
-.card .state .label{flex:1;min-width:0;line-height:1.4}
-.card .state .upd{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:8px;margin:2px 0}
+.card .state .label{flex:1;min-width:0;line-height:1.35;font-weight:580;color:var(--text)}
+.card .state .upd{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 0}
 .card .state .upd[hidden]{display:none}
-.card .state .actions{flex:1 0 100%;margin:4px 0 0;display:flex;flex-wrap:wrap;gap:6px}
+.card .state .actions{
+  flex:1 0 100%;margin:4px 0 0;padding-top:8px;border-top:1px solid var(--line);
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px;
+}
 .card .upd .tag{white-space:normal;overflow-wrap:anywhere;line-height:1.3;padding:3px 9px;border-radius:999px;font-size:.72rem;font-weight:650;color:#ffd093;background:var(--warn-bg);border:1px solid rgba(245,158,11,.38)}
 .card details{
-  margin:12px 0 0;background:var(--canvas);border:1px solid var(--line);
+  margin:0;background:var(--canvas);border:1px solid var(--line);
   border-radius:10px;padding:0 12px;
 }
 .card summary{cursor:pointer;min-height:38px;padding:8px 0;font-size:.82rem;font-weight:600;color:var(--muted);line-height:1.4}
+.card summary:hover{color:var(--text)}
 .card .creds{padding:8px 0 10px;border-top:1px solid var(--line)}
 .card .row{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.04)}
 .card .row:last-child{border-bottom:0}
-.card .k{white-space:nowrap;font-size:.74rem;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.card .k{white-space:nowrap;font-size:.72rem;font-weight:680;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .card .v{display:flex;flex-wrap:wrap;align-items:center;gap:6px;line-height:1.4;font-size:.84rem}
 .card .secret{display:inline-block;max-width:100%;overflow-wrap:anywhere}
 .card .secret .dots{white-space:nowrap}
-.card :is(button.copy,button.rotate,button.act,button.upgrade){
+.card :is(button.copy,button.rotate,button.act,button.logs,button.upgrade,button.install){
   flex:0 0 auto;white-space:nowrap;margin:0;min-height:32px;padding:5px 10px;
-  border-radius:7px;font-size:.76rem;line-height:1.2;font-weight:600;
+  border-radius:8px;font-size:.76rem;line-height:1.2;font-weight:600;cursor:pointer;
 }
-.card :is(button.copy,button.rotate,button.act){color:var(--text);background:var(--panel);border:1px solid var(--line-strong)}
-.card :is(button.copy,button.rotate,button.act):hover:not(:disabled){border-color:#a85fd5}
-.card.add{border-style:dashed;border-left-style:dashed;opacity:.92}
-.dot.up{background:var(--ok)}.dot.down{background:var(--err)}.dot.busy{background:var(--warn)}
+.card :is(button.copy,button.rotate,button.act,button.logs){
+  text-transform:capitalize;color:var(--text);background:var(--panel);border:1px solid var(--line-strong);
+}
+.card :is(button.copy,button.rotate,button.act,button.logs):hover:not(:disabled){border-color:#a85fd5;background:#1a1e2e}
+.card button.act.danger{color:#ff9da8;border-color:rgba(228,72,92,.32);background:rgba(228,72,92,.06)}
+.card button.act.danger:hover:not(:disabled){border-color:var(--err);background:rgba(228,72,92,.16);color:#ffd2d7}
+.card button.remove-svc{margin-left:auto}
+.card button.upgrade{background:var(--brand-grad);color:#fff;border:0}
+.card.add{border-style:solid;border-left:3px solid var(--line-strong);opacity:1}
+.card.add:hover{border-color:rgba(168,95,213,.45);border-left-color:#a85fd5}
+.card.add.selected{border-color:#a85fd5;border-left-color:#8b36c9;background:rgba(139,54,201,.08)}
+.card.add .state{padding:8px 12px}
+.card.add .state .actions{border-top:0;padding-top:0;margin-top:0;justify-content:space-between}
+.card.add button.install{background:rgba(139,54,201,.18);border:1px solid rgba(168,95,213,.48);color:#f5edff;padding:6px 12px}
+.card.add button.install:hover:not(:disabled){background:var(--brand-grad);border-color:transparent;color:#fff}
+.svc-catalog-head{
+  padding:14px 16px;border:1px solid var(--line);border-radius:13px;background:var(--panel);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.svc-catalog-head p{margin:0;font-size:.84rem;color:var(--muted);flex:1 1 280px}
+.svc-folders-card{
+  padding:20px 22px;border:1px solid var(--line);border-radius:14px;background:var(--panel);
+  display:grid;gap:14px;
+}
+.svc-folders-card h3{margin:0;font-size:1rem;font-weight:680;color:var(--text)}
+.svc-folders-card table{border-radius:10px;background:var(--canvas);border:1px solid var(--line);width:100%}
+.svc-folders-card .note{margin:0;font-size:.83rem;color:var(--muted)}
+#logs-panel{padding:14px 16px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
+#logs-panel .outils{margin-top:0;margin-bottom:10px;justify-content:space-between}
+.dot.up{background:var(--ok);box-shadow:0 0 0 3px rgba(63,185,132,.18)}.dot.down{background:var(--err)}.dot.busy{background:var(--warn)}
 /* Veille */
 #veille-debits{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:16px}
 .veille-disque{margin:12px 0;padding:12px 14px;background:var(--canvas);border:1px solid var(--line);border-radius:10px}
@@ -285,11 +362,195 @@ table{border-radius:12px;background:var(--panel);border:1px solid var(--line)}
 th{font-size:.72rem;letter-spacing:.08em}
 footer{margin:28px 0 40px;padding-top:18px;border-top:1px solid var(--line);font-size:.82rem;color:var(--muted)}
 #connections #wiring-graph{--primaire:#8b36c9;--secondaire:#e4638a;--accent:#f79b45;--scene:#0d0f18;--disque:#131520;--ligne:#262a3e;--texte:#f1f2f7;--attenue:#8e92a8}
+/* Sidebar Ctrl+K trigger */
+.cmd-trigger{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin:0 0 10px;padding:8px 11px;min-height:38px;border-radius:9px;
+  border:1px solid var(--line-strong);background:var(--canvas);color:var(--muted);
+  font:inherit;font-size:.82rem;font-weight:550;cursor:pointer;transition:border-color .15s,color .15s,background .15s;
+}
+.cmd-trigger:hover,.cmd-trigger:focus-visible{border-color:#a85fd5;color:var(--text);background:#171a28;outline:none}
+.cmd-trigger kbd,.cmd-item kbd{
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.72rem;
+  padding:2px 6px;border-radius:6px;background:var(--panel);border:1px solid var(--line-strong);color:var(--muted);
+}
+/* Cockpit VPN KPI strip */
+.cockpit-vpn-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.cockpit-kpi{
+  background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px 16px;
+  display:grid;gap:5px;min-width:0;
+}
+.cockpit-kpi-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.cockpit-kpi strong{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:1.08rem;font-weight:720;color:var(--text);overflow-wrap:anywhere}
+.cockpit-kpi small{font-size:.78rem;color:var(--muted);overflow-wrap:anywhere}
+.cockpit-kpi.is-ok strong{color:var(--ok)}
+.cockpit-kpi.is-warn strong{color:var(--warn)}
+.cockpit-kpi.is-err strong{color:var(--err)}
+.kpi-pill{font-size:.68rem;font-weight:700;padding:2px 7px;border-radius:999px;border:1px solid var(--line-strong);background:var(--canvas);color:var(--muted);font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.kpi-pill.ok{color:var(--ok);background:#0f241c;border-color:#1f4f3c}
+.kpi-pill.warn{color:#ffd093;background:#281e12;border-color:#5f4322}
+.kpi-pill.err{color:#ff9da8;background:#2c1620;border-color:#6e2c3f}
+/* Cockpit live logs */
+.cockpit-logs-card{
+  margin:18px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+}
+.cockpit-logs-head{
+  padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.cockpit-logs-title{display:flex;align-items:center;gap:8px;font-size:.9rem;font-weight:660;color:var(--text);margin:0}
+.cockpit-logs-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cockpit-logs-controls select,.cockpit-logs-controls button{
+  min-height:32px;padding:4px 10px;font-size:.78rem;border-radius:8px;
+  border:1px solid var(--line-strong);background:var(--canvas);color:var(--text);cursor:pointer;
+}
+.cockpit-logs-controls button.active{background:rgba(139,54,201,.24);border-color:rgba(168,95,213,.55);color:#f5edff}
+.cockpit-logs-out{
+  padding:12px 16px;background:var(--canvas);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-size:.78rem;line-height:1.55;max-height:240px;overflow:auto;display:grid;gap:4px;
+}
+.log-row{overflow-wrap:anywhere;color:var(--text)}
+.log-svc{color:#e4638a;font-weight:650;margin-right:6px}
+.log-lvl{font-weight:700;margin-right:6px}
+.log-lvl-INFO{color:var(--ok)}.log-lvl-WARN{color:var(--warn)}.log-lvl-ERROR{color:var(--err)}
+.log-empty{color:var(--muted)}
+/* Audit Preflight in Maintenance */
+.audit-card{
+  margin:0 0 20px;padding:18px 20px;border:1px solid var(--line);border-radius:14px;background:var(--canvas);
+}
+.audit-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.audit-head h3{margin:0;font-size:1rem;font-weight:680}
+.audit-layout{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(210px,1fr);gap:16px;align-items:start}
+.audit-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.audit-table{width:100%;border-collapse:collapse;font-size:.82rem;border:0;border-radius:0;background:transparent}
+.audit-table th,.audit-table td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--line);vertical-align:middle}
+.audit-table tr:last-child td{border-bottom:0}
+.audit-table th{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);background:var(--canvas)}
+.audit-table td.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.78rem}
+.audit-gauge-box{
+  padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);
+  display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;
+}
+.audit-gauge-wrap{position:relative;width:112px;height:112px;display:grid;place-items:center}
+.audit-gauge-wrap svg{width:112px;height:112px;transform:rotate(-90deg)}
+.audit-gauge-num{position:absolute;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:1.35rem;font-weight:750;color:var(--text)}
+.audit-issues{margin:0;padding-left:16px;text-align:left;font-size:.78rem;color:var(--muted);display:grid;gap:4px;width:100%}
+.audit-fix-box{
+  margin-top:12px;padding:10px 12px;border-radius:10px;border:1px solid rgba(245,158,11,.35);
+  background:var(--warn-bg);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.audit-fix-box code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.78rem;color:var(--text);overflow-wrap:anywhere}
+/* Command Palette (Ctrl+K) */
+.pa-cmd-backdrop{
+  position:fixed;inset:0;z-index:100;background:rgba(5,6,12,.72);backdrop-filter:blur(4px);
+  display:flex;align-items:flex-start;justify-content:center;padding:clamp(32px,10vh,96px) 16px 16px;
+}
+.pa-cmd-backdrop[hidden]{display:none!important}
+.pa-cmd-dialog{
+  width:min(600px,100%);background:var(--panel);border:1px solid var(--line-strong);
+  border-radius:15px;box-shadow:0 24px 64px rgba(0,0,0,.65);overflow:hidden;
+}
+.cmd-input-row{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.cmd-input-row input{
+  flex:1;min-width:0;border:0;background:transparent;color:var(--text);font-size:.94rem;outline:none;padding:4px 0;
+}
+.cmd-list{max-height:300px;overflow-y:auto;display:grid}
+.cmd-item{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;
+  padding:11px 16px;border:0;border-bottom:1px solid var(--line);background:transparent;
+  color:var(--text);text-align:left;cursor:pointer;min-height:44px;transition:background .12s;
+}
+.cmd-item:last-child{border-bottom:0}
+.cmd-item:hover,.cmd-item.selected{background:rgba(139,54,201,.16)}
+.cmd-item strong{display:block;font-size:.86rem;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.cmd-item span{display:block;font-size:.78rem;color:var(--muted);margin-top:2px}
+.cmd-output{
+  padding:10px 16px;background:var(--canvas);border-top:1px solid var(--line);
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.78rem;color:var(--muted);overflow-wrap:anywhere;
+}
+/* Parametres — mise en page par onglets et cartes lisibles */
+#preferences{background:transparent;border:0;padding:0;margin:0 0 28px}
+.pref-header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.pref-header h2{margin:0;font-size:1.35rem;font-weight:740;letter-spacing:-.025em;color:var(--text);text-transform:none}
+.pref-header p{margin:4px 0 0;color:var(--muted);font-size:.88rem}
+.pref-tabs{
+  display:flex;gap:6px;flex-wrap:wrap;padding:5px;margin:0 0 18px;
+  background:var(--rail);border:1px solid var(--line);border-radius:12px;
+}
+.pref-tab{
+  flex:0 1 auto;min-height:36px;padding:7px 14px;border:1px solid transparent;border-radius:8px;
+  background:transparent;color:var(--muted);font-size:.84rem;font-weight:600;cursor:pointer;
+  transition:background .15s,color .15s,border-color .15s;
+}
+.pref-tab:hover{color:var(--text);background:rgba(255,255,255,.04)}
+.pref-tab.active{
+  background:rgba(139,54,201,.18);color:#f5edff;border-color:rgba(168,95,213,.42);
+}
+.pref-pane[hidden]{display:none!important}
+.pref-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px;
+  display:grid;gap:18px;
+}
+.pref-card-head{display:grid;gap:4px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.pref-card-head h3{margin:0;font-size:1.05rem;font-weight:680;color:var(--text)}
+.pref-card-head .note{margin:0;font-size:.84rem;color:var(--muted);line-height:1.5}
+.pref-section{display:grid;gap:14px;padding-top:16px;border-top:1px solid var(--line)}
+.pref-section h4{margin:0;font-size:.92rem;font-weight:660;color:var(--text)}
+.pref-section .note{margin:0;font-size:.83rem;color:var(--muted)}
+.pref-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+.pref-grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px}
+.pref-field{
+  display:flex!important;flex-direction:column;align-items:stretch!important;gap:6px!important;
+  margin:0!important;min-width:0;font-size:.82rem;font-weight:600;color:var(--muted);
+}
+.pref-field input,.pref-field select{
+  width:100%!important;max-width:none!important;min-height:40px;padding:8px 12px;
+  background:var(--canvas);border:1px solid var(--line-strong);border-radius:9px;
+  color:var(--text);font-size:.88rem;font-weight:450;
+}
+.pref-field input:focus,.pref-field select:focus{outline:none;border-color:#a85fd5;box-shadow:0 0 0 2px rgba(139,54,201,.22)}
+.pref-toggle-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px}
+.pref-toggle{
+  display:flex!important;align-items:center!important;gap:10px!important;margin:0!important;
+  padding:10px 13px;border-radius:10px;border:1px solid var(--line);background:var(--canvas);
+  color:var(--text);font-size:.85rem;font-weight:550;cursor:pointer;transition:border-color .15s,background .15s;
+}
+.pref-toggle:hover{border-color:var(--line-strong);background:#151826}
+.pref-toggle input[type=checkbox]{width:17px;height:17px;min-height:0;padding:0;margin:0;accent-color:#8b36c9;flex:none}
+.pref-providers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.pref-provider{
+  padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--canvas);
+  display:grid;gap:12px;align-content:start;
+}
+.pref-provider-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding-bottom:10px;border-bottom:1px solid var(--line);
+}
+.pref-provider-head label{margin:0!important;display:inline-flex!important;align-items:center;gap:9px;font-size:.92rem;font-weight:660;color:var(--text);cursor:pointer}
+.pref-provider-head input[type=checkbox]{width:17px;height:17px;min-height:0;padding:0;accent-color:#8b36c9}
+.pref-provider-head button{min-height:32px;padding:5px 11px;font-size:.78rem}
+.pref-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:11px;background:var(--canvas)}
+#preferences .pref-table-wrap .idx-table{margin:0;border:0;border-radius:0}
+#preferences .pref-table-wrap .idx-table input{min-height:34px;padding:5px 9px;font-size:.82rem;width:100%;min-width:110px}
+.pref-footer{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding-top:14px;border-top:1px solid var(--line);
+}
+.pref-footer .actions{margin:0}
+.pref-footer .note{margin:0;font-size:.83rem}
+.pref-primary{
+  background:var(--brand-grad)!important;color:#fff!important;border:0!important;
+  font-weight:640!important;padding:9px 18px!important;
+}
+.pref-primary:hover:not(:disabled){opacity:.93}
+@media(max-width:860px){
+  .pref-grid-2,.pref-grid-3,.pref-providers{grid-template-columns:1fr}
+  .pref-card{padding:16px}
+}
 .mono,.url,.v{overflow-wrap:anywhere}
 /* Responsive */
 @media(max-width:1040px){
-  .summary-grid,.overview-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .maint-grid{grid-template-columns:1fr}
+  .summary-grid,.overview-shortcuts,.cockpit-vpn-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .maint-grid,.audit-layout{grid-template-columns:1fr}
   .grid{grid-template-columns:1fr}
 }
 @media(max-width:740px){
@@ -299,11 +560,11 @@ footer{margin:28px 0 40px;padding-top:18px;border-top:1px solid var(--line);font
     position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);
     padding:14px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
   }
-  .console-nav .brand,.console-kicker,.sidebar-vpn,.console-local{grid-column:1/-1}
+  .console-nav .brand,.cmd-trigger,.console-kicker,.sidebar-vpn,.console-local{grid-column:1/-1}
   .sidebar-vpn{margin-top:6px}
   .console-nav .brand{padding-bottom:10px}
   .console-local{margin-top:6px;padding-top:10px}
-  .summary-grid,.overview-shortcuts{grid-template-columns:1fr}
+  .summary-grid,.overview-shortcuts,.cockpit-vpn-strip{grid-template-columns:1fr}
   .console-panel{padding:16px}
   table{display:block;overflow-x:auto}
 }
@@ -317,6 +578,7 @@ LOGO_SVG = '<svg viewBox="0 0 256 256" aria-hidden="true"><defs><linearGradient 
 MARKUP = (
     '<nav class="console-nav" aria-label="Console">'
     f'<a class="brand" href="#overview">{LOGO_SVG}<span class="brand-word">Plug<span>Arr</span></span></a>'
+    '<button type="button" id="btn-cmd-palette" class="cmd-trigger" aria-label="Ouvrir la palette de commandes"><span>Commande rapide…</span><kbd>Ctrl+K</kbd></button>'
     '<p class="console-kicker">Administration</p>'
     '<a href="#overview" data-view="overview">Vue d’ensemble</a>'
     '<a href="#services" data-view="services">Services <span class="nav-badge" id="nav-services-count">—</span></a>'
@@ -332,6 +594,28 @@ MARKUP = (
 )
 
 OVERVIEW = '''<section id="overview" class="console-panel">
+  <div id="cockpit-vpn-strip" class="cockpit-vpn-strip" aria-label="Indicateurs VPN et pile">
+    <div class="cockpit-kpi" id="kpi-vpn-ip-card">
+      <div class="cockpit-kpi-head"><span>IP publique VPN</span><span class="kpi-pill" id="kpi-vpn-country">—</span></div>
+      <strong id="kpi-vpn-ip">Lecture…</strong>
+      <small id="kpi-vpn-provider">Tunnel Gluetun</small>
+    </div>
+    <div class="cockpit-kpi" id="kpi-vpn-pf-card">
+      <div class="cockpit-kpi-head"><span>Port forwarding</span><span class="kpi-pill" id="kpi-vpn-pf-badge">—</span></div>
+      <strong id="kpi-vpn-pf">—</strong>
+      <small id="kpi-vpn-pf-sub">Redirection entrante</small>
+    </div>
+    <div class="cockpit-kpi" id="kpi-vpn-ks-card">
+      <div class="cockpit-kpi-head"><span>Kill-Switch</span><span class="kpi-pill" id="kpi-vpn-ks-badge">—</span></div>
+      <strong id="kpi-vpn-ks">—</strong>
+      <small id="kpi-vpn-ks-sub">Isolation Gluetun</small>
+    </div>
+    <div class="cockpit-kpi" id="kpi-stack-card">
+      <div class="cockpit-kpi-head"><span>Débit &amp; ressources</span><span class="kpi-pill" id="kpi-stack-count">—</span></div>
+      <strong id="kpi-stack-speed">—</strong>
+      <small id="kpi-stack-res">CPU / RAM en lecture</small>
+    </div>
+  </div>
   <div class="summary-grid">
     <div class="metric">Services actifs<strong id="metric-services">Non vérifiés</strong><small id="metric-services-sub">Docker en cours de lecture</small></div>
     <div class="metric">Liaisons vérifiées<strong id="metric-connections">Non vérifiées</strong><small>Tests API enregistrés</small></div>
@@ -347,6 +631,24 @@ OVERVIEW = '''<section id="overview" class="console-panel">
     <a class="shortcut-card" href="#maintenance"><strong>Maintenance</strong><span>Sauvegarde, diagnostic et mises à jour</span></a>
   </div>
   <div id="alerts" aria-live="polite"></div>
+  <div class="cockpit-logs-card" id="cockpit-logs-card">
+    <div class="cockpit-logs-head">
+      <h3 class="cockpit-logs-title">Journaux temps réel (caviardés)</h3>
+      <div class="cockpit-logs-controls">
+        <select id="cockpit-log-service" aria-label="Service pour les journaux">
+          <option value="all">Service : Tous</option>
+        </select>
+        <div id="cockpit-log-levels" style="display:inline-flex;gap:4px">
+          <button type="button" class="active" data-lvl="ALL">TOUT</button>
+          <button type="button" data-lvl="WARN">WARN</button>
+          <button type="button" data-lvl="ERROR">ERROR</button>
+        </div>
+        <button type="button" id="cockpit-log-auto" class="active" aria-pressed="true">Auto 4s</button>
+        <button type="button" id="cockpit-log-refresh">Actualiser</button>
+      </div>
+    </div>
+    <div id="cockpit-log-output" class="cockpit-logs-out" aria-live="polite"><span class="log-empty">Chargement des journaux…</span></div>
+  </div>
 </section>'''
 
 VEILLE = '''<section class="console-panel" id="veille">
@@ -427,6 +729,44 @@ PANELS = connection_map.MARKUP + '''
 </section>
 <section class="console-panel" id="maintenance">
   <h2>Maintenance</h2>
+  <div class="audit-card" id="preflight-audit-card">
+    <div class="audit-head">
+      <div>
+        <h3>Audit &amp; Préflight (montages, hardlinks et permissions)</h3>
+        <p class="note" id="audit-subtitle" style="margin:4px 0 0">Lecture des montages configurés…</p>
+      </div>
+      <div class="actions">
+        <button type="button" id="btn-audit-refresh">Actualiser l’audit</button>
+      </div>
+    </div>
+    <div class="audit-layout">
+      <div>
+        <div class="audit-table-wrap">
+          <table class="audit-table">
+            <thead>
+              <tr><th>Montage</th><th>Hardlinks</th><th>Droits</th><th id="audit-th-owner">Propriétaire</th><th>Espace libre</th></tr>
+            </thead>
+            <tbody id="audit-table-body"><tr><td colspan="5" class="note">Chargement…</td></tr></tbody>
+          </table>
+        </div>
+        <div id="audit-fix-box" class="audit-fix-box" hidden>
+          <code id="audit-fix-cmd"></code>
+          <button type="button" id="audit-fix-copy">Copier la commande</button>
+        </div>
+      </div>
+      <div class="audit-gauge-box">
+        <strong style="font-size:.86rem">Conformité préflight</strong>
+        <div class="audit-gauge-wrap">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="42" fill="none" stroke="var(--line-strong)" stroke-width="9"></circle>
+            <circle id="audit-gauge-ring" cx="50" cy="50" r="42" fill="none" stroke="#3fb984" stroke-width="9" stroke-dasharray="264" stroke-dashoffset="264" stroke-linecap="round"></circle>
+          </svg>
+          <span class="audit-gauge-num" id="audit-score-val">—</span>
+        </div>
+        <ul class="audit-issues" id="audit-issues"></ul>
+      </div>
+    </div>
+  </div>
   <div class="maint-grid">
     <div class="maint-card">
       <h3>Sauvegarde</h3>
@@ -468,148 +808,252 @@ PANELS = connection_map.MARKUP + '''
   <ul id="history"></ul>
 </section>
 <section class="console-panel" id="preferences">
-  <h2>Paramètres</h2>
-  <form id="general-settings-form">
-    <h3>Configuration générale, Interface &amp; GPU</h3>
-    <p class="note">Ajustez les langues, l’interface qBittorrent (VueTorrent), le transcodage matériel GPU (Jellyfin / Plex) et le mot de passe de la console.</p>
-    <div class="actions">
-      <label>Langue de PlugArr
-        <select id="gs-ui-language">
-          <option value="fr">Français</option>
-          <option value="en">English</option>
-        </select>
-      </label>
-      <label>Langue des services
-        <select id="gs-language"></select>
-      </label>
+  <div class="pref-header">
+    <div>
+      <h2>Paramètres</h2>
+      <p>Configurez votre stack par catégorie — chaque onglet s’enregistre indépendamment.</p>
     </div>
-    <div class="actions">
-      <label id="gs-qbt-ui-wrap">Interface qBittorrent
-        <select id="gs-qbt-ui">
-          <option value="">Interface d’origine</option>
-          <option value="vuetorrent">VueTorrent</option>
-        </select>
-      </label>
-      <label id="gs-gpu-wrap">Transcodage matériel GPU (Jellyfin / Plex)
-        <select id="gs-gpu-accel">
-          <option value="">CPU uniquement</option>
-          <option value="intel">Intel QuickSync (/dev/dri)</option>
-          <option value="amd">AMD VAAPI (/dev/dri)</option>
-          <option value="nvidia">NVIDIA (runtime GPU)</option>
-        </select>
-      </label>
-    </div>
-    <p id="gs-gpu-hint" class="note"></p>
-    <label>Nouveau mot de passe console (laisser vide pour conserver, min. 8 caractères)
-      <input id="gs-admin-password" type="password" autocomplete="new-password" minlength="8">
-    </label>
-    <label><input id="gs-apply-live" type="checkbox" checked>Recréer les conteneurs concernés si qBittorrent UI ou GPU change</label>
-    <p><button type="submit">Enregistrer la configuration</button></p>
-    <p id="gs-status" class="note" role="status"></p>
-  </form>
-  <form id="schedule-form">
-    <h3>Sauvegardes planifiées</h3>
-    <p class="note">La console doit rester ouverte. L’heure est celle de la machine qui exécute PlugArr. Une sauvegarde manquée attend la prochaine plage prévue.</p>
-    <label><input id="schedule-enabled" type="checkbox">Activer</label>
-    <label>Tous les <input id="schedule-days" type="number" min="1" max="30" value="1" required> jours</label>
-    <label>À <input id="schedule-hour" type="number" min="0" max="23" value="3" required> heures</label>
-    <label>Conserver <input id="schedule-keep" type="number" min="1" max="90" value="7" required> archives</label>
-    <h3>Alertes dans la console</h3>
-    <p class="note">Les services sont contrôlés pendant l’ouverture de la page. Le VPN est contrôlé lors d’un diagnostic.</p>
-    <label><input id="notify-services" type="checkbox" checked>Services</label>
-    <label><input id="notify-backup" type="checkbox" checked>Sauvegardes</label>
-    <label><input id="notify-vpn" type="checkbox" checked>VPN</label>
-    <label><input id="notify-disk" type="checkbox" checked>Espace disque</label>
-    <div class="actions">
-      <label>Seuil disque (Go) <input id="disk-threshold-gb" type="number" min="1" max="5000" value="20" required></label>
-      <label>Seuil disque (%) <input id="disk-threshold-pct" type="number" min="1" max="50" value="10" required></label>
-    </div>
-    <p><button type="submit">Enregistrer les préférences</button></p>
-    <p id="settings-status" class="note" role="status"></p>
-  </form>
-  <form id="notif-channels-form">
-    <h3>Notifications externes</h3>
-    <p class="note">Recevez les alertes sur Discord, Telegram, ntfy, Gotify ou un webhook. Les secrets déjà enregistrés restent masqués : laissez un champ secret vide pour le conserver.</p>
-    <div class="idx-item">
-      <label><input id="nc-discord-enabled" type="checkbox"> <strong>Discord</strong></label>
-      <label>Webhook URL <input id="nc-discord-webhook_url" type="password" autocomplete="off" placeholder="https://discord.com/api/webhooks/…"></label>
-      <button type="button" class="outil" data-test-notif="discord">Envoyer un test</button>
-    </div>
-    <div class="idx-item">
-      <label><input id="nc-telegram-enabled" type="checkbox"> <strong>Telegram</strong></label>
-      <div class="actions">
-        <label>Bot Token <input id="nc-telegram-bot_token" type="password" autocomplete="off"></label>
-        <label>Chat ID <input id="nc-telegram-chat_id" type="text" autocomplete="off"></label>
+  </div>
+  <div class="pref-tabs" id="pref-tabs" role="tablist" aria-label="Catégories de paramètres">
+    <button type="button" class="pref-tab active" role="tab" aria-selected="true" data-pref-tab="general">Général &amp; GPU</button>
+    <button type="button" class="pref-tab" role="tab" aria-selected="false" data-pref-tab="schedule">Sauvegardes &amp; Alertes</button>
+    <button type="button" class="pref-tab" role="tab" aria-selected="false" data-pref-tab="notifications">Notifications</button>
+    <button type="button" class="pref-tab" role="tab" aria-selected="false" data-pref-tab="storage">Stockage &amp; Catégories</button>
+    <button type="button" class="pref-tab" role="tab" aria-selected="false" data-pref-tab="proxy">Reverse Proxy</button>
+  </div>
+
+  <div class="pref-pane" data-pref-pane="general">
+    <form id="general-settings-form" class="pref-card">
+      <div class="pref-card-head">
+        <h3>Configuration générale, Interface &amp; GPU</h3>
+        <p class="note">Ajustez les langues, l’interface qBittorrent (VueTorrent), le transcodage matériel GPU (Jellyfin / Plex) et le mot de passe de la console.</p>
       </div>
-      <button type="button" class="outil" data-test-notif="telegram">Envoyer un test</button>
-    </div>
-    <div class="idx-item">
-      <label><input id="nc-ntfy-enabled" type="checkbox"> <strong>ntfy</strong></label>
-      <div class="actions">
-        <label>URL serveur <input id="nc-ntfy-url" type="url" placeholder="https://ntfy.sh"></label>
-        <label>Topic <input id="nc-ntfy-topic" type="text"></label>
-        <label>Jeton (optionnel) <input id="nc-ntfy-token" type="password" autocomplete="off"></label>
+      <div class="pref-grid-2">
+        <label class="pref-field">Langue de PlugArr
+          <select id="gs-ui-language">
+            <option value="fr">Français</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <label class="pref-field">Langue des services
+          <select id="gs-language"></select>
+        </label>
       </div>
-      <button type="button" class="outil" data-test-notif="ntfy">Envoyer un test</button>
-    </div>
-    <div class="idx-item">
-      <label><input id="nc-gotify-enabled" type="checkbox"> <strong>Gotify</strong></label>
-      <div class="actions">
-        <label>URL serveur <input id="nc-gotify-url" type="url" placeholder="https://gotify.exemple.fr"></label>
-        <label>App Token <input id="nc-gotify-token" type="password" autocomplete="off"></label>
+      <div class="pref-grid-2">
+        <label id="gs-qbt-ui-wrap" class="pref-field">Interface qBittorrent
+          <select id="gs-qbt-ui">
+            <option value="">Interface d’origine</option>
+            <option value="vuetorrent">VueTorrent</option>
+          </select>
+        </label>
+        <label id="gs-gpu-wrap" class="pref-field">Transcodage matériel GPU (Jellyfin / Plex)
+          <select id="gs-gpu-accel">
+            <option value="">CPU uniquement</option>
+            <option value="intel">Intel QuickSync (/dev/dri)</option>
+            <option value="amd">AMD VAAPI (/dev/dri)</option>
+            <option value="nvidia">NVIDIA (runtime GPU)</option>
+          </select>
+        </label>
       </div>
-      <button type="button" class="outil" data-test-notif="gotify">Envoyer un test</button>
-    </div>
-    <div class="idx-item">
-      <label><input id="nc-webhook-enabled" type="checkbox"> <strong>Webhook générique</strong></label>
-      <div class="actions">
-        <label>URL <input id="nc-webhook-url" type="url" placeholder="https://…"></label>
-        <label>En-tête secret (optionnel) <input id="nc-webhook-secret_header" type="password" autocomplete="off"></label>
+      <p id="gs-gpu-hint" class="note" style="margin:-6px 0 0"></p>
+      <div class="pref-section">
+        <h4>Sécurité &amp; application</h4>
+        <label class="pref-field">Nouveau mot de passe console (laisser vide pour conserver, min. 8 caractères)
+          <input id="gs-admin-password" type="password" autocomplete="new-password" minlength="8" placeholder="••••••••">
+        </label>
+        <label class="pref-toggle"><input id="gs-apply-live" type="checkbox" checked><span>Recréer les conteneurs concernés si qBittorrent UI ou GPU change</span></label>
       </div>
-      <button type="button" class="outil" data-test-notif="webhook">Envoyer un test</button>
-    </div>
-    <p><button type="submit">Enregistrer les canaux</button></p>
-    <p id="notif-channels-status" class="note" role="status"></p>
-  </form>
-  <form id="storage-form">
-    <h3>Répertoires de téléchargement et catégories</h3>
-    <p class="note">Tous les dossiers restent sous le même montage <code>/data</code> pour préserver les hardlinks. Aucun fichier existant n’est supprimé.</p>
-    <label>DATA_ROOT <input id="storage-data-root" type="text" required></label>
-    <div class="actions">
-      <label>Dossier torrents <input id="storage-torrents-dir" type="text" required></label>
-      <label>Dossier usenet <input id="storage-usenet-dir" type="text" required></label>
-      <label>Dossier médias <input id="storage-media-dir" type="text" required></label>
-    </div>
-    <table class="idx-table">
-      <thead><tr><th>Bibliothèque</th><th>Sous-dossier</th><th>Catégorie</th><th>Catégorie manuelle</th><th>Chemin /data</th></tr></thead>
-      <tbody id="storage-libraries-body"></tbody>
-    </table>
-    <label><input id="storage-apply-live" type="checkbox" checked>Recréer les conteneurs si DATA_ROOT change et recâbler les services</label>
-    <p><button type="submit">Appliquer les répertoires</button></p>
-    <p id="storage-status" class="note" role="status"></p>
-  </form>
-  <form id="reverse-proxy-form">
-    <h3>Export Reverse Proxy (HTTPS)</h3>
-    <p class="note">Générez un fichier prêt à l’emploi pour exposer vos interfaces web derrière Caddy, Traefik, Nginx ou Tailscale Serve.</p>
-    <div class="actions">
-      <label>Domaine <input id="rp-domain" type="text" placeholder="media.exemple.fr" required></label>
-      <label>Format
-        <select id="rp-format">
-          <option value="caddy">Caddyfile</option>
-          <option value="traefik">Traefik (YAML)</option>
-          <option value="nginx">Nginx</option>
-          <option value="tailscale">Tailscale Serve</option>
-        </select>
+      <div class="pref-footer">
+        <button type="submit" class="pref-primary">Enregistrer la configuration</button>
+        <p id="gs-status" class="note" role="status"></p>
+      </div>
+    </form>
+  </div>
+
+  <div class="pref-pane" data-pref-pane="schedule" hidden>
+    <form id="schedule-form" class="pref-card">
+      <div class="pref-card-head">
+        <h3>Sauvegardes planifiées</h3>
+        <p class="note">La console doit rester ouverte. L’heure est celle de la machine qui exécute PlugArr. Une sauvegarde manquée attend la prochaine plage prévue.</p>
+      </div>
+      <label class="pref-toggle"><input id="schedule-enabled" type="checkbox"><span>Activer les sauvegardes automatiques</span></label>
+      <div class="pref-grid-3">
+        <label class="pref-field">Fréquence (en jours)
+          <input id="schedule-days" type="number" min="1" max="30" value="1" required>
+        </label>
+        <label class="pref-field">Heure d’exécution (0–23 h)
+          <input id="schedule-hour" type="number" min="0" max="23" value="3" required>
+        </label>
+        <label class="pref-field">Archives à conserver
+          <input id="schedule-keep" type="number" min="1" max="90" value="7" required>
+        </label>
+      </div>
+      <div class="pref-section">
+        <h4>Alertes dans la console</h4>
+        <p class="note">Les services sont contrôlés pendant l’ouverture de la page. Le VPN est contrôlé lors d’un diagnostic.</p>
+        <div class="pref-toggle-grid">
+          <label class="pref-toggle"><input id="notify-services" type="checkbox" checked><span>Services</span></label>
+          <label class="pref-toggle"><input id="notify-backup" type="checkbox" checked><span>Sauvegardes</span></label>
+          <label class="pref-toggle"><input id="notify-vpn" type="checkbox" checked><span>VPN</span></label>
+          <label class="pref-toggle"><input id="notify-disk" type="checkbox" checked><span>Espace disque</span></label>
+        </div>
+        <div class="pref-grid-2">
+          <label class="pref-field">Seuil d’alerte disque (Go libres)
+            <input id="disk-threshold-gb" type="number" min="1" max="5000" value="20" required>
+          </label>
+          <label class="pref-field">Seuil d’alerte disque (% libre)
+            <input id="disk-threshold-pct" type="number" min="1" max="50" value="10" required>
+          </label>
+        </div>
+      </div>
+      <div class="pref-footer">
+        <button type="submit" class="pref-primary">Enregistrer les préférences</button>
+        <p id="settings-status" class="note" role="status"></p>
+      </div>
+    </form>
+  </div>
+
+  <div class="pref-pane" data-pref-pane="notifications" hidden>
+    <form id="notif-channels-form" class="pref-card">
+      <div class="pref-card-head">
+        <h3>Notifications externes</h3>
+        <p class="note">Recevez les alertes sur Discord, Telegram, ntfy, Gotify ou un webhook. Les secrets déjà enregistrés restent masqués : laissez un champ secret vide pour le conserver.</p>
+      </div>
+      <div class="pref-providers">
+        <div class="pref-provider">
+          <div class="pref-provider-head">
+            <label><input id="nc-discord-enabled" type="checkbox"> <strong>Discord</strong></label>
+            <button type="button" class="outil" data-test-notif="discord">Tester</button>
+          </div>
+          <label class="pref-field">Webhook URL
+            <input id="nc-discord-webhook_url" type="password" autocomplete="off" placeholder="https://discord.com/api/webhooks/…">
+          </label>
+        </div>
+        <div class="pref-provider">
+          <div class="pref-provider-head">
+            <label><input id="nc-telegram-enabled" type="checkbox"> <strong>Telegram</strong></label>
+            <button type="button" class="outil" data-test-notif="telegram">Tester</button>
+          </div>
+          <label class="pref-field">Bot Token
+            <input id="nc-telegram-bot_token" type="password" autocomplete="off" placeholder="123456:ABC…">
+          </label>
+          <label class="pref-field">Chat ID
+            <input id="nc-telegram-chat_id" type="text" autocomplete="off" placeholder="-100123456789">
+          </label>
+        </div>
+        <div class="pref-provider">
+          <div class="pref-provider-head">
+            <label><input id="nc-ntfy-enabled" type="checkbox"> <strong>ntfy</strong></label>
+            <button type="button" class="outil" data-test-notif="ntfy">Tester</button>
+          </div>
+          <label class="pref-field">URL serveur
+            <input id="nc-ntfy-url" type="url" placeholder="https://ntfy.sh">
+          </label>
+          <label class="pref-field">Topic
+            <input id="nc-ntfy-topic" type="text" placeholder="plugarr-alertes">
+          </label>
+          <label class="pref-field">Jeton (optionnel)
+            <input id="nc-ntfy-token" type="password" autocomplete="off">
+          </label>
+        </div>
+        <div class="pref-provider">
+          <div class="pref-provider-head">
+            <label><input id="nc-gotify-enabled" type="checkbox"> <strong>Gotify</strong></label>
+            <button type="button" class="outil" data-test-notif="gotify">Tester</button>
+          </div>
+          <label class="pref-field">URL serveur
+            <input id="nc-gotify-url" type="url" placeholder="https://gotify.exemple.fr">
+          </label>
+          <label class="pref-field">App Token
+            <input id="nc-gotify-token" type="password" autocomplete="off">
+          </label>
+        </div>
+        <div class="pref-provider" style="grid-column:1/-1">
+          <div class="pref-provider-head">
+            <label><input id="nc-webhook-enabled" type="checkbox"> <strong>Webhook générique</strong></label>
+            <button type="button" class="outil" data-test-notif="webhook">Tester</button>
+          </div>
+          <div class="pref-grid-2">
+            <label class="pref-field">URL
+              <input id="nc-webhook-url" type="url" placeholder="https://…">
+            </label>
+            <label class="pref-field">En-tête secret (optionnel)
+              <input id="nc-webhook-secret_header" type="password" autocomplete="off">
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="pref-footer">
+        <button type="submit" class="pref-primary">Enregistrer les canaux</button>
+        <p id="notif-channels-status" class="note" role="status"></p>
+      </div>
+    </form>
+  </div>
+
+  <div class="pref-pane" data-pref-pane="storage" hidden>
+    <form id="storage-form" class="pref-card">
+      <div class="pref-card-head">
+        <h3>Répertoires de téléchargement et catégories</h3>
+        <p class="note">Tous les dossiers restent sous le même montage <code>/data</code> pour préserver les hardlinks. Aucun fichier existant n’est supprimé.</p>
+      </div>
+      <label class="pref-field">Racine des données (DATA_ROOT)
+        <input id="storage-data-root" type="text" required>
       </label>
-    </div>
-    <div class="actions">
-      <button type="submit">Générer</button>
-      <button type="button" class="outil" id="rp-copy" hidden>Copier</button>
-      <button type="button" class="outil" id="rp-download" hidden>Télécharger</button>
-    </div>
-    <p id="rp-status" class="note" role="status"></p>
-    <pre id="rp-output" class="rapport" hidden></pre>
-  </form>
+      <div class="pref-grid-3">
+        <label class="pref-field">Dossier torrents
+          <input id="storage-torrents-dir" type="text" required>
+        </label>
+        <label class="pref-field">Dossier usenet
+          <input id="storage-usenet-dir" type="text" required>
+        </label>
+        <label class="pref-field">Dossier médias
+          <input id="storage-media-dir" type="text" required>
+        </label>
+      </div>
+      <div class="pref-table-wrap">
+        <table class="idx-table">
+          <thead><tr><th>Bibliothèque</th><th>Sous-dossier</th><th>Catégorie</th><th>Catégorie manuelle</th><th>Chemin /data</th></tr></thead>
+          <tbody id="storage-libraries-body"></tbody>
+        </table>
+      </div>
+      <label class="pref-toggle"><input id="storage-apply-live" type="checkbox" checked><span>Recréer les conteneurs si DATA_ROOT change et recâbler les services</span></label>
+      <div class="pref-footer">
+        <button type="submit" class="pref-primary">Appliquer les répertoires</button>
+        <p id="storage-status" class="note" role="status"></p>
+      </div>
+    </form>
+  </div>
+
+  <div class="pref-pane" data-pref-pane="proxy" hidden>
+    <form id="reverse-proxy-form" class="pref-card">
+      <div class="pref-card-head">
+        <h3>Export Reverse Proxy (HTTPS)</h3>
+        <p class="note">Générez un fichier prêt à l’emploi pour exposer vos interfaces web derrière Caddy, Traefik, Nginx ou Tailscale Serve.</p>
+      </div>
+      <div class="pref-grid-2">
+        <label class="pref-field">Domaine
+          <input id="rp-domain" type="text" placeholder="media.exemple.fr" required>
+        </label>
+        <label class="pref-field">Format
+          <select id="rp-format">
+            <option value="caddy">Caddyfile</option>
+            <option value="traefik">Traefik (YAML)</option>
+            <option value="nginx">Nginx</option>
+            <option value="tailscale">Tailscale Serve</option>
+          </select>
+        </label>
+      </div>
+      <div class="pref-footer">
+        <div class="actions">
+          <button type="submit" class="pref-primary">Générer</button>
+          <button type="button" class="outil" id="rp-copy" hidden>Copier</button>
+          <button type="button" class="outil" id="rp-download" hidden>Télécharger</button>
+        </div>
+        <p id="rp-status" class="note" role="status"></p>
+      </div>
+      <pre id="rp-output" class="rapport" hidden></pre>
+    </form>
+  </div>
 </section>'''
 
 SCRIPT = r'''<script>
@@ -622,18 +1066,134 @@ document.documentElement.dataset.theme='brand';
 const servicesTitle=$('services');
 const servicesView=document.createElement('section');
 servicesView.id='services-view';
+let activeSvcTab='installed';
+function showSvcTab(tab){
+  activeSvcTab=tab;
+  document.querySelectorAll('#svc-tabs .svc-tab').forEach(btn=>{
+    const on=btn.dataset.svcTab===tab;
+    btn.classList.toggle('active',on);
+    btn.setAttribute('aria-selected',String(on));
+  });
+  document.querySelectorAll('#services-view .svc-pane').forEach(p=>{
+    p.hidden=p.dataset.svcPane!==tab;
+  });
+}
 if(servicesTitle){
   servicesTitle.parentNode.insertBefore(servicesView,servicesTitle);
-  const toolbar=document.createElement('div');
-  toolbar.className='pa-toolbar';
-  toolbar.innerHTML='<input id="pa-service-search" class="pa-search" type="search" placeholder="Rechercher un service…" aria-label="Rechercher un service"><select id="pa-service-cat" aria-label="Filtrer par catégorie" style="max-width:12rem"><option value="all">Toutes catégories</option><option value="download">Téléchargement</option><option value="arr">Automatisation (*arr)</option><option value="media">Média</option><option value="ui">Interfaces</option><option value="vpn">VPN</option></select><div class="pa-pills" id="pa-service-filters"><button type="button" class="pa-pill active" data-filter="all">Tous</button><button type="button" class="pa-pill" data-filter="up">En marche</button><button type="button" class="pa-pill" data-filter="down">Arrêtés</button><button type="button" class="pa-pill" data-filter="upd">MAJ dispo</button><button type="button" class="pa-pill" data-filter="add">À ajouter</button></div><div class="actions" id="pa-batch-actions"><button type="button" class="outil" data-batch="start">Tout démarrer</button><button type="button" class="outil" data-batch="restart">Tout redémarrer</button><button type="button" class="outil" data-batch="stop">Tout arrêter</button></div><button type="button" class="upgrade js-upd-all" id="pa-btn-maj-all" hidden></button>';
-  servicesView.append(servicesTitle,toolbar);
-  let node=servicesView.nextSibling;
-  while(node&&!(node.nodeType===1&&(node.id==='indexers'||node.id==='connections'||node.id==='mobile'||node.id==='maintenance'||node.id==='preferences'||node.tagName==='FOOTER'))){
+  const collected=[];
+  let node=servicesTitle.nextSibling;
+  while(node&&!(node.nodeType===1&&(node.id==='indexers'||node.id==='connections'||node.id==='mobile'||node.id==='maintenance'||node.id==='preferences'||node.id==='plugarr-ai-root'||node.tagName==='FOOTER'))){
     const next=node.nextSibling;
-    servicesView.append(node);
+    collected.push(node);
     node=next;
   }
+
+  const headerRow=document.createElement('div');
+  headerRow.className='svc-header';
+  const titleWrap=document.createElement('div');
+  const subP=document.createElement('p');
+  subP.className='svc-sub';
+  subP.textContent='Pilotez vos conteneurs, copiez vos clés API, ajoutez des services ou consultez les dossiers.';
+  titleWrap.append(servicesTitle,subP);
+  const batchWrap=document.createElement('div');
+  batchWrap.className='actions';
+  batchWrap.id='pa-batch-actions';
+  batchWrap.innerHTML='<button type="button" class="outil" data-batch="start">Tout démarrer</button><button type="button" class="outil" data-batch="restart">Tout redémarrer</button><button type="button" class="outil" data-batch="stop">Tout arrêter</button><button type="button" class="upgrade js-upd-all" id="pa-btn-maj-all" hidden></button>';
+  headerRow.append(titleWrap,batchWrap);
+
+  const tabsBar=document.createElement('div');
+  tabsBar.className='svc-tabs';
+  tabsBar.id='svc-tabs';
+  tabsBar.setAttribute('role','tablist');
+  tabsBar.setAttribute('aria-label','Sections Services');
+  tabsBar.innerHTML='<button type="button" class="svc-tab active" role="tab" aria-selected="true" data-svc-tab="installed">Installés <span class="svc-tab-count" id="svc-tab-installed-count">0</span></button><button type="button" class="svc-tab" role="tab" aria-selected="false" data-svc-tab="catalog">Catalogue à ajouter <span class="svc-tab-count" id="svc-tab-catalog-count">0</span></button><button type="button" class="svc-tab" role="tab" aria-selected="false" data-svc-tab="folders">Dossiers &amp; chemins</button>';
+
+  const paneInstalled=document.createElement('div');
+  paneInstalled.className='svc-pane';
+  paneInstalled.dataset.svcPane='installed';
+  const toolbar=document.createElement('div');
+  toolbar.className='pa-toolbar';
+  toolbar.innerHTML='<input id="pa-service-search" class="pa-search" type="search" placeholder="Rechercher un service installé…" aria-label="Rechercher un service"><select id="pa-service-cat" aria-label="Filtrer par catégorie"><option value="all">Toutes catégories</option><option value="vpn">VPN</option><option value="download">Téléchargement</option><option value="arr">Automatisation (*arr)</option><option value="media">Média</option><option value="ui">Interfaces</option></select><div class="pa-pills" id="pa-service-filters"><button type="button" class="pa-pill active" data-filter="all">Tous</button><button type="button" class="pa-pill" data-filter="up">En marche</button><button type="button" class="pa-pill" data-filter="down">Arrêtés</button><button type="button" class="pa-pill" data-filter="upd">MAJ dispo</button><button type="button" class="pa-pill" data-filter="add">À ajouter</button></div>';
+  paneInstalled.append(toolbar);
+
+  const paneCatalog=document.createElement('div');
+  paneCatalog.className='svc-pane';
+  paneCatalog.dataset.svcPane='catalog';
+  paneCatalog.hidden=true;
+
+  const paneFolders=document.createElement('div');
+  paneFolders.className='svc-pane';
+  paneFolders.dataset.svcPane='folders';
+  paneFolders.hidden=true;
+  const foldersCard=document.createElement('div');
+  foldersCard.className='svc-folders-card';
+  paneFolders.append(foldersCard);
+
+  let bucket='installed';
+  const catalogHead=document.createElement('div');
+  catalogHead.className='svc-catalog-head';
+  const catalogSearch=document.createElement('input');
+  catalogSearch.id='pa-catalog-search';
+  catalogSearch.className='pa-search';
+  catalogSearch.type='search';
+  catalogSearch.placeholder='Filtrer le catalogue (ex: lidarr, bazarr, plex)…';
+  catalogSearch.setAttribute('aria-label','Filtrer le catalogue');
+
+  let hasCatalog=false;
+  collected.forEach(item=>{
+    if(item.nodeType===1&&item.tagName==='H2'){
+      const txt=(item.textContent||'').toLowerCase();
+      if(txt.includes('ajouter')||txt.includes('add')){bucket='catalog';hasCatalog=true;item.remove();return;}
+      if(txt.includes('dossier')||txt.includes('folder')){
+        bucket='folders';
+        const h3=document.createElement('h3');h3.textContent=item.textContent;foldersCard.append(h3);
+        item.remove();
+        return;
+      }
+    }
+    if(bucket==='catalog'){
+      if(item.nodeType===1&&item.tagName==='P'&&item.classList.contains('note')&&!catalogHead.children.length){
+        catalogHead.append(item,catalogSearch);
+        paneCatalog.append(catalogHead);
+      }else{
+        paneCatalog.append(item);
+      }
+    }else if(bucket==='folders'){
+      foldersCard.append(item);
+    }else{
+      paneInstalled.append(item);
+    }
+  });
+
+  // Ajout des badges de categorie sur les cartes installees
+  const catLabels={vpn:'VPN',download:'Téléchargement',arr:'*arr',media:'Média',ui:'Interface'};
+  paneInstalled.querySelectorAll('.card:not(.add)').forEach(card=>{
+    const strong=card.querySelector('.title strong');
+    const lbl=catLabels[card.dataset.category||''];
+    if(strong&&lbl){
+      const chip=document.createElement('span');chip.className='svc-cat-chip';chip.textContent=lbl;
+      strong.append(chip);
+    }
+  });
+
+  const installedCount=paneInstalled.querySelectorAll('.card:not(.add)').length;
+  const catalogCount=paneCatalog.querySelectorAll('.card.add').length;
+  servicesView.append(headerRow,tabsBar,paneInstalled,paneCatalog,paneFolders);
+  const ic=$('svc-tab-installed-count');if(ic)ic.textContent=String(installedCount);
+  const cc=$('svc-tab-catalog-count');if(cc)cc.textContent=String(catalogCount);
+  if(!hasCatalog||!catalogCount){
+    const catBtn=tabsBar.querySelector('[data-svc-tab="catalog"]');
+    if(catBtn)catBtn.hidden=true;
+  }
+  tabsBar.querySelectorAll('.svc-tab').forEach(btn=>{
+    btn.addEventListener('click',()=>showSvcTab(btn.dataset.svcTab||'installed'));
+  });
+  catalogSearch.addEventListener('input',()=>{
+    const q=(catalogSearch.value||'').trim().toLowerCase();
+    paneCatalog.querySelectorAll('.card.add').forEach(c=>{
+      c.classList.toggle('pa-hidden',Boolean(q&&!(c.textContent||'').toLowerCase().includes(q)));
+    });
+  });
 }
 
 // Deplacement des outils existants dans les cartes Maintenance
@@ -669,6 +1229,8 @@ function showView(name){
   });
   if(target==='indexers'&&!indexersLoaded){loadIndexers();}
   if(target==='mobile'){loadMobile();}
+  if(target==='maintenance'&&!auditLoaded){loadPreflightAudit();}
+  if(target==='overview'){loadCockpitLogs();}
   if(target==='preferences'&&!storageLoaded){loadStorage();loadGeneralSettings();}
   if(target==='connections'&&window.PlugArrMap&&typeof window.PlugArrMap.updateStatus==='function'){
     setTimeout(()=>window.dispatchEvent(new Event('resize')),40);
@@ -711,20 +1273,18 @@ document.querySelectorAll('.console-nav a[data-view],.shortcut-card').forEach(a=
 let svcFilter='all',svcQuery='',svcCat='all';
 function applyServiceFilters(){
   if(!servicesView)return;
-  servicesView.querySelectorAll('.card').forEach(card=>{
-    const isAdd=card.classList.contains('add');
+  servicesView.querySelectorAll('.card:not(.add)').forEach(card=>{
     const dot=card.querySelector('.dot');
     const isUp=dot&&dot.classList.contains('up');
     const hasUpd=!!card.querySelector('button.upgrade');
     const cat=card.dataset.category||'';
     const text=(card.textContent||'').toLowerCase();
     const matchQuery=!svcQuery||text.includes(svcQuery);
-    const matchCat=svcCat==='all'||isAdd||cat===svcCat;
+    const matchCat=svcCat==='all'||cat===svcCat;
     let matchFilter=true;
-    if(svcFilter==='up')matchFilter=!isAdd&&isUp;
-    else if(svcFilter==='down')matchFilter=!isAdd&&!isUp;
-    else if(svcFilter==='upd')matchFilter=!isAdd&&hasUpd;
-    else if(svcFilter==='add')matchFilter=isAdd;
+    if(svcFilter==='up')matchFilter=isUp;
+    else if(svcFilter==='down')matchFilter=!isUp;
+    else if(svcFilter==='upd')matchFilter=hasUpd;
     card.classList.toggle('pa-hidden',!(matchQuery&&matchCat&&matchFilter));
   });
 }
@@ -734,8 +1294,11 @@ const catSelect=$('pa-service-cat');
 if(catSelect)catSelect.addEventListener('change',e=>{svcCat=e.target.value||'all';applyServiceFilters();});
 document.querySelectorAll('#pa-service-filters .pa-pill').forEach(btn=>{
   btn.addEventListener('click',()=>{
+    const f=btn.dataset.filter||'all';
+    if(f==='add'){showSvcTab('catalog');return;}
+    showSvcTab('installed');
     document.querySelectorAll('#pa-service-filters .pa-pill').forEach(b=>b.classList.toggle('active',b===btn));
-    svcFilter=btn.dataset.filter||'all';
+    svcFilter=f;
     applyServiceFilters();
   });
 });
@@ -780,11 +1343,13 @@ window.fetch=async(input,options)=>{
     const sub=$('metric-services-sub');
     if(sub)sub.textContent=d.engine_available===false?'Vérifiez le service Docker':(up===total?'Tous les services sont en ligne':(total-up)+' service(s) arrêté(s)');
     const badge=$('nav-services-count');if(badge)badge.textContent=String(total);
+    const kpiCount=$('kpi-stack-count');if(kpiCount)kpiCount.textContent=d.engine_available===false?'ERR':up+'/'+total;
+    syncCockpitServices(d.services||[]);
     window.PlugArrMap.updateStatus(d);
     setTimeout(applyServiceFilters,20);
   }).catch(()=>window.PlugArrMap.updateStatus({engine_available:false}));
   if(input==='/api/status'&&!r.ok)window.PlugArrMap.updateStatus({engine_available:false});
-  if(input==='/api/doctor'&&r.ok)r.clone().json().then(renderFindings).catch(()=>{});
+  if(input==='/api/doctor'&&r.ok)r.clone().json().then(d=>{renderFindings(d);loadPreflightAudit();}).catch(()=>{});
   return r;
 };
 
@@ -1101,8 +1666,10 @@ async function veille(){
     const d=await api('veille');
     $('veille-debits').replaceChildren(...(d.debits.length?d.debits.map(c=>{const m=el('div');m.className='metric';m.append(c.name,el('strong',c.ok?'↓ '+debit(c.down)+(c.up==null?'':' · ↑ '+debit(c.up)):'Injoignable'),el('small',c.detail));return m}):[el('p','Aucun client de téléchargement installé.')]));
     const totalDown=d.debits.reduce((s,c)=>s+(c.ok&&typeof c.down==='number'?c.down:0),0);
+    const totalUp=d.debits.reduce((s,c)=>s+(c.ok&&typeof c.up==='number'?c.up:0),0);
     const bw=$('metric-bandwidth');if(bw)bw.textContent='↓ '+debit(totalDown);
     renderVpn(d.vpn);
+    renderCockpitKpis(d,totalDown,totalUp);
     $('veille-disques').replaceChildren(...d.disques.map(g=>{
       const b=el('div');b.className='veille-disque';
       const bar=el('div');bar.className='veille-bar';const fill=el('i');fill.style.width=Math.min(100,Math.max(0,g.utilise_pct))+'%';
@@ -1414,10 +1981,366 @@ async function loadMobile(){
 const mobileRefresh=$('mobile-refresh');
 if(mobileRefresh)mobileRefresh.onclick=()=>loadMobile();
 
+// -------------------- Onglets internes Parametres --------------------
+function showPrefTab(tab){
+  document.querySelectorAll('#pref-tabs .pref-tab').forEach(btn=>{
+    const on=btn.dataset.prefTab===tab;
+    btn.classList.toggle('active',on);
+    btn.setAttribute('aria-selected',String(on));
+  });
+  document.querySelectorAll('#preferences .pref-pane').forEach(pane=>{
+    pane.hidden=pane.dataset.prefPane!==tab;
+  });
+}
+document.querySelectorAll('#pref-tabs .pref-tab').forEach(btn=>{
+  btn.addEventListener('click',()=>showPrefTab(btn.dataset.prefTab||'general'));
+});
+
+// -------------------- Cockpit KPIs & Live Logs (#1) --------------------
+let knownServices=[];
+let hasVpnConfigured=false;
+let cockpitLogLevel='ALL';
+let cockpitLogAuto=true;
+let cockpitLogsBusy=false;
+
+function setKpiState(cardId,pillId,state,pillText){
+  const card=$(cardId),pill=$(pillId);
+  if(card){
+    card.classList.toggle('is-ok',state==='ok');
+    card.classList.toggle('is-warn',state==='warn');
+    card.classList.toggle('is-err',state==='err');
+  }
+  if(pill){
+    pill.textContent=pillText;
+    pill.className='kpi-pill'+(state?' '+state:'');
+  }
+}
+
+function renderCockpitKpis(d,totalDown,totalUp){
+  const v=d.vpn,vc=d.vpn_config||{},pf=d.port_forward;
+  hasVpnConfigured=Boolean(vc.enabled||v!=null);
+  const ipEl=$('kpi-vpn-ip'),provEl=$('kpi-vpn-provider');
+  if(!hasVpnConfigured){
+    if(ipEl)ipEl.textContent='Sans VPN';
+    if(provEl)provEl.textContent='Trafic direct sans Gluetun';
+    setKpiState('kpi-vpn-ip-card','kpi-vpn-country','warn','OFF');
+  }else if(v&&v.ok){
+    if(ipEl)ipEl.textContent=v.ip||'Active';
+    if(provEl)provEl.textContent=[v.ville,v.pays,v.operateur].filter(Boolean).join(' · ')||'Tunnel WireGuard / VPN';
+    setKpiState('kpi-vpn-ip-card','kpi-vpn-country','ok',(v.pays||'VPN').slice(0,12));
+  }else{
+    if(ipEl)ipEl.textContent='Injoignable';
+    if(provEl)provEl.textContent=(v&&v.detail)||'Tunnel Gluetun hors ligne';
+    setKpiState('kpi-vpn-ip-card','kpi-vpn-country','err','ERR');
+  }
+
+  const pfEl=$('kpi-vpn-pf'),pfSub=$('kpi-vpn-pf-sub');
+  if(!hasVpnConfigured||pf==null){
+    if(pfEl)pfEl.textContent='—';
+    if(pfSub)pfSub.textContent='VPN désactivé';
+    setKpiState('kpi-vpn-pf-card','kpi-vpn-pf-badge','','N/A');
+  }else if(!pf.supported){
+    if(pfEl)pfEl.textContent='Non géré';
+    if(pfSub)pfSub.textContent='Fournisseur sans port forwarding';
+    setKpiState('kpi-vpn-pf-card','kpi-vpn-pf-badge','','—');
+  }else if(pf.port){
+    if(pfEl)pfEl.textContent=String(pf.port);
+    if(pfSub)pfSub.textContent='Annoncé par Gluetun';
+    setKpiState('kpi-vpn-pf-card','kpi-vpn-pf-badge','ok','Actif');
+  }else{
+    if(pfEl)pfEl.textContent='En attente';
+    if(pfSub)pfSub.textContent='Aucun port entrant détecté';
+    setKpiState('kpi-vpn-pf-card','kpi-vpn-pf-badge','warn','Attente');
+  }
+
+  const ksEl=$('kpi-vpn-ks'),ksSub=$('kpi-vpn-ks-sub');
+  if(!hasVpnConfigured){
+    if(ksEl)ksEl.textContent='Inactif';
+    if(ksSub)ksSub.textContent='Aucun tunnel Gluetun';
+    setKpiState('kpi-vpn-ks-card','kpi-vpn-ks-badge','warn','OFF');
+  }else if(v&&v.ok){
+    if(ksEl)ksEl.textContent='ARMÉ';
+    if(ksSub)ksSub.textContent=(vc.protected_count||0)+' client(s) isolé(s) via Gluetun';
+    setKpiState('kpi-vpn-ks-card','kpi-vpn-ks-badge','ok','STRICT');
+  }else{
+    if(ksEl)ksEl.textContent='BLOQUÉ';
+    if(ksSub)ksSub.textContent='Pare-feu actif · tunnel à vérifier';
+    setKpiState('kpi-vpn-ks-card','kpi-vpn-ks-badge','err','ALERTE');
+  }
+
+  const spd=$('kpi-stack-speed'),res=$('kpi-stack-res');
+  if(spd)spd.textContent='↓ '+debit(totalDown)+(totalUp?' · ↑ '+debit(totalUp):'');
+  const cs=d.conteneurs||[];
+  if(res){
+    if(cs.length){
+      const cpuSum=cs.reduce((s,c)=>s+(typeof c.cpu_pct==='number'?c.cpu_pct:0),0);
+      const memSum=cs.reduce((s,c)=>s+(typeof c.memoire==='number'?c.memoire:0),0);
+      res.textContent='CPU '+nb(cpuSum,1)+' % · RAM '+octets(memSum);
+    }else if(d.disques&&d.disques[0]){
+      res.textContent=taille(d.disques[0].libre)+' libres ('+nb(100-d.disques[0].utilise_pct,0)+' %)';
+    }
+  }
+}
+
+function syncCockpitServices(list){
+  const ids=(list||[]).map(s=>typeof s==='string'?s:s.id).filter(Boolean);
+  if(!ids.length)return;
+  knownServices=ids;
+  const sel=$('cockpit-log-service');
+  if(!sel)return;
+  const prev=sel.value||'all';
+  sel.replaceChildren();
+  const optAll=document.createElement('option');optAll.value='all';optAll.textContent='Service : Tous';sel.append(optAll);
+  ids.forEach(id=>{
+    const o=document.createElement('option');o.value=id;o.textContent=id;sel.append(o);
+  });
+  sel.value=ids.includes(prev)?prev:'all';
+}
+
+async function loadCockpitLogs(){
+  const box=$('cockpit-log-output');
+  if(!box||cockpitLogsBusy)return;
+  cockpitLogsBusy=true;
+  const sel=$('cockpit-log-service');
+  const svc=(sel&&sel.value)||'all';
+  try{
+    const d=await api('logs?service='+encodeURIComponent(svc)+'&tail=60&level='+encodeURIComponent(cockpitLogLevel));
+    if(Array.isArray(d.services)&&d.services.length&&!knownServices.length)syncCockpitServices(d.services);
+    const rows=d.lines||[];
+    box.replaceChildren();
+    if(!rows.length){
+      const empty=el('span','Aucun journal pour ce filtre.');empty.className='log-empty';box.append(empty);
+    }else{
+      rows.forEach(r=>{
+        const line=document.createElement('div');line.className='log-row';
+        const lvl=el('span',r.level||'INFO');lvl.className='log-lvl log-lvl-'+(r.level||'INFO');
+        const tag=el('span','['+(r.service||svc)+']');tag.className='log-svc';
+        line.append(lvl,tag,document.createTextNode(r.text||''));
+        box.append(line);
+      });
+      box.scrollTop=box.scrollHeight;
+    }
+  }catch(err){
+    box.replaceChildren();
+    const e=el('span','Journaux indisponibles : '+(err.message||'erreur'));e.className='log-empty';box.append(e);
+  }finally{cockpitLogsBusy=false;}
+}
+
+const logSvcSel=$('cockpit-log-service');
+if(logSvcSel)logSvcSel.onchange=()=>loadCockpitLogs();
+document.querySelectorAll('#cockpit-log-levels button').forEach(btn=>{
+  btn.onclick=()=>{
+    cockpitLogLevel=btn.dataset.lvl||'ALL';
+    document.querySelectorAll('#cockpit-log-levels button').forEach(b=>b.classList.toggle('active',b===btn));
+    loadCockpitLogs();
+  };
+});
+const logAutoBtn=$('cockpit-log-auto');
+if(logAutoBtn)logAutoBtn.onclick=()=>{
+  cockpitLogAuto=!cockpitLogAuto;
+  logAutoBtn.classList.toggle('active',cockpitLogAuto);
+  logAutoBtn.setAttribute('aria-pressed',String(cockpitLogAuto));
+  logAutoBtn.textContent=cockpitLogAuto?'Auto 4s':'En pause';
+};
+const logRefBtn=$('cockpit-log-refresh');
+if(logRefBtn)logRefBtn.onclick=()=>loadCockpitLogs();
+setInterval(()=>{if(!document.hidden&&cockpitLogAuto&&activeView==='overview')loadCockpitLogs();},4000);
+
+// -------------------- Audit & Preflight (#3) --------------------
+let auditLoaded=false;
+async function loadPreflightAudit(){
+  auditLoaded=true;
+  const tbody=$('audit-table-body'),sub=$('audit-subtitle'),thOwner=$('audit-th-owner');
+  const fixBox=$('audit-fix-box'),fixCmd=$('audit-fix-cmd');
+  const ring=$('audit-gauge-ring'),scoreEl=$('audit-score-val'),issuesEl=$('audit-issues');
+  if(!tbody)return;
+  try{
+    const d=await api('preflight-audit');
+    const isWin=d.platform==='windows';
+    if(sub)sub.textContent=isWin
+      ?'Hôte Windows — vérification des chemins hôte, droits d’accès et espace disque'
+      :'Hôte POSIX — UID/GID cible : '+d.target_uid+':'+d.target_gid+(d.ids_certain?'':' (à vérifier)');
+    if(thOwner)thOwner.textContent=isWin?'Chemin hôte':'Propriétaire';
+    tbody.replaceChildren();
+    (d.mounts||[]).forEach(m=>{
+      const tr=document.createElement('tr');
+      const tdPath=el('td',m.container_path);tdPath.className='mono';
+      const tdHl=document.createElement('td');
+      if(m.hardlinks==='ok'){const p=el('span','OK');p.className='kpi-pill ok';tdHl.append(p);}
+      else if(m.hardlinks==='warn'){const p=el('span','Volumes séparés');p.className='kpi-pill err';tdHl.append(p);}
+      else{tdHl.textContent='—';}
+      const tdRw=document.createElement('td');
+      const rwPill=el('span',m.writable==='ok'?'RW OK':m.writable==='missing'?'Absent':'Erreur RW');
+      rwPill.className='kpi-pill '+(m.writable==='ok'?'ok':m.writable==='missing'?'warn':'err');
+      tdRw.append(rwPill);
+      const tdOwn=el('td',m.owner||'—');tdOwn.className='mono';
+      if(!m.owner_ok&&m.exists)tdOwn.style.color='var(--warn)';
+      const freeTxt=(m.free_bytes!=null&&m.total_bytes!=null)?taille(m.free_bytes)+' / '+taille(m.total_bytes):'—';
+      const tdFree=el('td',freeTxt);tdFree.className='mono';
+      tr.append(tdPath,tdHl,tdRw,tdOwn,tdFree);
+      tbody.append(tr);
+    });
+    if(fixBox&&fixCmd){
+      if(d.fix_command){fixCmd.textContent=d.fix_command;fixBox.hidden=false;}
+      else{fixBox.hidden=true;}
+    }
+    const sc=typeof d.score==='number'?d.score:0;
+    if(scoreEl)scoreEl.textContent=sc+' %';
+    if(ring){
+      const offset=Math.round(264*(1-sc/100));
+      ring.setAttribute('stroke-dashoffset',String(offset));
+      ring.setAttribute('stroke',sc>=90?'#3fb984':sc>=70?'#f59e0b':'#e4485c');
+    }
+    if(issuesEl){
+      issuesEl.replaceChildren();
+      const list=d.issues||[];
+      if(!list.length){issuesEl.append(el('li','Tous les contrôles préflight sont conformes.'));}
+      else{list.forEach(msg=>issuesEl.append(el('li',msg)));}
+    }
+  }catch(err){
+    tbody.replaceChildren();
+    const tr=document.createElement('tr');const td=el('td','Audit indisponible : '+(err.message||'erreur'));td.colSpan=5;tr.append(td);tbody.append(tr);
+  }
+}
+const btnAuditRefresh=$('btn-audit-refresh');
+if(btnAuditRefresh)btnAuditRefresh.onclick=()=>loadPreflightAudit();
+const btnFixCopy=$('audit-fix-copy');
+if(btnFixCopy)btnFixCopy.onclick=()=>{
+  const txt=($('audit-fix-cmd')&&$('audit-fix-cmd').textContent)||'';
+  if(txt&&navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>{btnFixCopy.textContent='Copié ✓';setTimeout(()=>{btnFixCopy.textContent='Copier la commande';},1400);});
+};
+
+// -------------------- Palette de commandes Ctrl+K (#2) --------------------
+let cmdSelectedIndex=0;
+let cmdFiltered=[];
+
+function buildPaletteCommands(){
+  const items=[
+    {id:'nav-overview',cmd:'aller → vue d’ensemble',desc:'Afficher le cockpit KPI VPN et les journaux temps réel',kbd:'G O',run:()=>{location.hash='#overview';showView('overview');closePalette();return 'Vue d’ensemble ouverte.';}},
+    {id:'nav-services',cmd:'aller → services',desc:'Gérer les conteneurs, clés API et actions groupées',kbd:'G S',run:()=>{location.hash='#services';showView('services');closePalette();return 'Vue Services ouverte.';}},
+    {id:'nav-connections',cmd:'aller → connexions',desc:'Ouvrir la topologie et l’inspecteur de nœuds',kbd:'G C',run:()=>{location.hash='#connections';showView('connections');closePalette();return 'Vue Connexions ouverte.';}},
+    {id:'nav-maintenance',cmd:'aller → maintenance',desc:'Ouvrir l’audit préflight, les sauvegardes et le diagnostic',kbd:'G M',run:()=>{location.hash='#maintenance';showView('maintenance');closePalette();return 'Vue Maintenance ouverte.';}},
+    {id:'nav-indexers',cmd:'aller → indexeurs',desc:'Gérer les indexeurs Prowlarr',kbd:'G I',run:()=>{location.hash='#indexers';showView('indexers');closePalette();return 'Vue Indexeurs ouverte.';}},
+    {id:'nav-veille',cmd:'aller → veille',desc:'Ouvrir les débits, disques et métriques conteneurs',kbd:'G V',run:()=>{location.hash='#veille';showView('veille');closePalette();return 'Vue Veille ouverte.';}},
+    {id:'act-doctor',cmd:'doctor / diagnostic',desc:'Lancer plugarr doctor et rafraîchir l’audit préflight',kbd:'D R',run:async()=>{location.hash='#maintenance';showView('maintenance');closePalette();const b=$('btn-doctor');if(b)b.click();return 'Diagnostic lancé.';}},
+    {id:'act-audit',cmd:'audit préflight',desc:'Recalculer hardlinks, droits et espace disque',kbd:'A P',run:async()=>{location.hash='#maintenance';showView('maintenance');await loadPreflightAudit();closePalette();return 'Audit préflight actualisé.';}},
+    {id:'act-test-links',cmd:'tester toutes les connexions',desc:'Exécuter les tests API sur toutes les liaisons *arr',kbd:'T C',run:async()=>{location.hash='#connections';showView('connections');const b=$('btn-test-all-connections');if(b)b.click();closePalette();return 'Tests des connexions lancés.';}},
+    {id:'act-backup',cmd:'backup config',desc:'Créer une sauvegarde .zip de la configuration PlugArr',kbd:'B C',run:async()=>{const d=await api('backup',{});refresh();return 'Sauvegarde créée : '+(d.archive||'OK');}},
+    {id:'act-logs',cmd:'actualiser les journaux',desc:'Recharger les journaux caviardés du cockpit',kbd:'L R',run:async()=>{location.hash='#overview';showView('overview');await loadCockpitLogs();closePalette();return 'Journaux actualisés.';}},
+    {id:'act-rewire',cmd:'recâbler la pile',desc:'Réappliquer le câblage PlugArr entre les services',kbd:'R W',run:async()=>{if(!window.confirm('Recâbler la pile maintenant ?'))return 'Annulé.';const d=await api('rewire',{});return d.message||'Recâblage terminé.';}}
+  ];
+  if(hasVpnConfigured){
+    items.splice(6,0,
+      {id:'act-vpn-rec',cmd:'reconnecter vpn (gluetun)',desc:'Relancer le tunnel WireGuard sans couper les conteneurs',kbd:'V R',run:async()=>{if(!window.confirm('Reconnecter le tunnel VPN Gluetun ?'))return 'Annulé.';const d=await api('vpn/reconnect',{});veille();return d.message||'Tunnel VPN reconnecté.';}},
+      {id:'act-gluetun-rst',cmd:'restart gluetun',desc:'Redémarrer le conteneur Gluetun',kbd:'G R',run:async()=>{if(!window.confirm('Redémarrer le conteneur Gluetun ?'))return 'Annulé.';await api('action',{service:'gluetun',action:'restart'});return 'gluetun redémarré.';}}
+    );
+  }
+  knownServices.forEach(sid=>{
+    items.push({id:'log-'+sid,cmd:'logs '+sid,desc:'Afficher les journaux caviardés de '+sid,kbd:'LOG',run:()=>{openLogs(sid);closePalette();return 'Journaux filtrés sur '+sid+'.';}});
+  });
+  return items;
+}
+
+function renderPalette(){
+  const inp=$('pa-cmd-input'),list=$('pa-cmd-list');
+  if(!inp||!list)return;
+  const q=(inp.value||'').trim().toLowerCase();
+  const all=buildPaletteCommands();
+  cmdFiltered=all.filter(c=>c.cmd.toLowerCase().includes(q)||c.desc.toLowerCase().includes(q));
+  if(cmdSelectedIndex>=cmdFiltered.length)cmdSelectedIndex=0;
+  list.replaceChildren();
+  if(!cmdFiltered.length){
+    const empty=el('div','Aucune commande trouvée.');empty.className='cmd-output';list.append(empty);return;
+  }
+  cmdFiltered.forEach((item,idx)=>{
+    const btn=document.createElement('button');btn.type='button';
+    btn.className='cmd-item'+(idx===cmdSelectedIndex?' selected':'');
+    const left=document.createElement('div');
+    left.append(el('strong',item.cmd),el('span',item.desc));
+    const k=el('kbd',item.kbd);
+    btn.append(left,k);
+    btn.onclick=()=>runPaletteItem(idx);
+    list.append(btn);
+  });
+}
+
+async function runPaletteItem(idx){
+  const item=cmdFiltered[idx];
+  const out=$('pa-cmd-output');
+  if(!item)return;
+  if(out)out.textContent='$ plugarr '+item.cmd+' …';
+  try{
+    const msg=await item.run();
+    if(out)out.textContent='$ plugarr '+item.cmd+' → '+(msg||'OK');
+  }catch(err){
+    if(out)out.textContent='$ erreur : '+(err.message||'opération impossible');
+  }
+}
+
+function openPalette(){
+  const bd=$('pa-cmd-backdrop'),inp=$('pa-cmd-input');
+  if(!bd)return;
+  bd.hidden=false;cmdSelectedIndex=0;
+  if(inp){inp.value='';setTimeout(()=>inp.focus(),15);}
+  renderPalette();
+}
+function closePalette(){
+  const bd=$('pa-cmd-backdrop');
+  if(bd)bd.hidden=true;
+}
+function openLogs(service){
+  location.hash='#overview';showView('overview');
+  const sel=$('cockpit-log-service');
+  if(sel&&service){
+    if(![...sel.options].some(o=>o.value===service)){
+      const o=document.createElement('option');o.value=service;o.textContent=service;sel.append(o);
+    }
+    sel.value=service;
+  }
+  loadCockpitLogs();
+  const card=$('cockpit-logs-card');
+  if(card)card.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+const cmdBtn=$('btn-cmd-palette');
+if(cmdBtn)cmdBtn.onclick=()=>openPalette();
+const cmdBackdrop=$('pa-cmd-backdrop');
+if(cmdBackdrop)cmdBackdrop.addEventListener('click',e=>{if(e.target===cmdBackdrop)closePalette();});
+const cmdInput=$('pa-cmd-input');
+if(cmdInput){
+  cmdInput.addEventListener('input',()=>{cmdSelectedIndex=0;renderPalette();});
+  cmdInput.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'){e.preventDefault();if(cmdFiltered.length){cmdSelectedIndex=(cmdSelectedIndex+1)%cmdFiltered.length;renderPalette();}}
+    else if(e.key==='ArrowUp'){e.preventDefault();if(cmdFiltered.length){cmdSelectedIndex=(cmdSelectedIndex-1+cmdFiltered.length)%cmdFiltered.length;renderPalette();}}
+    else if(e.key==='Enter'){e.preventDefault();runPaletteItem(cmdSelectedIndex);}
+  });
+}
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){
+    e.preventDefault();
+    const bd=$('pa-cmd-backdrop');
+    if(bd&&bd.hidden)openPalette();else closePalette();
+  }else if(e.key==='Escape'){
+    closePalette();
+  }
+});
+window.PlugArrConsole={showView,openLogs,openPalette};
+
 showView((location.hash||'#overview').slice(1));
-refresh();graph();veille();setInterval(refresh,15000);setInterval(veille,5000);document.addEventListener('visibilitychange',veille);api('status').catch(()=>{});
+refresh();graph();veille();loadCockpitLogs();setInterval(refresh,15000);setInterval(veille,5000);document.addEventListener('visibilitychange',veille);api('status').catch(()=>{});
 })();
 </script>'''
+
+CMD_PALETTE = '''<div id="pa-cmd-backdrop" class="pa-cmd-backdrop" hidden role="dialog" aria-modal="true" aria-label="Palette de commandes PlugArr">
+  <div class="pa-cmd-dialog">
+    <div class="cmd-input-row">
+      <input id="pa-cmd-input" type="search" placeholder="Exécuter une action ou ouvrir une vue… (ex: vpn, doctor, logs, backup)" aria-label="Rechercher une commande">
+      <kbd>ESC</kbd>
+    </div>
+    <div id="pa-cmd-list" class="cmd-list"></div>
+    <div id="pa-cmd-output" class="cmd-output">$ Prêt — Ctrl+K pour ouvrir/fermer · Entrée pour exécuter</div>
+  </div>
+</div>'''
 
 
 def enhance(page):
@@ -1427,4 +2350,4 @@ def enhance(page):
     page = page.replace('</header>', '</header>' + OVERVIEW + VEILLE, 1)
     page = page.replace('  <h2>Services</h2>', '  <h2 id="services">Services</h2>')
     page = page.replace('  <footer>', PANELS + '  <footer>')
-    return page.replace('</body>', connection_map.script() + SCRIPT + '</body>')
+    return page.replace('</body>', CMD_PALETTE + connection_map.script() + SCRIPT + '</body>')

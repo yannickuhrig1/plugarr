@@ -2,9 +2,9 @@
 from concurrent.futures import ThreadPoolExecutor
 from http import HTTPStatus
 
-from . import connections, notifications, selfupdate, veille, wizard_graph
+from . import connections, diagnostics, notifications, selfupdate, veille, wizard_graph
 
-GET_ROUTES = {'/api/maintenance', '/api/connections', '/api/self-update', '/api/veille'}
+GET_ROUTES = {'/api/maintenance', '/api/connections', '/api/self-update', '/api/veille', '/api/preflight-audit'}
 POST_ROUTES = {
     '/api/maintenance',
     '/api/notifications/test',
@@ -23,6 +23,8 @@ def get(handler, route):
         handler._json(wizard_graph.administration(handler.cfg, saved))
     elif route == '/api/veille':
         handler._json(veille.payload(handler.cfg))
+    elif route == '/api/preflight-audit':
+        handler._json(diagnostics.preflight_audit(handler.cfg, handler.project_dir))
     else:
         try:
             handler._json(selfupdate.check())

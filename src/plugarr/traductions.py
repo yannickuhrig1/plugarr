@@ -1961,4 +1961,11 @@ EN.update({
     # -- Export reverse proxy (v0.23.5) ---------------------------------------
     "Nom de domaine invalide.": "Invalid domain name.",
     "Format de reverse proxy inconnu.": "Unknown reverse proxy format.",
+    # -- Cockpit VPN, audit preflight et console v2 (v0.23.6) -----------------
+    "Dossier absent : {chemin}": "Missing directory: {chemin}",
+    "Droits lecture/ecriture manquants sur {chemin}": "Missing read/write permissions on {chemin}",
+    "Proprietaire {actuel} sur {chemin} (attendu {attendu})": "Owner {actuel} on {chemin} (expected {attendu})",
+    "Les dossiers sous /data sont sur des volumes differents : hardlinks impossibles.": "Folders under /data are on different volumes: hardlinks cannot work.",
+    "Un disque depasse 90 % d'occupation.": "A disk exceeds 90% usage.",
+    "Client torrent actif sans VPN Gluetun.": "Torrent client active without Gluetun VPN.",
 })

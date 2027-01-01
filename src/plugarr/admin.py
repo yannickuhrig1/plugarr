@@ -1089,7 +1089,20 @@ class _Handler(BaseHTTPRequestHandler):
         elif route == "/api/logs":
             query = parse_qs(urlparse(self.path).query)
             service = query.get("service", [""])[0]
-            if not (self.cfg.enabled(service) or (service == "gluetun" and self.cfg.vpn_enabled)):
+            level_filter = query.get("level", ["ALL"])[0].upper()
+            if level_filter not in ("ALL", "INFO", "WARN", "ERROR"):
+                level_filter = "ALL"
+            loggable = [
+                sid
+                for sid in catalog.STARTUP_ORDER
+                if self.cfg.enabled(sid) and not self.cfg.services[sid].adopted
+            ]
+            if self.cfg.vpn_enabled:
+                loggable.insert(0, "gluetun")
+            is_all = service.lower() == "all"
+            if not is_all and not (
+                self.cfg.enabled(service) or (service == "gluetun" and self.cfg.vpn_enabled)
+            ):
                 self._json(
                     {"error": t("service inconnu : {service}", service=service)},
                     HTTPStatus.BAD_REQUEST,
@@ -1100,6 +1113,52 @@ class _Handler(BaseHTTPRequestHandler):
             except (TypeError, ValueError):
                 tail = 100
             tail = max(1, min(tail, ai_tools.MAX_LOG_LINES))
+
+            def _log_level(text: str) -> str:
+                upper = text.upper()
+                if any(tok in upper for tok in ("ERROR", "FATAL", "CRIT", "EXCEPTION", "TRACEBACK")):
+                    return "ERROR"
+                if any(tok in upper for tok in ("WARN", "WARNING")):
+                    return "WARN"
+                return "INFO"
+
+            if is_all:
+                targets = loggable[:8]
+                per_svc = max(5, min(30, tail // max(1, len(targets))))
+                structured: list[dict[str, str]] = []
+                raw_lines: list[str] = []
+                truncated = False
+                for sid in targets:
+                    try:
+                        chunk = self.compose.logs(sid, tail=per_svc)
+                    except OSError:
+                        continue
+                    red = ai_tools.redact_text(chunk, self.cfg)
+                    for raw_line in red.splitlines():
+                        line = raw_line.strip()
+                        if not line:
+                            continue
+                        lvl = _log_level(line)
+                        if level_filter != "ALL" and lvl != level_filter:
+                            continue
+                        structured.append({"service": sid, "level": lvl, "text": line})
+                        raw_lines.append(f"[{sid}] {line}")
+                content, truncated = ai_tools.truncate_text(
+                    "\n".join(raw_lines), max_lines=tail, max_bytes=ai_tools.MAX_LOG_BYTES
+                )
+                structured = structured[-tail:]
+                self._json(
+                    {
+                        "ok": True,
+                        "service": "all",
+                        "content": content,
+                        "lines": structured,
+                        "truncated": truncated,
+                        "services": loggable,
+                    }
+                )
+                return
+
             try:
                 raw = self.compose.logs(service, tail=tail)
             except OSError as exc:
@@ -1109,15 +1168,27 @@ class _Handler(BaseHTTPRequestHandler):
                 )
                 return
             redacted = ai_tools.redact_text(raw, self.cfg)
+            filtered_lines: list[str] = []
+            structured = []
+            for raw_line in redacted.splitlines():
+                lvl = _log_level(raw_line)
+                if level_filter != "ALL" and lvl != level_filter:
+                    continue
+                filtered_lines.append(raw_line)
+                if raw_line.strip():
+                    structured.append({"service": service, "level": lvl, "text": raw_line.strip()})
+            joined = "\n".join(filtered_lines) if level_filter != "ALL" else redacted
             content, truncated = ai_tools.truncate_text(
-                redacted, max_lines=tail, max_bytes=ai_tools.MAX_LOG_BYTES
+                joined, max_lines=tail, max_bytes=ai_tools.MAX_LOG_BYTES
             )
             self._json(
                 {
                     "ok": True,
                     "service": service,
                     "content": content,
+                    "lines": structured[-tail:],
                     "truncated": truncated,
+                    "services": loggable,
                 }
             )
         elif route == "/api/mcp/config":

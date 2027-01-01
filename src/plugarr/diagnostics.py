@@ -12,6 +12,10 @@ parameters that look like keys are masked before anything leaves this module.
 
 from __future__ import annotations
 
+import os
+import shlex
+import shutil
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from os import stat_result
 from pathlib import Path
@@ -693,3 +697,150 @@ def apply_repair(cfg: StackConfig, repair_id: str) -> dict:
         }
 
     raise ValueError(f"reparation inconnue : {repair_id}")
+
+
+# ----------------------------------------------------------- preflight audit
+
+
+def preflight_audit(cfg: StackConfig, project_dir: Path | None = None) -> dict:
+    """Read-only mount, hardlink, permission, and disk-headroom summary.
+
+    Never executes a privileged change; on POSIX it emits a shell-escaped
+    ``chown`` command the user can review and copy, while on Windows it adapts
+    to host/WSL2 paths without POSIX ownership claims.
+    """
+    is_windows = sys.platform == "win32"
+    data_root = Path(cfg.data_root)
+    torrents_dir = getattr(cfg.storage, "torrents_dir", "torrents") or "torrents"
+    media_dir = getattr(cfg.storage, "media_dir", "media") or "media"
+    usenet_dir = getattr(cfg.storage, "usenet_dir", "usenet") or "usenet"
+
+    specs: list[tuple[str, str, Path, bool]] = [
+        ("torrents", f"/data/{torrents_dir}", data_root / torrents_dir, True),
+        ("media", f"/data/{media_dir}", data_root / media_dir, True),
+    ]
+    if cfg.enabled("sabnzbd"):
+        specs.append(("usenet", f"/data/{usenet_dir}", data_root / usenet_dir, True))
+    specs.append(("config", "/config", Path(cfg.config_root), False))
+
+    data_devs: set[int] = set()
+    raw_stats: dict[str, stat_result | None] = {}
+    for mount_id, _cpath, host_path, is_data in specs:
+        try:
+            st = host_path.stat() if host_path.is_dir() else None
+        except OSError:
+            st = None
+        raw_stats[mount_id] = st
+        if is_data and st is not None:
+            data_devs.add(st.st_dev)
+
+    same_device = len(data_devs) <= 1 and bool(data_devs)
+    mounts: list[dict] = []
+    issues: list[str] = []
+    bad_posix_paths: list[str] = []
+    score = 100
+
+    for mount_id, container_path, host_path, is_data in specs:
+        st = raw_stats[mount_id]
+        exists = st is not None
+        if not exists:
+            writable = "missing"
+            score -= 15
+            issues.append(t("Dossier absent : {chemin}", chemin=container_path))
+        elif os.access(host_path, os.R_OK | os.W_OK):
+            writable = "ok"
+        else:
+            writable = "error"
+            score -= 18
+            issues.append(t("Droits lecture/ecriture manquants sur {chemin}", chemin=container_path))
+
+        if not is_data or not exists:
+            hardlinks = "na"
+        elif same_device:
+            hardlinks = "ok"
+        else:
+            hardlinks = "warn"
+
+        if not exists:
+            owner = "—"
+            owner_ok = False
+        elif is_windows:
+            owner = str(host_path)
+            owner_ok = writable == "ok"
+        else:
+            uid = getattr(st, "st_uid", None)
+            gid = getattr(st, "st_gid", None)
+            owner = f"{uid}:{gid}" if uid is not None and gid is not None else "—"
+            owner_ok = uid == cfg.puid and gid == cfg.pgid
+            if not owner_ok:
+                score -= 10
+                issues.append(
+                    t(
+                        "Proprietaire {actuel} sur {chemin} (attendu {attendu})",
+                        actuel=owner,
+                        chemin=container_path,
+                        attendu=f"{cfg.puid}:{cfg.pgid}",
+                    )
+                )
+
+        if not is_windows and exists and (not owner_ok or writable == "error"):
+            bad_posix_paths.append(str(host_path))
+
+        free_bytes: int | None = None
+        total_bytes: int | None = None
+        used_pct: float | None = None
+        if exists:
+            try:
+                usage = shutil.disk_usage(host_path)
+                free_bytes = usage.free
+                total_bytes = usage.total
+                used_pct = round(100.0 * (usage.total - usage.free) / usage.total, 1) if usage.total else 0.0
+            except OSError:
+                pass
+
+        mounts.append(
+            {
+                "id": mount_id,
+                "container_path": container_path,
+                "host_path": str(host_path),
+                "exists": exists,
+                "hardlinks": hardlinks,
+                "writable": writable,
+                "owner": owner,
+                "owner_ok": owner_ok,
+                "free_bytes": free_bytes,
+                "total_bytes": total_bytes,
+                "used_pct": used_pct,
+            }
+        )
+
+    if len(data_devs) > 1:
+        score -= 25
+        issues.append(t("Les dossiers sous /data sont sur des volumes differents : hardlinks impossibles."))
+
+    if any(m["used_pct"] is not None and m["used_pct"] >= 90.0 for m in mounts):
+        score -= 10
+        issues.append(t("Un disque depasse 90 % d'occupation."))
+
+    if not cfg.vpn_enabled and any(cfg.enabled(sid) for sid in catalog.TORRENT_CLIENTS):
+        score -= 15
+        issues.append(t("Client torrent actif sans VPN Gluetun."))
+
+    score = max(0, min(100, score))
+
+    fix_command: str | None = None
+    if not is_windows and bad_posix_paths:
+        quoted = " ".join(shlex.quote(p) for p in dict.fromkeys(bad_posix_paths))
+        fix_command = f"sudo chown -R {cfg.puid}:{cfg.pgid} {quoted}"
+
+    return {
+        "platform": "windows" if is_windows else "posix",
+        "target_uid": cfg.puid,
+        "target_gid": cfg.pgid,
+        "ids_certain": bool(cfg.ids_certain),
+        "score": score,
+        "mounts": mounts,
+        "issues": issues,
+        "fix_command": fix_command,
+        "project_dir": str(project_dir) if project_dir is not None else None,
+    }

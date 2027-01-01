@@ -513,6 +513,7 @@ class Gestionnaire:
         self.connexions: dict[str, Connexion] = {}
         self.etats: dict[str, dict] = {}
         self.ai_service = ai_client.AssistantService()
+        self.ai_token_store = ai_tools.TokenStore()
         self.maj: dict = {"etat": "inconnu"}
         self.activite = time.monotonic()
         self.arret = threading.Event()
@@ -1369,7 +1370,7 @@ class _Gestion(BaseHTTPRequestHandler):
         if route == "/api/ping":
             self._repondre({"version": __version__})
         elif route in ai_http.GET_ROUTES:
-            ctx = ai_tools.ToolContext(read_only=False)
+            ctx = ai_tools.ToolContext(read_only=False, token_store=self.gestion.ai_token_store)
             statut, corps = ai_http.handle_get(route, ctx)
             self._repondre(corps, statut=int(statut))
         elif route == "/api/mcp/clients":
@@ -1408,7 +1409,7 @@ class _Gestion(BaseHTTPRequestHandler):
             limite = ai_http.body_limit(route) if route in ai_http.POST_ROUTES else CORPS_MAX
             corps = self._corps(limite=limite)
             if route in ai_http.POST_ROUTES:
-                ctx = ai_tools.ToolContext(read_only=False)
+                ctx = ai_tools.ToolContext(read_only=False, token_store=gestion.ai_token_store)
                 statut, reponse = ai_http.handle_post(route, corps, gestion.ai_service, ctx)
                 self._repondre(reponse, statut=int(statut))
                 return

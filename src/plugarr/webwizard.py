@@ -2237,9 +2237,14 @@ class WizardHandler(BaseHTTPRequestHandler):
             self.respond({"names": names, "problem": problem, "bundled": state.demo})
         elif route in ai_http.GET_ROUTES:
             state = self.server.state
+            token_store = getattr(self.server, "ai_token_store", None)
+            if token_store is None:
+                token_store = ai_tools.TokenStore()
+                self.server.ai_token_store = token_store
             ctx = ai_tools.ToolContext(
                 project_dir=state.project_dir,
                 read_only=bool(state.demo),
+                token_store=token_store,
             )
             status, payload = ai_http.handle_get(route, ctx)
             self.respond(payload, status=int(status))
@@ -2362,9 +2367,14 @@ class WizardHandler(BaseHTTPRequestHandler):
                 if service is None:
                     service = ai_client.AssistantService()
                     self.server.ai_service = service
+                token_store = getattr(self.server, "ai_token_store", None)
+                if token_store is None:
+                    token_store = ai_tools.TokenStore()
+                    self.server.ai_token_store = token_store
                 ctx = ai_tools.ToolContext(
                     project_dir=state.project_dir,
                     read_only=bool(state.demo),
+                    token_store=token_store,
                 )
                 status, payload = ai_http.handle_post(route, body, service, ctx)
                 self.respond(payload, status=int(status))

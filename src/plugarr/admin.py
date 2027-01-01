@@ -1048,6 +1048,7 @@ class _Handler(BaseHTTPRequestHandler):
             stored_hash=self.cfg.mcp_token_hash,
             operation_lock=self.maintenance.operation,
             listening_host=self.listening_host,
+            token_store=self.ai_token_store,
         )
         if body is None:
             self._send(status, b"", "application/json; charset=utf-8", extra_headers=extra)
@@ -1234,6 +1235,7 @@ class _Handler(BaseHTTPRequestHandler):
                 project_dir=self.project_dir,
                 read_only=False,
                 operation_lock=self.maintenance.operation,
+                token_store=self.ai_token_store,
             )
             status, body = ai_http.handle_get(route, ctx)
             self._json(body, status)
@@ -1727,6 +1729,7 @@ class _Handler(BaseHTTPRequestHandler):
             project_dir=self.project_dir,
             read_only=False,
             operation_lock=self.maintenance.operation,
+            token_store=self.ai_token_store,
         )
         status, body = ai_http.handle_post(route, payload, self.ai_service, ctx)
         self._json(body, status)
@@ -2877,6 +2880,7 @@ def build_server(
             "sessions": adminauth.Sessions(),
             "maintenance": Maintenance(cfg, project_dir),
             "ai_service": ai_client.AssistantService(),
+            "ai_token_store": ai_tools.TokenStore(),
             "indexer_session": admin_indexers.AdminIndexerSession(),
             "phone_share_lock": threading.Lock(),
             "phone_share_holder": [None],

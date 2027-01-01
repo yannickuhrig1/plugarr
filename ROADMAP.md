@@ -5,9 +5,9 @@
 Où en est PlugArr, ce qui vient ensuite, et pourquoi. Tenue à jour à chaque
 séance de travail.
 
-**Dernière mise à jour : 1 janvier 2027** — version publiée : **0.23.7**
+**Dernière mise à jour : 1 janvier 2027** — version publiée : **0.23.8**
 
-> **État courant (`main`)** : PlugArr `0.23.7` corrige l'**affichage du tiroir Assistant IA** (zéro débordement lors des confirmations d'action) et inclut le **Cockpit VPN & journaux filtrables**, la **palette de commandes globale (`Ctrl+K`)**, l'**Audit Préflight** dans Maintenance, l'**Inspecteur de nœud** sur la carte des connexions, ainsi que la **refonte par sous-onglets des pages Paramètres et Services**, en complément de la désinstallation propre, la restauration de sauvegardes, les notifications externes, le transcodage matériel GPU, le routage par indexeur Prowlarr, l'export Reverse Proxy HTTPS et le script LXC Proxmox VE ([docs/PROXMOX.md](docs/PROXMOX.md)). Restent en attente de matériel ou de signature externe : la signature de code Windows/`winget` et la validation matérielle Unraid / Synology / UGREEN.
+> **État courant (`main`)** : PlugArr `0.23.8` corrige la **persistance du jeton de confirmation IA (`plan_update` → `apply_update`)** sur tous les serveurs HTTP et `/mcp`, ainsi que l'**affichage du tiroir Assistant IA**, et inclut le **Cockpit VPN & journaux filtrables**, la **palette de commandes globale (`Ctrl+K`)**, l'**Audit Préflight** dans Maintenance, l'**Inspecteur de nœud** sur la carte des connexions et la **refonte par sous-onglets des pages Paramètres et Services**. Restent en attente de matériel ou de signature externe : la signature de code Windows/`winget` et la validation matérielle Unraid / Synology / UGREEN.
 
 ---
 

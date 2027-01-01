@@ -221,3 +221,64 @@ def test_webwizard_error_recovery_ui_and_no_key_diagnostic_bundle(tmp_path, monk
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_admin_persists_ai_token_store_across_http_requests(tmp_path: Path):
+    """Regression: plan_update in request 1 must stay valid for apply_update in request 2."""
+    from plugarr import ai_tools, mcp_http
+
+    proj, cfg = _make_stack(tmp_path)
+    mcp_tok = "test-mcp-bearer-token-123456"
+    cfg.mcp_enabled = True
+    cfg.mcp_token_hash = mcp_http.hash_token(mcp_tok)
+    compose.write_artifacts(cfg, proj)
+    srv = admin.build_server(
+        cfg, proj, host="127.0.0.1", port=0, token="tok-persist", enable_mcp=True
+    )
+    port = srv.server_address[1]
+    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    thread.start()
+
+    try:
+        store = srv.RequestHandlerClass.ai_token_store
+        assert isinstance(store, ai_tools.TokenStore)
+
+        payload = json.dumps(
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {
+                    "name": "plan_update",
+                    "arguments": {"project_dir": str(proj), "services": ["sonarr"]},
+                },
+            }
+        ).encode("utf-8")
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/mcp",
+            data=payload,
+            method="POST",
+            headers={
+                "Authorization": f"Bearer {mcp_tok}",
+                "Content-Type": "application/json",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            plan_resp = json.loads(resp.read().decode("utf-8"))
+
+        plan_data = json.loads(plan_resp["result"]["content"][0]["text"])
+        token = plan_data["confirmation_token"]
+        assert token
+
+        # Token issued in request 1 survives into the shared server TokenStore
+        # so request 2 (/api/ai/approve or /mcp apply_update) can consume it.
+        store.consume(
+            token,
+            project_dir=proj,
+            services=["sonarr"],
+            targets={},
+            wiring=False,
+        )
+    finally:
+        srv.shutdown()
+        srv.server_close()

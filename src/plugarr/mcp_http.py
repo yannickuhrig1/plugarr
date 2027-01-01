@@ -24,7 +24,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from . import mcp_server
-from .ai_tools import ToolContext
+from .ai_tools import TokenStore, ToolContext
 
 ENV_MCP_TOKEN = "PLUGARR_MCP_TOKEN"
 MCP_MAX_BODY = 128 * 1024
@@ -95,6 +95,7 @@ def handle_http(
     stored_hash: str,
     operation_lock: threading.Lock | None,
     listening_host: str,
+    token_store: TokenStore | None = None,
 ) -> tuple[HTTPStatus, dict[str, Any] | None, dict[str, str]]:
     """Process one HTTP request targeting `/mcp`."""
     if not enabled:
@@ -141,6 +142,7 @@ def handle_http(
         read_only=read_only,
         docker_available=docker_available,
         operation_lock=operation_lock,
+        token_store=token_store if token_store is not None else TokenStore(),
     )
     server = mcp_server.MCPServer(ctx)
     response = server.handle_message(decoded)

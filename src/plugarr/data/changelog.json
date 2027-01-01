@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.23.8",
+    "date": "2027-01-01",
+    "fr": {
+      "title": "Correctif critique : persistance du jeton plan_update → apply_update dans l'assistant IA et /mcp",
+      "items": [
+        "Correction d'un bug qui rejetait systématiquement apply_update avec invalid_token après plan_update : les serveurs HTTP (admin, gestionnaire, webwizard et /mcp) recréaient un TokenStore vide à chaque requête.",
+        "Partage d'une instance persistante de TokenStore par serveur pour que les jetons de confirmation émis lors de plan_update restent valides lors de la confirmation utilisateur (/api/ai/approve ou appel MCP suivant)."
+      ]
+    },
+    "en": {
+      "title": "Critical fix: persist plan_update → apply_update confirmation token across HTTP requests",
+      "items": [
+        "Fixed a bug causing apply_update to always fail with invalid_token after plan_update because HTTP servers (admin, manager, webwizard, and /mcp) created a fresh empty TokenStore per request.",
+        "Shared a persistent TokenStore instance per server so single-use confirmation tokens issued by plan_update remain valid on user approval (/api/ai/approve) or the next /mcp request."
+      ]
+    }
+  },
+  {
     "version": "0.23.7",
     "date": "2027-01-01",
     "fr": {

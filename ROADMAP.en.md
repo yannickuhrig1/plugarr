@@ -5,9 +5,9 @@
 Where PlugArr stands, what comes next, and why. Kept up to date after every
 working session.
 
-**Last updated: 1 January 2027** — published version: **0.23.7**
+**Last updated: 1 January 2027** — published version: **0.23.8**
 
-> **Current state (`main`)**: PlugArr `0.23.7` fixes **AI Assistant chat drawer overflow** on confirmation cards and includes the **VPN Cockpit & filterable live logs**, **global `Ctrl+K` command palette**, **Preflight Audit** in Maintenance, **Node Inspector** in the Connections map, and **tabbed redesigns of Settings and Services**, alongside clean service removal, backup restore, external notifications, GPU hardware transcoding, per-indexer Prowlarr routing, HTTPS Reverse Proxy export, and the Proxmox VE LXC helper script ([docs/PROXMOX.md](docs/PROXMOX.md)). External-dependency items remaining: Windows code signing / `winget` and real Unraid / Synology / UGREEN hardware validation.
+> **Current state (`main`)**: PlugArr `0.23.8` fixes **AI confirmation token persistence (`plan_update` → `apply_update`)** across all HTTP servers and `/mcp`, as well as **AI Assistant chat drawer overflow**, and includes the **VPN Cockpit & filterable live logs**, **global `Ctrl+K` command palette**, **Preflight Audit** in Maintenance, **Node Inspector** in the Connections map, and **tabbed redesigns of Settings and Services**. External-dependency items remaining: Windows code signing / `winget` and real Unraid / Synology / UGREEN hardware validation.
 
 ---
 

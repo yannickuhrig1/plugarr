@@ -81,9 +81,12 @@ def test_download_and_media_folders_are_listed():
     assert "/srv/data/torrents" in page
 
 
-def test_music_folder_only_appears_with_lidarr():
-    assert "media/music" not in dashboard.render(make())
-    assert "media/music" in dashboard.render(make(services=("lidarr",)))
+def test_all_media_library_folders_appear_in_dashboard():
+    page = dashboard.render(make())
+    for sub in ("media/movies", "media/tv", "media/anime", "media/shows", "media/music", "media/books", "media/audiobooks"):
+        assert sub in page
+    assert "media/whisparr-v2" not in page
+    assert "media/whisparr-v2" in dashboard.render(make(services=("whisparr",)))
 
 
 def test_folder_rows_offer_a_copyable_path_and_a_local_link():
